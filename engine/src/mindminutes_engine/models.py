@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -60,6 +60,9 @@ class WebSession(Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # batas absolut
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # ID token IdP, TERENKRIPSI (AES-256-GCM, AAD = id sesi). Hanya untuk id_token_hint saat logout supaya sesi SSO di IdP
+    # ikut berakhir tanpa halaman konfirmasi. Dihapus saat logout/pencabutan.
+    id_token_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
 
 class LoginTransaction(Base):

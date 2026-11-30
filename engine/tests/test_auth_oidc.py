@@ -87,12 +87,24 @@ def test_login_binds_identity_once_then_logout(sso):
     c2, _ = login(sso, "rina")  # login kedua: dicocokkan lewat iss+sub, tidak mengikat ulang
     assert c2.get("/v1/review/me").status_code == 200 and len(actions("auth.identity_bound")) == 1
 
+    # ID token disimpan TERENKRIPSI (bukan teks biasa) hanya untuk id_token_hint saat logout
+    with session_scope() as s:
+        raw = [w.id_token_enc for w in s.scalars(select(WebSession))]
+    assert all(r and b"eyJ" not in r and len(r) > 100 for r in raw)
+
     out = c.post("/auth/logout", headers=CSRF)
     assert out.status_code == 200
     url = out.json()["logoutUrl"]
     assert url.startswith(f"{ISS}/logout?") and "client_id=mindminutes-web" in url and "post_logout_redirect_uri=http%3A%2F%2Ftestserver%2F" in url
+    hint = parse_qs(urlsplit(url).query)["id_token_hint"][0]
+    import jwt as pyjwt
+    claims = pyjwt.decode(hint, options={"verify_signature": False})
+    assert claims["sub"] == "sub-rina-7f3a" and claims["aud"] == "mindminutes-web"  # sesi SSO di IdP ikut diakhiri tanpa konfirmasi
     assert c.get("/v1/review/me").status_code == 401   # sesi ini dicabut
     assert c2.get("/v1/review/me").status_code == 200  # sesi lain tetap
+    with session_scope() as s:
+        revoked = s.scalars(select(WebSession).where(WebSession.revoked_at.is_not(None))).one()
+        assert revoked.id_token_enc is None              # dihapus setelah dipakai
 
 
 def test_session_cookie_flags_in_secure_mode(sso, monkeypatch):
@@ -217,3 +229,14 @@ def test_revoke_sessions_cli(sso):
     c, _ = login(sso, "rina")
     assert main(["revoke-sessions", "--person", "u-rina"]) == 0
     assert c.get("/v1/review/me").status_code == 401
+    with session_scope() as s:
+        assert all(w.id_token_enc is None for w in s.scalars(select(WebSession)))
+
+
+def test_tampered_encrypted_id_token_gives_no_hint(sso):
+    c, _ = login(sso, "rina")
+    with session_scope() as s:
+        w = s.scalars(select(WebSession)).one()
+        w.id_token_enc = w.id_token_enc[:-1] + bytes([w.id_token_enc[-1] ^ 1])  # GCM menolak data yang diubah
+    url = c.post("/auth/logout", headers=CSRF).json()["logoutUrl"]
+    assert "id_token_hint" not in url and "client_id=mindminutes-web" in url

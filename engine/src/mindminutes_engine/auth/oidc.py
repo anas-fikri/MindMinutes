@@ -158,15 +158,19 @@ class OidcProvider:
             raise OidcError("invalid_token", "nonce tidak cocok (replay?)")
         return claims
 
-    def end_session_url(self, post_logout_redirect_uri: str) -> str | None:
-        """RP-Initiated Logout 1.0 (client_id + post_logout_redirect_uri; tanpa menyimpan id_token)."""
+    def end_session_url(self, post_logout_redirect_uri: str, id_token_hint: str | None = None) -> str | None:
+        """RP-Initiated Logout 1.0. Dengan id_token_hint, IdP (mis. Keycloak) mengakhiri sesi SSO tanpa halaman konfirmasi;
+        tanpa itu pengguna bisa menutup tab di halaman konfirmasi dan sesi SSO tetap hidup (berbahaya di perangkat bersama)."""
         try:
             ep = self.metadata().get("end_session_endpoint")
         except OidcError:
             return None
         if not ep:
             return None
-        return f"{ep}?{urlencode({'client_id': self.cfg.oidc_client_id, 'post_logout_redirect_uri': post_logout_redirect_uri})}"
+        q = {"client_id": self.cfg.oidc_client_id, "post_logout_redirect_uri": post_logout_redirect_uri}
+        if id_token_hint:
+            q["id_token_hint"] = id_token_hint
+        return f"{ep}?{urlencode(q)}"
 
 
 _provider: OidcProvider | None = None

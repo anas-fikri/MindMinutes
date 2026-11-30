@@ -7,10 +7,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
@@ -31,14 +34,28 @@ def _aware(d: datetime) -> datetime:
 
 
 # --- sesi -----------------------------------------------------------------------------------------
-def create_session(s: Session, cfg: Settings, person_id: str, method: str = "oidc") -> tuple[WebSession, str]:
+def create_session(s: Session, cfg: Settings, person_id: str, method: str = "oidc", id_token: str | None = None) -> tuple[WebSession, str]:
     sid = secrets.token_urlsafe(32)
     now = utcnow()
     ws = WebSession(session_hash=sha256(sid), person_id=person_id, method=method, created_at=now, last_seen_at=now,
                     expires_at=now + timedelta(hours=cfg.session_max_hours))
     s.add(ws)
-    s.flush()
+    s.flush()  # butuh ws.id untuk AAD
+    if id_token:
+        nonce = os.urandom(12)
+        ws.id_token_enc = nonce + AESGCM(cfg.key("session")).encrypt(nonce, id_token.encode(), ws.id.encode())
     return ws, sid
+
+
+def take_id_token(cfg: Settings, ws: WebSession) -> str | None:
+    """Ambil ID token untuk id_token_hint lalu HAPUS dari database (sekali pakai, data minim)."""
+    raw, ws.id_token_enc = ws.id_token_enc, None
+    if not raw:
+        return None
+    try:
+        return AESGCM(cfg.key("session")).decrypt(raw[:12], raw[12:], ws.id.encode()).decode()
+    except InvalidTag:
+        return None
 
 
 def authenticate_session(s: Session, cfg: Settings, sid: str | None) -> tuple[Person, WebSession] | None:
@@ -68,7 +85,8 @@ def revoke_session(s: Session, sid: str | None) -> WebSession | None:
 
 
 def revoke_all(s: Session, person_id: str) -> int:
-    res = s.execute(update(WebSession).where(WebSession.person_id == person_id, WebSession.revoked_at.is_(None)).values(revoked_at=utcnow()))
+    res = s.execute(update(WebSession).where(WebSession.person_id == person_id, WebSession.revoked_at.is_(None))
+                    .values(revoked_at=utcnow(), id_token_enc=None))
     return res.rowcount or 0
 
 

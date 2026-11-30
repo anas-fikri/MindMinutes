@@ -1,8 +1,9 @@
 # engine/ — MindMinutes Engine (headless, on-prem)
 
 > Status: **kerangka v0.1 jalan**. Hasil verifikasinya:
-> - 77 tes lolos
+> - 78 tes lolos
 > - terintegrasi dengan `ui/room-recorder` dan `ui/review-web` (termasuk login SSO lewat browser)
+> - login SSO diuji end-to-end dengan **Keycloak 26.0.7** sungguhan dan IdP tiruan
 > - smoke test dengan model lokal pada percakapan nyata: 2 pembicara terdeteksi, 86% segmen bernama benar, RTF 0,7 di CPU
 >
 > Kontrak ke UI: `docs/architecture/00-pemisahan-engine-dan-uiux.md`. Kebijakan AI: `docs/architecture/01-kebijakan-minimalisasi-ai.md`.
@@ -62,6 +63,18 @@ Login dev dengan **IdP tiruan** (tanpa kata sandi, hanya 127.0.0.1, jangan untuk
 MM_OIDC_ISSUER=http://localhost:8090 MM_OIDC_CLIENT_ID=mindminutes-web MM_OIDC_CLIENT_SECRET=dev-secret .venv/bin/uvicorn mindminutes_engine.api:create_app --factory --port 8000
 ```
 
+Atau dengan **Keycloak** lokal (realm, client, dan pengguna demo dibuat skrip; hanya mau jalan ke localhost):
+
+```bash
+KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD=… keycloak-26.0.7/bin/kc.sh start-dev --http-host=127.0.0.1 --http-port=8180
+```
+
+```bash
+.venv/bin/python devtools/keycloak_dev_realm.py --url http://localhost:8180 --admin-password …
+```
+
+Lalu engine dengan `MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes` dan client secret yang dicetak skrip.
+
 Tanpa `MM_OIDC_ISSUER`, engine memakai token PoC (`mm-engine issue-user-token --person u-rina`).
 
 ## Login pengguna: SSO/OIDC (D-008)
@@ -81,7 +94,7 @@ browser → GET /auth/login → IdP (Authorization Code + PKCE S256 + state + no
 | Sesi | ID 256-bit di cookie `__Host-`, HttpOnly, Secure, SameSite=Strict. DB hanya menyimpan SHA-256-nya. Idle 60 menit, absolut 10 jam. Karyawan dinonaktifkan → sesi langsung tidak berlaku. |
 | CSRF | Request yang mengubah data dengan cookie wajib membawa `X-Requested-With: mindminutes` **dan** `Origin` dari `MM_WEB_ORIGINS` |
 | Open redirect / host injection | `return_to` hanya path relatif. `redirect_uri` hanya dari `MM_WEB_ORIGINS`, bukan dari header mentah. |
-| Logout | Sesi dicabut di engine + RP-Initiated Logout ke IdP |
+| Logout | Sesi dicabut di engine + RP-Initiated Logout ke IdP dengan `id_token_hint`, sehingga sesi SSO di IdP ikut berakhir **tanpa halaman konfirmasi**. ID token disimpan per sesi **terenkripsi** (AES-256-GCM, kunci `MM_SESSION_KEY`), hanya untuk keperluan ini, dan dihapus begitu dipakai atau saat sesi dicabut. |
 | Audit | `auth.login`, `auth.login_failed` (alasan saja, tanpa email), `auth.logout`, `auth.identity_bound` |
 
 **Wajib di produksi:** UI dan API satu origin lewat reverse proxy. Contoh Caddy (Apache-2.0, gratis). Ini **contoh, belum diuji di lingkungan ini**; uji dulu sebelum dipakai:
@@ -201,7 +214,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 - **Hak subjek data swalayan** ("Privasi Saya"): tarik persetujuan & hapus sidik suara berlaku seketika; permintaan lain masuk antrean DPO dengan tenggat SLA.
 - **Audit append-only berantai hash** (`verify-audit` mendeteksi manipulasi).
 - **Retensi otomatis** dengan bukti pemusnahan di audit.
-- Kunci dev dibuat otomatis di `data/keys/`. **Produksi wajib** `MM_STORAGE_KEY` dan `MM_VAULT_KEY` dari secret manager/KMS.
+- Kunci dev dibuat otomatis di `data/keys/`. **Produksi wajib** `MM_STORAGE_KEY`, `MM_VAULT_KEY`, dan `MM_SESSION_KEY` dari secret manager/KMS.
 
 ## Konfigurasi utama (env `MM_*`)
 
@@ -222,6 +235,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` | 60 / 10 | Batas sesi |
 | `COOKIE_SECURE` | `1` | Jangan dimatikan di produksi. Chromium menerima cookie Secure di `http://localhost`. |
 | `ALLOW_USER_TOKENS` | otomatis | Default mati bila OIDC aktif |
+| `SESSION_KEY` | dibuat di `data/keys/` (dev) | Kunci AES-256 (base64) untuk ID token per sesi. **Produksi wajib** dari secret manager. |
 | `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |
 | `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini" |
 | `LLM` | `off` | Satu-satunya nilai yang diterima (D-006) |
@@ -246,7 +260,8 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 - [ ] Adapter diarization produksi (pyannote community-1 / Nemotron) + deteksi overlap. Baseline sekarang: embedding-cluster.
 - [x] API review/publish/konfirmasi kandidat + ACL per rapat (`/v1/review`).
 - [x] Autentikasi pengguna SSO/OIDC (BFF + sesi cookie).
-- [ ] Uji dengan IdP produksi (Keycloak / Entra ID). Sejauh ini diuji dengan IdP tiruan buatan sendiri (`devtools/dev_idp.py`).
+- [x] Uji end-to-end dengan Keycloak 26.0.7 (login form asli, klaim `email_verified`, logout dengan `id_token_hint` kedaluwarsa).
+- [ ] Uji dengan IdP perusahaan yang dipilih (O-005), mis. Entra ID: klaim email bisa berbeda (`preferred_username`).
 - [ ] OIDC Back-Channel Logout (sesi engine ikut berakhir saat akun dinonaktifkan di IdP). Sekarang: `revoke-sessions` + nonaktifkan Person.
 - [x] Endpoint hak subjek data swalayan (akses, ekspor, tarik persetujuan, jeda/hapus voiceprint, permintaan DPO + SLA, riwayat akses).
 - [ ] Konsol DPO (antrean DSR, notifikasi mendekati tenggat). Sementara: CLI `dsr-list`/`dsr-resolve`.

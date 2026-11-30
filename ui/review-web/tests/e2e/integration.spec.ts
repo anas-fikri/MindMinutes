@@ -8,11 +8,15 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  *   MM_OIDC_ISSUER=http://localhost:8090 MM_OIDC_CLIENT_ID=mindminutes-web MM_OIDC_CLIENT_SECRET=dev-secret \
  *     uvicorn mindminutes_engine.api:create_app --factory --port 8077
  *   MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off
+ * Dengan Keycloak sungguhan (realm dari engine/devtools/keycloak_dev_realm.py), tambahkan:
+ *   MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD='Demo-Notulen-2026!'   (engine: MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes)
  * UI & API satu origin (proxy Vite preview → engine), sama seperti reverse proxy di produksi.
  */
 test.skip(!process.env.MM_E2E_SSO || !process.env.VITE_ENGINE_URL, "butuh engine + dev IdP sungguhan (MM_E2E_SSO=1, VITE_ENGINE_URL)");
 
 const MID = "m-ops-kemarin";
+const KEYCLOAK = process.env.MM_E2E_IDP === "keycloak";
+const KC_USER: Record<string, string> = { "Rina Wulandari": "rina", "Budi Santoso": "budi", "Orang Luar": "luar", "Akun Belum Verifikasi": "belumverif" };
 
 async function ssoLogin(browser: Browser, who: string): Promise<Page> {
   const ctx = await browser.newContext({ acceptDownloads: true });
@@ -20,8 +24,16 @@ async function ssoLogin(browser: Browser, who: string): Promise<Page> {
   await page.goto("/");
   await expect(page.getByLabel("Token pengguna")).toHaveCount(0); // token PoC mati bila SSO aktif
   await page.getByRole("button", { name: "Masuk dengan SSO perusahaan" }).click();
-  await expect(page.getByText("IdP TIRUAN untuk pengembangan")).toBeVisible();
-  await page.getByRole("button", { name: new RegExp(`^${who} <`) }).click();
+  if (KEYCLOAK) {
+    // Form login Keycloak asli (kata sandi tidak pernah melewati MindMinutes)
+    await expect(page).toHaveURL(/localhost:8180\/realms\/mindminutes\/protocol\/openid-connect\/auth\?/);
+    await page.locator("#username").fill(KC_USER[who]!);
+    await page.locator("#password").fill(process.env.MM_E2E_IDP_PASSWORD ?? "");
+    await page.locator("#kc-login").click();
+  } else {
+    await expect(page.getByText("IdP TIRUAN untuk pengembangan")).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(`^${who} <`) }).click();
+  }
   return page;
 }
 
@@ -100,9 +112,17 @@ test("SSO → review & terbit (Rina) → Privasi Saya (Budi) → akun tak terdaf
   await expect(luar.getByRole("alert")).toContainText("belum terdaftar");
   await expect(luar).not.toHaveURL(/login_error/); // kode dibersihkan dari URL
   expect((await luar.request.get("/v1/review/me")).status()).toBe(401);
+  if (KEYCLOAK) { // klaim email_verified=false dari IdP sungguhan → ditolak
+    const unv = await ssoLogin(browser, "Akun Belum Verifikasi");
+    await expect(unv.getByRole("alert")).toContainText("belum terverifikasi");
+  }
 
   // --- Logout: sesi dicabut di engine + logout di IdP, kembali ke layar masuk ---
   await rina.getByRole("button", { name: "Keluar" }).click();
-  await expect(rina.getByRole("button", { name: "Masuk dengan SSO perusahaan" })).toBeVisible();
+  await expect(rina.getByRole("button", { name: "Masuk dengan SSO perusahaan" })).toBeVisible(); // tanpa halaman konfirmasi IdP
   expect((await rina.request.get("/v1/review/me")).status()).toBe(401);
+  // Sesi SSO di IdP juga berakhir: masuk lagi WAJIB isi sandi (penting untuk perangkat bersama)
+  await rina.getByRole("button", { name: "Masuk dengan SSO perusahaan" }).click();
+  if (KEYCLOAK) await expect(rina.locator("#password")).toBeVisible();
+  else await expect(rina.getByText("IdP TIRUAN untuk pengembangan")).toBeVisible();
 });

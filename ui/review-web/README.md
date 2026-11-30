@@ -3,7 +3,7 @@
 > Status: **v0.2 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
 > - 13 unit test
 > - e2e mock + axe (terang & gelap, desktop & ponsel): review → terbit, Privasi Saya
-> - integrasi browser ↔ engine ↔ IdP OIDC (`tests/e2e/integration.spec.ts`): login SSO, cookie sesi, CSRF, review, Privasi Saya, akun tak terdaftar, logout
+> - integrasi browser ↔ engine ↔ IdP OIDC (`tests/e2e/integration.spec.ts`), dengan IdP tiruan **dan Keycloak 26.0.7**: login SSO, cookie sesi, CSRF, review, Privasi Saya, akun tak terdaftar/belum terverifikasi, logout yang mengakhiri sesi SSO
 
 Dua fungsi:
 - **Review notulen**: notulis memeriksa hasil engine lalu **menerbitkan** notulen. Kandidat keputusan/tugas berasal dari **rule engine** (D-006); layar ini menampilkan saran beserta alasannya, manusia yang memutuskan.
@@ -95,6 +95,7 @@ Buka http://localhost:5174, klik "Masuk dengan SSO perusahaan", pilih pengguna d
 | `npm test` | Unit test (Vitest): logika antrean, aturan mock = aturan server, `CandidateCard`, layar masuk |
 | `npm run e2e` | Playwright + axe dengan mock: review → terbit → notulen, Privasi Saya, tema terang/gelap, ponsel 390 px |
 | `MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off` | Integrasi browser ↔ engine ↔ dev IdP. Mengubah data: jalankan pada engine yang baru di-seed. Langkah lengkap ada di kepala file spec. |
+| tambah `MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD=…` | Sama, dengan form login **Keycloak sungguhan** (realm dari `engine/devtools/keycloak_dev_realm.py`). Termasuk cek bahwa setelah "Keluar", masuk lagi wajib isi sandi. |
 
 ## Konfigurasi
 

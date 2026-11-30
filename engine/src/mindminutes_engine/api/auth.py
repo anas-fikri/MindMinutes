@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..auth.oidc import OidcError, get_provider, new_pkce
-from ..auth.sessions import authenticate_session, begin_login, create_session, resolve_person, revoke_session, take_login
+from ..auth.sessions import authenticate_session, begin_login, create_session, resolve_person, revoke_session, take_id_token, take_login
 from ..config import Settings, get_settings
 from ..models import Person
 from ..security import authenticate_user
@@ -142,7 +142,7 @@ def callback(request: Request, state: str | None = None, code: str | None = None
         return _login_error(origin, e.code)
     if bound:
         audit.record(s, actor(person), "auth.identity_bound", f"person:{person.id}", issuer=claims["iss"])
-    ws, sid = create_session(s, cfg, person.id)
+    ws, sid = create_session(s, cfg, person.id, id_token=tokens["id_token"])
     audit.record(s, actor(person), "auth.login", f"session:{ws.id}", method="oidc")
     resp = RedirectResponse(f"{origin}{tx.return_to}", status_code=303)
     resp.delete_cookie(TX_COOKIE, path="/auth")
@@ -160,7 +160,8 @@ def logout(request: Request, s: Session = Depends(get_db)):
     if ws:
         audit.record(s, f"person:{ws.person_id}", "auth.logout", f"session:{ws.id}")
     origin = _web_origin(cfg, request)
-    url = get_provider(cfg).end_session_url(f"{origin}/") if cfg.oidc_enabled and ws and ws.method == "oidc" else None
+    hint = take_id_token(cfg, ws) if ws else None
+    url = get_provider(cfg).end_session_url(f"{origin}/", id_token_hint=hint) if cfg.oidc_enabled and ws and ws.method == "oidc" else None
     resp = JSONResponse({"logoutUrl": url})
     _clear_session_cookie(resp, cfg)
     return resp

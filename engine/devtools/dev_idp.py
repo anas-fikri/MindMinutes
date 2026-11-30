@@ -196,9 +196,15 @@ class DevIdP:
             return JSONResponse(body, status_code=status)
 
         @app.get("/logout")
-        def logout(post_logout_redirect_uri: str = "/", client_id: str = ""):
+        def logout(post_logout_redirect_uri: str = "/", client_id: str = "", id_token_hint: str = ""):
             if client_id != self.client_id or not urlsplit(post_logout_redirect_uri).scheme.startswith("http"):
                 return HTMLResponse("logout ditolak", status_code=400)
+            if not id_token_hint:  # perilaku Keycloak: tanpa hint → minta konfirmasi
+                return HTMLResponse('<h1>Logging out</h1><p>Do you want to log out?</p>', status_code=200)
+            try:  # hint boleh kedaluwarsa, tapi tanda tangan & audiens harus sah
+                jwt.decode(id_token_hint, self.key.public_key(), algorithms=["RS256"], audience=self.client_id, options={"verify_exp": False})
+            except jwt.PyJWTError:
+                return HTMLResponse("id_token_hint tidak sah", status_code=400)
             return RedirectResponse(post_logout_redirect_uri, status_code=303)
 
         return app
