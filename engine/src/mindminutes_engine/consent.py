@@ -10,6 +10,9 @@ from .models import ConsentRecord, Meeting, Participant
 
 RECORDING = "recording"
 VOICEPRINT = "voiceprint"
+LOCAL_AI = "local_ai_summary"
+STANDING_PURPOSES = (RECORDING, VOICEPRINT, LOCAL_AI)
+CURRENT_NOTICE = "v1.2"  # versi pemberitahuan (Ps. 21) yang ditampilkan di aplikasi saat persetujuan standing diberikan
 
 
 def subject_key(p: Participant) -> str:
@@ -39,6 +42,34 @@ def state_of(s: Session, p: Participant, purpose: str, meeting_id: str) -> str:
 def person_consent(s: Session, person_id: str, purpose: str) -> bool:
     rec = _latest(s, f"person:{person_id}", purpose, "standing")
     return bool(rec and rec.granted and rec.withdrawn_at is None)
+
+
+def standing_state(s: Session, person_id: str, purpose: str) -> str:
+    """granted | not_granted (ditolak/ditarik) | none (belum pernah memutuskan)."""
+    rec = _latest(s, f"person:{person_id}", purpose, "standing")
+    if rec is None:
+        return "none"
+    return "granted" if rec.granted and rec.withdrawn_at is None else "not_granted"
+
+
+def withdraw_standing(s: Session, person_id: str, purpose: str) -> ConsentRecord | None:
+    """Tarik persetujuan standing (Ps. 9). Append-only: record lama diberi withdrawn_at, tidak dihapus.
+    Rekaman: status kembali 'pending' → ditanya ulang per rapat saat check-in."""
+    rec = _latest(s, f"person:{person_id}", purpose, "standing")
+    if rec is None or not rec.granted or rec.withdrawn_at is not None:
+        return None
+    from .models import utcnow
+    rec.withdrawn_at = utcnow()
+    s.flush()
+    return rec
+
+
+def grant_standing(s: Session, person_id: str, purpose: str, channel: str = "app") -> ConsentRecord:
+    rec = ConsentRecord(subject_key=f"person:{person_id}", purpose=purpose, scope="standing", granted=True,
+                        notice_version=CURRENT_NOTICE, channel=channel)
+    s.add(rec)
+    s.flush()
+    return rec
 
 
 @dataclass

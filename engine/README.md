@@ -1,8 +1,8 @@
 # engine/ — MindMinutes Engine (headless, on-prem)
 
 > Status: **kerangka v0.1 jalan**. Hasil verifikasinya:
-> - 46 tes lolos
-> - terintegrasi dengan `ui/room-recorder` dan `ui/review-web`
+> - 77 tes lolos
+> - terintegrasi dengan `ui/room-recorder` dan `ui/review-web` (termasuk login SSO lewat browser)
 > - smoke test dengan model lokal pada percakapan nyata: 2 pembicara terdeteksi, 86% segmen bernama benar, RTF 0,7 di CPU
 >
 > Kontrak ke UI: `docs/architecture/00-pemisahan-engine-dan-uiux.md`. Kebijakan AI: `docs/architecture/01-kebijakan-minimalisasi-ai.md`.
@@ -46,17 +46,61 @@ Token perangkat tampil **sekali**. Simpan di perangkat ruangan (`localStorage['m
 
 Perekam ke engine ini: build `ui/room-recorder` dengan `VITE_ENGINE_URL=http://localhost:8000`. Origin dev perekam (5173/4173) dan web review (5174/4174) sudah ada di default `MM_CORS_ORIGINS`. Di luar itu, set `MM_CORS_ORIGINS` (dipisah koma).
 
-Web review (notulis), dengan data contoh rapat yang siap di-review:
+Web review (notulis & "Privasi Saya"), dengan data contoh rapat yang siap di-review:
 
 ```bash
 .venv/bin/mm-engine seed-demo --review-sample
 ```
 
+Login dev dengan **IdP tiruan** (tanpa kata sandi, hanya 127.0.0.1, jangan untuk produksi):
+
 ```bash
-.venv/bin/mm-engine issue-user-token --person u-rina
+.venv/bin/python devtools/dev_idp.py --port 8090 --redirect http://localhost:5174/auth/callback
 ```
 
-Token pengguna tampil **sekali**. Ini mode PoC; produksi memakai SSO/OIDC.
+```bash
+MM_OIDC_ISSUER=http://localhost:8090 MM_OIDC_CLIENT_ID=mindminutes-web MM_OIDC_CLIENT_SECRET=dev-secret .venv/bin/uvicorn mindminutes_engine.api:create_app --factory --port 8000
+```
+
+Tanpa `MM_OIDC_ISSUER`, engine memakai token PoC (`mm-engine issue-user-token --person u-rina`).
+
+## Login pengguna: SSO/OIDC (D-008)
+
+Pola **BFF**: engine menukar kode di sisi server, browser hanya memegang cookie sesi. Token IdP tidak pernah sampai ke browser.
+
+```
+browser → GET /auth/login → IdP (Authorization Code + PKCE S256 + state + nonce)
+        → GET /auth/callback → validasi ID token → cocokkan akun → cookie __Host-mm_session → kembali ke aplikasi
+```
+
+| Kontrol | Implementasi |
+|---|---|
+| Validasi ID token | Tanda tangan via JWKS (hanya algoritma asimetris; `none`/HS* ditolak), `iss`, `aud`, `azp`, `exp`/`iat` (toleransi 60 dtk), `nonce`. Issuer di metadata harus sama persis (anti mix-up). Rotasi kunci: JWKS dimuat ulang bila `kid` tidak dikenal. |
+| Login-CSRF & replay | `state` diikat ke cookie transaksi (10 menit, sekali pakai), PKCE wajib |
+| Pemetaan akun | `(iss, sub)` → Person. Login pertama diikat lewat **email terverifikasi** yang sudah ada di direktori. **Tanpa auto-provisioning.** Person yang sudah terikat tidak bisa diambil alih akun lain lewat email yang sama. |
+| Sesi | ID 256-bit di cookie `__Host-`, HttpOnly, Secure, SameSite=Strict. DB hanya menyimpan SHA-256-nya. Idle 60 menit, absolut 10 jam. Karyawan dinonaktifkan → sesi langsung tidak berlaku. |
+| CSRF | Request yang mengubah data dengan cookie wajib membawa `X-Requested-With: mindminutes` **dan** `Origin` dari `MM_WEB_ORIGINS` |
+| Open redirect / host injection | `return_to` hanya path relatif. `redirect_uri` hanya dari `MM_WEB_ORIGINS`, bukan dari header mentah. |
+| Logout | Sesi dicabut di engine + RP-Initiated Logout ke IdP |
+| Audit | `auth.login`, `auth.login_failed` (alasan saja, tanpa email), `auth.logout`, `auth.identity_bound` |
+
+**Wajib di produksi:** UI dan API satu origin lewat reverse proxy. Contoh Caddy (Apache-2.0, gratis). Ini **contoh, belum diuji di lingkungan ini**; uji dulu sebelum dipakai:
+
+```
+notulen.perusahaan.co.id {
+	@api path /v1/review/* /v1/privacy/* /auth/*
+	reverse_proxy @api 127.0.0.1:8000
+	root * /srv/mindminutes/review-web/dist
+	try_files {path} /index.html
+	file_server
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+	}
+}
+```
+
+Daftarkan di IdP: client `confidential`, redirect URI `https://notulen.perusahaan.co.id/auth/callback`, post-logout redirect `https://notulen.perusahaan.co.id/`, scope `openid profile email`. API perangkat ruangan (`/v1/rooms`, `/v1/meetings`, `/v1/recordings`) **tidak** perlu diekspos di host ini.
 
 Pipeline dengan model sungguhan (semua lokal/offline):
 
@@ -73,7 +117,11 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | Perintah | Fungsi |
 |---|---|
 | `init-db` / `seed-demo [--review-sample]` | Skema dev / data demo fiktif (+ rapat kemarin berstatus siap review) |
-| `issue-user-token --person P` | Token pengguna web review (PoC, disimpan sebagai SHA-256). Produksi: SSO/OIDC. |
+| `issue-user-token --person P` | Token pengguna PoC (SHA-256). Hanya berlaku bila OIDC mati atau `MM_ALLOW_USER_TOKENS=1`. |
+| `set-email --person P --email E` | Email direktori untuk mengikat akun SSO pertama kali |
+| `unbind-sso --person P` | Lepas ikatan akun SSO + cabut sesinya (mis. akun IdP diganti) |
+| `revoke-sessions --person P` | Cabut semua sesi web seseorang (insiden/offboarding) |
+| `dsr-list [--all]` / `dsr-resolve ID --status S --note N` | Antrean permintaan hak subjek data + tenggat SLA (sementara, sebelum konsol DPO) |
 | `pair-device --room R` / `revoke-device ID` | Pairing & pencabutan token perangkat ruangan |
 | `enroll-voiceprint --person P --audio f.wav` | Voiceprint dari audio bersih. **Ditolak tanpa consent voiceprint aktif.** |
 | `delete-voiceprint --person P` | Hapus biometrik (hak subjek data) |
@@ -108,7 +156,7 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 | `GET …/status`, `…/transcript`, `…/candidates` | Status & hasil untuk perangkat ruangan | Perangkat hanya untuk ruangannya |
 | `GET/POST /s/{code}` (publik) | Halaman persetujuan tamu | Dua pilihan setara, CSP ketat, `no-store`, HTML di-escape |
 
-## Endpoint v1 review (pengguna, `Authorization: Bearer mmu_…`)
+## Endpoint v1 review (pengguna: sesi SSO, atau token PoC bila diizinkan)
 
 Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bukan UI.
 
@@ -128,12 +176,29 @@ Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bu
 
 Semua endpoint yang mengubah draf mengembalikan 409 setelah rapat terbit.
 
+## Endpoint v1 Privasi Saya (pengguna, sesi SSO)
+
+Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di docstring `api/privacy.py`.
+
+| Metode & jalur | Fungsi | Aturan |
+|---|---|---|
+| `GET /v1/privacy` | Ringkasan: persetujuan, sidik suara, rapat saya, permintaan | Hanya data pemohon |
+| `GET /meetings/{id}/segments` | Ucapan atas nama saya | Ucapan orang lain tidak pernah dikembalikan |
+| `POST /consents/{purpose}/withdraw` · `/grant` | Tarik/beri persetujuan standing (`recording`, `voiceprint`, `local_ai_summary`) | Append-only. Rekaman: kembali "pending" (ditanya per rapat). Sidik suara: vektor **langsung dihapus**; memberi lagi hanya lewat wizard rekam (422). |
+| `POST /voiceprint/pause` · `/resume` · `DELETE /voiceprint` | Jeda identifikasi (vektor tetap) / hapus permanen | Pipeline & perekam langsung mengecualikan yang dijeda |
+| `GET /consents/{id}/receipt` | Tanda terima persetujuan (JSON) | Hanya milik sendiri (404) |
+| `GET /export` | Salinan data saya (JSON) | Tanpa vektor biometrik (O-006). Dicatat di audit. |
+| `POST /requests` | Permintaan ke DPO: koreksi/hapus/batasi/keberatan/lainnya | Tenggat = dibuat + `MM_DSR_SLA_HOURS` (default 72) |
+| `GET /access-log` | Riwayat akses data saya dari audit | Audio rapat yang saya hadiri, nama/edit ucapan saya, login, perubahan persetujuan |
+
 ## Keamanan & privasi yang sudah ada
 
 - **Consent gate di engine**: rekaman ditolak (409) tanpa persetujuan semua peserta hadir (D-003, P2).
 - **Audio & bukti terenkripsi at-rest**: AES-256-GCM, AAD = path, sehingga file tidak bisa ditukar antar rekaman. Kunci dari `MM_STORAGE_KEY`.
 - **Vault biometrik terpisah**: database & kunci sendiri (`MM_VAULT_KEY`), vektor terenkripsi, tidak pernah keluar lewat API. Pencocokan hanya ke roster hadir + consent voiceprint, dengan threshold + **aturan margin** untuk suara mirip.
 - **Token perangkat** disimpan sebagai SHA-256, bisa dicabut, dan dibatasi ke satu ruangan.
+- **Login SSO/OIDC (BFF)**: token IdP tidak pernah ke browser; sesi cookie `__Host-` HttpOnly/Strict, ID sesi disimpan sebagai SHA-256, CSRF dicek di setiap request tulis.
+- **Hak subjek data swalayan** ("Privasi Saya"): tarik persetujuan & hapus sidik suara berlaku seketika; permintaan lain masuk antrean DPO dengan tenggat SLA.
 - **Audit append-only berantai hash** (`verify-audit` mendeteksi manipulasi).
 - **Retensi otomatis** dengan bukti pemusnahan di audit.
 - Kunci dev dibuat otomatis di `data/keys/`. **Produksi wajib** `MM_STORAGE_KEY` dan `MM_VAULT_KEY` dari secret manager/KMS.
@@ -150,7 +215,14 @@ Semua endpoint yang mengubah draf mengembalikan 409 setelah rapat terbit.
 | `WESPEAKER_ONNX` | — | Path model embedding. Tanpa ini: semua "Pembicara n" (tidak menebak nama) |
 | `IDENTIFY_THRESHOLD` / `IDENTIFY_MARGIN` | 0.60 / 0.08 | Kalibrasi ulang di PoC |
 | `PUBLIC_BASE_URL` | `http://localhost:8000` | Untuk tautan QR tamu |
-| `CORS_ORIGINS` | origin dev 5173/4173/5174/4174 | Dipisah koma. Produksi: hanya origin UI resmi. |
+| `CORS_ORIGINS` | origin dev 5173/4173/5174/4174 | Dipisah koma. Untuk perekam (token perangkat). Web review tidak butuh CORS (satu origin). |
+| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | — | Kosong = SSO mati (dev). Secret kosong = public client (tetap PKCE). |
+| `OIDC_SCOPES` / `OIDC_EMAIL_CLAIM` / `OIDC_REQUIRE_EMAIL_VERIFIED` | `openid profile email` / `email` / `1` | Entra ID tanpa klaim `email`: pakai `preferred_username` dan pertimbangkan `REQUIRE_EMAIL_VERIFIED=0` setelah dinilai risikonya |
+| `WEB_ORIGINS` | `http://localhost:5174,http://localhost:4174` | Origin aplikasi web: sumber `redirect_uri` & cek CSRF |
+| `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` | 60 / 10 | Batas sesi |
+| `COOKIE_SECURE` | `1` | Jangan dimatikan di produksi. Chromium menerima cookie Secure di `http://localhost`. |
+| `ALLOW_USER_TOKENS` | otomatis | Default mati bila OIDC aktif |
+| `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |
 | `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini" |
 | `LLM` | `off` | Satu-satunya nilai yang diterima (D-006) |
 
@@ -173,8 +245,11 @@ Semua endpoint yang mengubah draf mengembalikan 409 setelah rapat terbit.
 - [ ] **Consent hold di engine**: saat peserta baru belum setuju di tengah rekaman, tolak/abaikan audio sejak titik itu. Client sudah menjeda. Engine baru mencatat di audit.
 - [ ] Adapter diarization produksi (pyannote community-1 / Nemotron) + deteksi overlap. Baseline sekarang: embedding-cluster.
 - [x] API review/publish/konfirmasi kandidat + ACL per rapat (`/v1/review`).
-- [ ] Autentikasi pengguna SSO/OIDC menggantikan token PoC `mmu_` (+ rate limit login).
-- [ ] Endpoint hak subjek data (akses, ekspor, koreksi, hapus, tarik persetujuan) + SLA.
+- [x] Autentikasi pengguna SSO/OIDC (BFF + sesi cookie).
+- [ ] Uji dengan IdP produksi (Keycloak / Entra ID). Sejauh ini diuji dengan IdP tiruan buatan sendiri (`devtools/dev_idp.py`).
+- [ ] OIDC Back-Channel Logout (sesi engine ikut berakhir saat akun dinonaktifkan di IdP). Sekarang: `revoke-sessions` + nonaktifkan Person.
+- [x] Endpoint hak subjek data swalayan (akses, ekspor, tarik persetujuan, jeda/hapus voiceprint, permintaan DPO + SLA, riwayat akses).
+- [ ] Konsol DPO (antrean DSR, notifikasi mendekati tenggat). Sementara: CLI `dsr-list`/`dsr-resolve`.
 - [x] Hapus audio rapat rahasia saat MoM terbit.
 - [ ] Endpoint enrollment voiceprint lewat aplikasi pengguna.
 - [ ] Event real-time (WebSocket) untuk perekam. Metrik Prometheus.

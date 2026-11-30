@@ -37,10 +37,41 @@ class Settings:
     voiceprint_idle_days: int = field(default_factory=lambda: int(_env("VOICEPRINT_IDLE_DAYS", "365")))
     # LLM generatif: TIDAK diimplementasikan; nilai selain "off" ditolak (D-006).
     llm: str = field(default_factory=lambda: _env("LLM", "off"))
+    # --- Login pengguna (D-008): SSO/OIDC lewat pola BFF. Token IdP tidak pernah sampai ke browser. ---
+    oidc_issuer: str = field(default_factory=lambda: _env("OIDC_ISSUER", "").rstrip("/"))
+    oidc_client_id: str = field(default_factory=lambda: _env("OIDC_CLIENT_ID", ""))
+    oidc_client_secret: str = field(default_factory=lambda: _env("OIDC_CLIENT_SECRET", ""))  # kosong = public client (tetap PKCE)
+    oidc_scopes: str = field(default_factory=lambda: _env("OIDC_SCOPES", "openid profile email"))
+    oidc_email_claim: str = field(default_factory=lambda: _env("OIDC_EMAIL_CLAIM", "email"))
+    oidc_require_email_verified: bool = field(default_factory=lambda: _env("OIDC_REQUIRE_EMAIL_VERIFIED", "1") == "1")
+    # Origin aplikasi web (satu origin dengan API lewat reverse proxy). Dipakai untuk redirect_uri & cek CSRF.
+    web_origins: tuple[str, ...] = field(default_factory=lambda: tuple(
+        o.rstrip("/") for o in _env("WEB_ORIGINS", "http://localhost:5174,http://localhost:4174").split(",") if o))
+    session_idle_minutes: int = field(default_factory=lambda: int(_env("SESSION_IDLE_MINUTES", "60")))
+    session_max_hours: int = field(default_factory=lambda: int(_env("SESSION_MAX_HOURS", "10")))
+    cookie_secure: bool = field(default_factory=lambda: _env("COOKIE_SECURE", "1") == "1")
+    # Token pengguna mmu_ (PoC/otomasi). Default: MATI bila OIDC dikonfigurasi.
+    allow_user_tokens_env: str = field(default_factory=lambda: _env("ALLOW_USER_TOKENS", ""))
+    dsr_sla_hours: int = field(default_factory=lambda: int(_env("DSR_SLA_HOURS", "72")))  # UU PDP: 3×24 jam
 
     def __post_init__(self) -> None:
         if self.llm != "off":
             raise ValueError("MM_LLM harus 'off' (D-006). Modul LLM lokal opsional belum dibangun.")
+        if self.oidc_issuer and not self.oidc_client_id:
+            raise ValueError("MM_OIDC_CLIENT_ID wajib bila MM_OIDC_ISSUER diisi")
+
+    @property
+    def oidc_enabled(self) -> bool:
+        return bool(self.oidc_issuer)
+
+    @property
+    def allow_user_tokens(self) -> bool:
+        return self.allow_user_tokens_env == "1" if self.allow_user_tokens_env else not self.oidc_enabled
+
+    @property
+    def session_cookie(self) -> str:
+        # Prefiks __Host- mengunci cookie ke host ini saja (wajib Secure, Path=/, tanpa Domain).
+        return "__Host-mm_session" if self.cookie_secure else "mm_session"
 
     @property
     def db_url(self) -> str:

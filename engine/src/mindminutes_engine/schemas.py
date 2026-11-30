@@ -191,3 +191,84 @@ class MinutesOut(Camel):
     version: int
     published_at: datetime
     snapshot: dict
+
+
+# --- Privasi Saya (hak subjek data, UU PDP) ---------------------------------------------------------
+class ConsentItem(Camel):
+    id: str
+    purpose: str
+    scope: str  # standing | meeting:<id>
+    meeting_title: str | None = None
+    granted: bool
+    channel: str
+    notice_version: str
+    decided_at: datetime
+    withdrawn_at: datetime | None = None
+
+
+class VoiceprintStatus(Camel):
+    enrolled: bool
+    created_at: datetime | None = None
+    last_used_at: datetime | None = None
+    auto_delete_at: datetime | None = None
+    paused: bool
+    consent: Literal["granted", "not_granted", "none"]
+
+
+class MyMeeting(Camel):
+    meeting_id: str
+    title: str
+    starts_at: datetime
+    status: str
+    role: Literal["organizer", "participant"]
+    my_segments: int
+    by_source: dict[str, int]
+    not_me_reported: int
+
+
+class MySegment(Camel):
+    id: str
+    start: float
+    end: float
+    text: str
+    identity_source: str
+    confidence: float | None
+
+
+class DataRequestOut(Camel):
+    id: str
+    kind: str
+    meeting_id: str | None
+    meeting_title: str | None = None
+    details: str
+    status: str
+    created_at: datetime
+    due_at: datetime
+    resolved_at: datetime | None = None
+    resolution: str
+
+
+class DataRequestIn(Camel):
+    kind: Literal["correction", "erasure", "restriction", "objection", "other"]
+    meeting_id: str | None = None
+    details: str = Field(min_length=10, max_length=2000)
+
+
+class AccessEvent(Camel):
+    at: datetime
+    actor: str
+    action: str
+    meeting_title: str | None = None
+    detail: dict
+
+
+class PrivacyOverview(Camel):
+    person_id: str
+    display_name: str
+    email: str | None
+    standing: dict[str, Literal["granted", "not_granted", "none"]]
+    voiceprint: VoiceprintStatus
+    consents: list[ConsentItem]
+    meetings: list[MyMeeting]
+    requests: list[DataRequestOut]
+    dsr_sla_hours: int

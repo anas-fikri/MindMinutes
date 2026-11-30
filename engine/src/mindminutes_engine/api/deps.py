@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..consent import RECORDING, VOICEPRINT, person_consent, state_of
 from ..db import SessionLocal, VaultSession
-from ..models import Device, Meeting, Recording
+from ..models import Device, Meeting, Person, Recording
 from ..schemas import MeetingOut, ParticipantOut
 from ..security import authenticate
 from ..vault import Vault
@@ -65,7 +65,9 @@ def participants_out(s: Session, vs: Session, m: Meeting) -> list[ParticipantOut
     vault = Vault(vs)
     out = []
     for p in m.participants:
-        vp = bool(p.kind == "employee" and p.person_id and person_consent(s, p.person_id, VOICEPRINT) and vault.has(p.person_id))
+        person = s.get(Person, p.person_id) if p.person_id else None
+        vp = bool(p.kind == "employee" and person and person_consent(s, person.id, VOICEPRINT) and not person.voiceprint_paused_at
+                  and vault.has(person.id))
         out.append(ParticipantOut(id=p.id, display_name=p.display_name, kind=p.kind, present=p.present,
                                   recording_consent=state_of(s, p, RECORDING, m.id), voiceprint_active=vp))
     return out

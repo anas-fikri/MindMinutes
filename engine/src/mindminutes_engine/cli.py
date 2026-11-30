@@ -28,6 +28,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="jalankan retensi sekarang")
     sub.add_parser("verify-audit", help="periksa integritas rantai hash audit")
     p = sub.add_parser("show", help="tampilkan transkrip & kandidat rapat"); p.add_argument("meeting_id")
+    p = sub.add_parser("set-email", help="email direktori untuk mengikat akun SSO pertama kali")
+    p.add_argument("--person", required=True); p.add_argument("--email", required=True)
+    p = sub.add_parser("unbind-sso", help="lepas ikatan akun SSO (mis. akun IdP diganti)"); p.add_argument("--person", required=True)
+    p = sub.add_parser("revoke-sessions", help="cabut semua sesi web seseorang (insiden/offboarding)"); p.add_argument("--person", required=True)
+    p = sub.add_parser("dsr-list", help="antrean permintaan hak subjek data (DPO)")
+    p.add_argument("--all", action="store_true", help="termasuk yang sudah selesai")
+    p = sub.add_parser("dsr-resolve", help="tutup permintaan hak subjek data")
+    p.add_argument("request_id"); p.add_argument("--status", choices=["in_progress", "done", "rejected"], required=True)
+    p.add_argument("--note", required=True, help="keputusan/penjelasan untuk pemohon"); p.add_argument("--by", default="dpo")
     a = ap.parse_args(argv)
 
     from . import audit
@@ -42,7 +51,21 @@ def main(argv: list[str] | None = None) -> int:
             out = seed_demo(s)
             if a.review_sample:
                 out["review_sample"] = seed_review_sample(s)
-            print(json.dumps(out))
+        if a.review_sample:
+            # Sidik suara DEMO (vektor acak, bukan suara siapa pun) untuk yang setuju, agar "Privasi Saya" bisa dicoba.
+            import numpy as np
+            from .vault import Vault
+            vs = VaultSession()
+            try:
+                vault = Vault(vs)
+                for i, pid in enumerate(("u-rina", "u-budi")):
+                    if not vault.has(pid):
+                        vault.enroll(pid, np.random.default_rng(100 + i).standard_normal(256).astype(np.float32), model="demo-random")
+                vs.commit()
+            finally:
+                vs.close()
+            out["demo_voiceprints"] = ["u-rina", "u-budi"]
+        print(json.dumps(out))
         return 0
     if a.cmd == "issue-user-token":
         from .models import Person
@@ -118,6 +141,55 @@ def main(argv: list[str] | None = None) -> int:
         s = SessionLocal()
         ok, bad = audit.verify_chain(s); s.close()
         print("rantai audit utuh" if ok else f"RUSAK mulai event #{bad}"); return 0 if ok else 1
+    if a.cmd == "set-email":
+        from .models import Person
+        with session_scope() as s:
+            p = s.get(Person, a.person)
+            if p is None:
+                print(f"orang {a.person} tidak ada", file=sys.stderr); return 2
+            p.email = a.email.strip().lower()
+            audit.record(s, "admin:cli", "person.email_set", f"person:{p.id}")
+        print(json.dumps({"personId": a.person, "email": a.email.strip().lower()})); return 0
+    if a.cmd == "unbind-sso":
+        from .models import PersonIdentity
+        from .auth.sessions import revoke_all
+        with session_scope() as s:
+            n = 0
+            for ident in s.scalars(select(PersonIdentity).where(PersonIdentity.person_id == a.person)):
+                s.delete(ident); n += 1
+            revoked = revoke_all(s, a.person)
+            audit.record(s, "admin:cli", "auth.identity_unbound", f"person:{a.person}", identities=n, sessions_revoked=revoked)
+        print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
+    if a.cmd == "revoke-sessions":
+        from .auth.sessions import revoke_all
+        with session_scope() as s:
+            n = revoke_all(s, a.person)
+            audit.record(s, "admin:cli", "auth.sessions_revoked", f"person:{a.person}", count=n)
+        print(json.dumps({"revoked": n})); return 0
+    if a.cmd == "dsr-list":
+        from .models import DataRequest, utcnow
+        with session_scope() as s:
+            q = select(DataRequest).order_by(DataRequest.due_at)
+            if not a.all:
+                q = q.where(DataRequest.status.in_(["open", "in_progress"]))
+            now = utcnow()
+            for r in s.scalars(q):
+                due = r.due_at if r.due_at.tzinfo else r.due_at.replace(tzinfo=now.tzinfo)
+                left = (due - now).total_seconds() / 3600
+                flag = "TERLAMBAT" if left < 0 and r.status in ("open", "in_progress") else f"{left:.0f} jam lagi"
+                print(f"{r.id}  {r.status:<11} {r.kind:<11} {r.person_id:<10} tenggat {due:%Y-%m-%d %H:%M} ({flag})  {r.details[:60]}")
+        return 0
+    if a.cmd == "dsr-resolve":
+        from .models import DataRequest, utcnow
+        with session_scope() as s:
+            r = s.get(DataRequest, a.request_id)
+            if r is None:
+                print("permintaan tidak ada", file=sys.stderr); return 2
+            r.status, r.resolution = a.status, a.note
+            if a.status in ("done", "rejected"):
+                r.resolved_at = utcnow()
+            audit.record(s, f"admin:{a.by}", "dsr.updated", f"dsr:{r.id}", status=a.status)
+        print(json.dumps({"id": a.request_id, "status": a.status})); return 0
     if a.cmd == "show":
         from .models import Candidate, Meeting, Segment
         s = SessionLocal()

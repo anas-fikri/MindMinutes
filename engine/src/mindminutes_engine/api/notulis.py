@@ -1,9 +1,8 @@
-"""API review untuk notulis (aplikasi web review). Token PENGGUNA, bukan token perangkat.
+"""API review untuk notulis (aplikasi web review). Pengguna masuk lewat SSO/OIDC (sesi cookie, api/auth.py).
 
 ACL:
 - draf (transkrip, kandidat, audio, edit, terbit): HANYA organizer/notulis rapat;
 - MoM terbit & "Ini bukan saya": organizer + peserta (person) rapat itu.
-TODO produksi: ganti token pengguna dev dengan validasi OIDC dari IdP perusahaan.
 """
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ import io
 import wave
 
 import numpy as np
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,19 +23,12 @@ from ..schemas import (
     CandidateCreate, CandidatePatch, ClusterIdentityIn, MinutesOut, NotesIn, PublishCheckOut, ReviewCandidate,
     ReviewMeetingDetail, ReviewMeetingSummary, ReviewParticipant, SegmentOut, SegmentPatch,
 )
-from ..security import authenticate_user
 from ..storage import audio_store
+from .auth import actor as _actor
+from .auth import current_user
 from .deps import get_db
 
 router = APIRouter(prefix="/v1/review")
-
-
-def current_user(authorization: str | None = Header(default=None), s: Session = Depends(get_db)) -> Person:
-    token = authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
-    p = authenticate_user(s, token)
-    if p is None:
-        raise HTTPException(401, "perlu login")
-    return p
 
 
 def _meeting(s: Session, meeting_id: str) -> Meeting:
@@ -59,10 +51,6 @@ def _member(m: Meeting, u: Person) -> bool:
 
 def _pending(s: Session, m: Meeting) -> int:
     return sum(c.count for c in publish_checks(s, m) if not c.ok and c.id != "recipients") if m.status == "ready_for_review" else 0
-
-
-def _actor(u: Person) -> str:
-    return f"person:{u.id}"
 
 
 @router.get("/me")

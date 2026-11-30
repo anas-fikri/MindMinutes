@@ -93,7 +93,8 @@ def purge_expired(s: Session, vs: Session) -> dict:
             purged_vp += 1
             audit.record(s, "system:retention", "retention.voiceprint_purged", f"person:{vp.person_id}", idle_days=cfg.voiceprint_idle_days)
     vs.commit()
-    return {"audio": purged_audio, "voiceprints": purged_vp}
+    from .auth.sessions import purge_stale
+    return {"audio": purged_audio, "voiceprints": purged_vp, **purge_stale(s)}
 
 
 def loop(poll_s: float = 2.0, purge_every_s: float = 3600) -> None:  # pragma: no cover - proses jangka panjang

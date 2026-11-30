@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .. import audit
 from ..config import get_settings
 from ..consent import VOICEPRINT, person_consent
-from ..models import Bookmark, Candidate, Chunk, GlossaryEntry, Meeting, Recording, Segment
+from ..models import Bookmark, Candidate, Chunk, GlossaryEntry, Meeting, Person, Recording, Segment
 from ..rules import GlossaryTerm, RosterPerson, Turn as RTurn, correct_glossary, filter_hallucination, find_candidates, name_mentions
 from ..storage import audio_store
 from ..vault import Vault
@@ -54,6 +54,12 @@ def _glossary(s: Session) -> list[GlossaryTerm]:
     return [GlossaryTerm(g.canonical, list(g.variants or [])) for g in s.scalars(select(GlossaryEntry))]
 
 
+def _paused(s: Session, person_id: str) -> bool:
+    """Ps. 11: identifikasi suara yang dijeda pemiliknya tidak dipakai (voiceprint tetap ada)."""
+    p = s.get(Person, person_id)
+    return bool(p and p.voiceprint_paused_at)
+
+
 def process_recording(s: Session, vs: Session, recording_id: str, providers: Providers | None = None) -> dict:
     p = providers or Providers.default()
     cfg = get_settings()
@@ -75,7 +81,8 @@ def process_recording(s: Session, vs: Session, recording_id: str, providers: Pro
 
     # --- identifikasi per cluster (closed roster + consent voiceprint + threshold + margin) ---
     present = [pp for pp in m.participants if pp.present]
-    roster_people = {pp.person_id: pp for pp in present if pp.kind == "employee" and pp.person_id and person_consent(s, pp.person_id, VOICEPRINT)}
+    roster_people = {pp.person_id: pp for pp in present if pp.kind == "employee" and pp.person_id and person_consent(s, pp.person_id, VOICEPRINT)
+                     and not _paused(s, pp.person_id)}
     vault = Vault(vs)
     identity: dict[str, tuple[str | None, str, str, float | None, bool]] = {}  # cluster -> (person_id, name, source, conf, review)
     unknown_n = 0

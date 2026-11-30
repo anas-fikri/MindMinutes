@@ -26,7 +26,7 @@ def seed_demo(s: Session) -> dict:
         return {"skipped": True}
     s.add(Room(id="room-merapi-3", name="Ruang Merapi · Lt. 3"))
     for pid, name in PEOPLE:
-        s.add(Person(id=pid, display_name=name))
+        s.add(Person(id=pid, display_name=name, email=f"{pid.removeprefix('u-')}@mindminutes.example"))
     s.flush()
     # Persetujuan rekaman standing (D-003): semua setuju kecuali Dewi. Voiceprint opsional: Rina, Budi, Sari, Yudi.
     for pid, _ in PEOPLE:

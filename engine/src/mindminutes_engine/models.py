@@ -27,9 +27,65 @@ class Room(Base):
 class Person(Base):
     """Karyawan (direktori). Tamu bukan Person."""
     __tablename__ = "people"
+    __table_args__ = (UniqueConstraint("email", name="uq_people_email"),)
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     display_name: Mapped[str] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Hanya untuk mengikat akun SSO pertama kali (email terverifikasi dari IdP). Setelah itu dicocokkan lewat iss+sub.
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)  # disimpan huruf kecil
+    # Ps. 11 (menunda/membatasi): identifikasi suara dijeda tanpa menghapus voiceprint.
+    voiceprint_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PersonIdentity(Base):
+    """Akun SSO yang terikat ke Person. Dicocokkan lewat (issuer, subject), bukan email yang bisa berubah."""
+    __tablename__ = "person_identities"
+    __table_args__ = (UniqueConstraint("issuer", "subject", name="uq_person_identities_issuer_subject"),)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("idn"))
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), index=True)
+    issuer: Mapped[str] = mapped_column(String(300))
+    subject: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WebSession(Base):
+    """Sesi web (cookie HttpOnly). Yang disimpan hanya SHA-256 dari ID sesi."""
+    __tablename__ = "web_sessions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ws"))
+    session_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), index=True)
+    method: Mapped[str] = mapped_column(String(16), default="oidc")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # batas absolut
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LoginTransaction(Base):
+    """Transaksi login OIDC yang sedang berjalan (state/nonce/PKCE). Sekali pakai, kedaluwarsa 10 menit."""
+    __tablename__ = "login_transactions"
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    nonce: Mapped[str] = mapped_column(String(100))
+    code_verifier: Mapped[str] = mapped_column(String(128))
+    redirect_uri: Mapped[str] = mapped_column(String(500))
+    return_to: Mapped[str] = mapped_column(String(500), default="/")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DataRequest(Base):
+    """Permintaan hak subjek data (DSR) yang butuh keputusan DPO. Tenggat = dibuat + SLA (default 3×24 jam)."""
+    __tablename__ = "data_requests"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("dsr"))
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))  # correction | erasure | restriction | objection | other
+    meeting_id: Mapped[str | None] = mapped_column(ForeignKey("meetings.id", ondelete="SET NULL"), nullable=True)
+    details: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | in_progress | done | rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolution: Mapped[str] = mapped_column(Text, default="")
 
 
 class Meeting(Base):
