@@ -121,6 +121,17 @@ flowchart LR
 4. `consent.withdrawn(voiceprint)` → voiceprint dihapus dari vault, atribusi lama berbasis voiceprint diubah jadi `manual`/`unknown` (sesuai kebijakan), dan event dikirim ke UI.
 5. Ekspor data (`export`) berisi data milik subjek saja: transkrip ucapannya, atribusi, consent record. Tidak berisi ucapan orang lain di luar konteks yang diperlukan.
 
+### 3.5 Aturan akurasi di Engine (dari hasil eksperimen, `docs/engine/02-hasil-eksperimen.md`)
+
+| Aturan | Dasar |
+|---|---|
+| Identifikasi **per cluster**, bukan per segmen. Segmen <2 s mewarisi identitas cluster. | 75% giliran bicara <2 s. Cluster 3×2 s = 100% benar di audio bersih vs 65% untuk segmen 1 s. |
+| Threshold tunggal yang dikalibrasi di audio bersih. Di bawahnya `unknown`. **Jangan** turunkan threshold demi mengurangi "tidak dikenal". | Threshold tetap membuat sistem gagal aman: nama salah ≤0.7% di semua kondisi. |
+| **Aturan margin:** nama hanya diberikan bila skor #1 − skor #2 ≥ margin. Kalau tidak, `needs_review`. | Suara mirip (cos 0.94) lolos threshold dan menghasilkan nama salah. |
+| Segmen overlap → `overlap=true`, confidence diturunkan, `needs_review`. | Atribusi segmen overlap cuma 62% walau hanya 2 kandidat. |
+| **Filter halusinasi ASR** (no-speech prob, compression ratio, avg logprob) + tandai segmen berisiko. | Whisper mengarang kalimat lancar / "terima kasih" di audio bising. |
+| Kirim `recording.quality` real-time ke UI. | Mic jauh: WER 4.8% → 12.6% (bising + bergema: 54.9%). |
+
 ## 4. Abstraksi engine (supaya vendor bisa diganti)
 
 ```

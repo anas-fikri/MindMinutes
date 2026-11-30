@@ -26,6 +26,16 @@
 | Rapat dari tiga sumber: ruang rapat (perekam), online (upload rekaman / integrasi), hybrid | Alur rekam harus konsisten di ketiganya |
 | Bahasa utama: Indonesia, dengan istilah Inggris & logistik | Microcopy Indonesia sederhana. Glosarium perusahaan bisa diedit admin. |
 
+### 2.1 Fakta engine yang membentuk UX (dari `docs/engine/02-hasil-eksperimen.md`)
+
+| Fakta terukur | Konsekuensi UX |
+|---|---|
+| 75% giliran bicara dalam percakapan Indonesia **<2 detik** (median 1.2 s) | Nama per ucapan pendek berasal dari cluster. UI menampilkan nama per **blok pembicara**, bukan per kalimat. |
+| Mic jauh: WER 4.8% → 12.6%. Bising + bergema: **54.9%** dengan halusinasi kalimat palsu | Audio quality coach saat rekam. Setiap butir MoM wajib bisa diputar dari sumber. Segmen berisiko ditandai. |
+| Threshold tetap → nama salah ≤0.7%, tapi di ruangan buruk **24–44% cluster tetap "tidak dikenal"** | "Tidak dikenal" adalah state normal. Rename sekali-klik per cluster harus sangat cepat (keyboard). |
+| Ucapan **overlap** hanya 62% benar walau cuma 2 kandidat | Penanda "bicara bersamaan" + masuk review queue |
+| Suara mirip (cos 0.94) bisa lolos dan salah nama | Tombol "Ini bukan saya" untuk peserta setelah MoM terbit |
+
 ## 3. Persona & job-to-be-done
 
 | Persona | Tujuan | Kekhawatiran | Yang dibutuhkan dari UX |

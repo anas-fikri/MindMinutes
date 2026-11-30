@@ -9,11 +9,85 @@
 
 ## A. ASR Bahasa Indonesia — WER vs kondisi mic
 
-{{ASR}}
+**Data:** FLEURS `id_id` test, 40 kalimat acak (seed 0), 8.1 menit, 796 kata referensi. Kondisi:
+- bersih
+- **mic jauh**: RIR sintetis RT60 0.6 s, DRR 0 dB, pink noise SNR 15 dB. Kira-kira speakerphone di ruang rapat biasa.
+- **berat**: RT60 0.9 s, DRR −3 dB, 4 suara orang lain (babble) SNR 5 dB. Kira-kira ruangan bergema dengan banyak orang bicara bersamaan.
+
+Normalisasi: huruf kecil, tanpa tanda baca. Decoding: beam 5, `language=id`, tanpa VAD.
+
+| Model (self-host, CPU) | Bersih | Mic jauh | Berat | RTF (4 vCPU) |
+|---|---|---|---|---|
+| Whisper large-v3-turbo (faster-whisper int8) | **4.77%** (CER 1.31%) | **12.56%** (CER 4.43%) | **54.90%** (CER 38.07%) | 0.29–0.32 |
+{{QWEN_ROW}}
+
+Rincian error Whisper-turbo (% dari kata referensi):
+
+| Kondisi | Substitusi | Hilang (deletion) | Sisipan |
+|---|---|---|---|
+| Bersih | 3.8% | 0.5% | 0.5% |
+| Mic jauh | 10.3% | 1.3% | 1.0% |
+| Berat | 28.8% | **23.5%** | 2.6% |
+
+**Pola error yang terlihat:**
+- **Bersih:** salah fonetis kecil, misalnya "ski"→"segi", "pendakian"→"pendagian", "sepatu"→"sebatu", "semenanjung"→"semenang hujung". Jenis ini bisa banyak dibantu koreksi LLM + glosarium.
+- **Berat:** kalimat hilang, dan muncul **halusinasi**. Satu kalimat utuh jadi "terima kasih" (artefak Whisper yang sudah dikenal pada audio bising). Kalimat lain dikarang ulang dengan teks yang lancar tapi salah ("…meminta sahabat untuk mencinta baik…"). Teks yang lancar tapi palsu adalah risiko terbesar untuk MoM. Mitigasinya: VAD, filter halusinasi (no-speech prob, compression ratio, avg logprob), sorotan confidence rendah di UI, dan tautan wajib ke audio sumber.
+
+**Arti untuk produk:**
+- Angka bersih (4.8%) konsisten dengan literatur Whisper large-v3 di FLEURS Indonesia (6.5–7.7%). Selisihnya wajar karena sampel 40 kalimat dan normalisasi yang berbeda.
+- Mic jauh yang wajar membuat error **2.6x** lebih buruk. Ruangan bergema + banyak suara membuat transkrip tidak layak tanpa review. Ini sejalan dengan riset: **kualitas audio/hardware adalah tuas terbesar**, dan audio quality coach di UI punya alasan kuat.
+- **Kapasitas server tanpa GPU** (estimasi dari RTF 0.32): 1 jam audio ≈ 19 menit proses di 4 vCPU. 217 jam audio/bulan ≈ 70 jam-proses/bulan, atau ±2.3 jam per hari. Itu cukup untuk satu server CPU sederhana di mode batch. Catatan: CPU sandbox adalah Xeon generasi baru dengan AMX/AVX-512, CPU lama bisa 2–3x lebih lambat, dan angka ini belum termasuk diarization & LLM.
 
 ## B. Identifikasi pembicara (voiceprint) — durasi, mic, roster tertutup
 
-{{SPK}}
+**Data:** LibriVox-Indonesia, 8 pembaca berlabel (pembaca `2792` di-exclude, lihat catatan suara mirip). **Model:** WeSpeaker ResNet34-LM (ONNX, CPU).
+
+**Protokol (meniru rapat):**
+- Tiap pembaca di-enroll **30 detik audio bersih**.
+- Per trial, 6 pembaca jadi peserta terdaftar (*closed roster*) dan 2 sisanya jadi "orang asing" tak terdaftar. Ada 30 trial acak.
+- Potongan uji 1/2/4/8 detik diambil dari audio terpisah, dalam tiga kondisi: bersih, mic jauh (RT60 0.6 s + noise SNR 15 dB), dan berat (RT60 0.9 s + 4 suara orang lain SNR 5 dB). Enrollment selalu bersih, sehingga ada channel mismatch seperti di dunia nyata.
+- **Satu threshold global** (titik EER pada uji bersih 4 detik = 0.606): skor di bawah threshold diberi label "tidak dikenal".
+
+### B.1 Per segmen (tiap potongan dicocokkan sendiri)
+
+| Kondisi | Durasi | EER | Nama benar | **Nama salah** | Tidak dikenal | Orang asing diberi nama |
+|---|---|---|---|---|---|---|
+| Bersih | 1 s | 6.0% | 65.4% | 0.5% | 34.1% | 0.5% |
+| Bersih | 2 s | 1.7% | 89.2% | 0.3% | 10.5% | 0.5% |
+| Bersih | 4 s | 0.2% | 99.5% | 0.3% | 0.2% | 1.5% |
+| Bersih | 8 s | 0.0% | 100% | 0.0% | 0.0% | 0.9% |
+| Mic jauh | 1 s | 13.0% | 16.0% | 0.3% | 83.7% | 0.3% |
+| Mic jauh | 2 s | 9.6% | 52.1% | 0.0% | 47.9% | 0.0% |
+| Mic jauh | 4 s | 6.1% | 78.2% | 0.7% | 21.1% | 0.7% |
+| Mic jauh | 8 s | 3.5% | 87.7% | 0.3% | 11.9% | 0.8% |
+| Berat | 1 s | 25.0% | 1.3% | 0.0% | 98.7% | 0.0% |
+| Berat | 2 s | 19.2% | 10.5% | 0.0% | 89.5% | 0.0% |
+| Berat | 4 s | 16.7% | 35.8% | 0.0% | 64.2% | 0.0% |
+| Berat | 8 s | 13.6% | 56.8% | 0.0% | 43.3% | 0.0% |
+
+### B.2 Per cluster (rata-rata embedding k potongan × 2 detik dari orang yang sama)
+
+| Kondisi | k=1 (2 s) | k=3 (6 s) | k=10 (20 s) | k=30 (60 s) | Nama salah (maks.) |
+|---|---|---|---|---|---|
+| Bersih | 88.0% | **100%** | 100% | 100% | 0.5% |
+| Mic jauh | 50.7% | 84.2% | **88.3%** | 88.3% | 0.2% |
+| Berat | 10.5% | 43.8% | 73.4% | **75.6%** | 0.0% |
+
+(Angka = % potongan/cluster yang diberi **nama benar**. Sisanya hampir seluruhnya "tidak dikenal".)
+
+### B.3 Catatan suara mirip (dari run pertama, sebelum exclude)
+
+Run pertama memakai 9 pembaca dan menemukan anomali: **16.7% "orang asing" diberi nama orang lain** secara konsisten. Penelusuran menunjukkan pembaca `2792` dan `3232` punya kemiripan suara **0.94**, sedangkan pasangan lain ≤0.62. Kemungkinan besar itu orang yang sama dengan dua ID. Setiap kali satu terdaftar dan yang lain jadi "orang asing", sistem dengan yakin memberi nama yang salah.
+
+Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, atau orang yang sama dengan dua akun. **Threshold tidak melindungi dari kasus ini.** Perlindungannya adalah: roster hanya peserta yang diundang, aturan margin (skor kandidat #1 harus jauh di atas #2), dan tombol "Ini bukan saya" di UI.
+
+### B.4 Arti untuk produk
+
+1. **Durasi adalah segalanya.** Di audio bersih, nama benar per segmen naik dari 65% (1 s) ke 99.5% (4 s). Dikaitkan dengan bagian C (75% giliran bicara <2 s), identifikasi per segmen tidak cukup.
+2. **Identifikasi per cluster menang besar.** Cukup 6 detik suara gabungan (3×2 s) untuk 100% di audio bersih. Ini memvalidasi desain "diarization dulu, beri nama per cluster".
+3. **Mic jauh tidak membuat nama salah, tapi membuat banyak "tidak dikenal".** Dengan threshold tetap, sistem *gagal aman*: nama salah ≤0.7% di semua kondisi, tapi di kondisi berat 24–44% cluster tetap tak bernama. UI harus siap dengan banyak "Pembicara n" di ruangan buruk.
+4. **Jangan memaksa nama.** Kalau sistem dipaksa memilih nama (closed-set tanpa threshold), akurasinya terlihat tinggi di atas kertas (72–100%), tapi di kondisi berat 1 dari 4 ucapan 1-detik akan diberi nama yang salah.
+5. **Hardware tetap tuas utama.** Cluster 60 detik: bersih 100%, mic jauh 88%, berat 76%.
 
 ## C. Percakapan nyata Bahasa Indonesia — seberapa pendek giliran bicara?
 
@@ -53,7 +127,15 @@ Catatan: metadata DataHive sendiri melaporkan overlap 9–22% dengan definisi ya
 
 ## Keterbatasan
 
-{{CAVEATS}}
+| Keterbatasan | Dampak terhadap angka |
+|---|---|
+| FLEURS = kalimat dibacakan, bukan rapat spontan | WER rapat nyata akan lebih tinggi (riset: spontan ≈ 1.7–2x bacaan) |
+| Mic jauh disimulasikan (RIR sintetis + noise), bukan rekaman ruang rapat asli | Arah tren valid, angka absolut perlu dikonfirmasi di PoC |
+| Sampel kecil: 40 kalimat (ASR), 8 pembaca (speaker ID), 11 percakapan | Interval kepercayaan lebar. Selisih kecil antar-model tidak signifikan. |
+| LibriVox: 7 dari 8 pembaca enroll & uji dari buku/sesi yang sama | Speaker ID kondisi bersih **optimistis**. Lintas hari/perangkat di kantor akan lebih sulit. |
+| DataHive = telepon, satu perangkat per orang, hanya 2 kandidat | Atribusi mono-mix adalah **batas atas**. Rapat 6–8 orang lebih sulit. |
+| Tidak menguji diarization end-to-end (pyannote butuh token HF; Nemotron butuh GPU NVIDIA) | Ground truth cluster diasumsikan sempurna di B.2. Error diarization nyata akan menambah error. |
+| RTF diukur di Xeon 4 vCPU dengan AMX/AVX-512 | CPU lama bisa 2–3x lebih lambat |
 
 ## Atribusi data & model
 
