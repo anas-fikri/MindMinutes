@@ -54,8 +54,9 @@ def _pending(s: Session, m: Meeting) -> int:
 
 
 @router.get("/me")
-def me(u: Person = Depends(current_user)):
-    return {"personId": u.id, "displayName": u.display_name}
+def me(u: Person = Depends(current_user), s: Session = Depends(get_db)):
+    from ..auth.roles import roles_of
+    return {"personId": u.id, "displayName": u.display_name, "email": u.email, "roles": roles_of(s, u.id)}
 
 
 @router.get("/meetings", response_model=list[ReviewMeetingSummary])

@@ -76,7 +76,8 @@ def test_authorize_request_uses_pkce_state_nonce(sso):
     assert len(q["state"][0]) >= 40 and len(q["nonce"][0]) >= 30
     assert q["redirect_uri"] == [f"{ORIGIN}/auth/callback"] and "openid" in q["scope"][0].split()
     assert "mm_oidc_tx" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
-    assert c.get("/auth/config").json() == {"oidc": True, "userTokens": False}
+    cfg = c.get("/auth/config").json()
+    assert cfg["oidc"] is True and cfg["password"] is True  # token PoC: lihat test_user_tokens_off_by_default
 
 
 def test_login_binds_identity_once_then_logout(sso):
@@ -213,7 +214,9 @@ def test_idle_absolute_expiry_and_deactivation(sso):
     assert c.get("/v1/review/me").status_code == 401
 
 
-def test_user_tokens_off_when_oidc_enabled(sso, monkeypatch):
+def test_user_tokens_off_by_default(sso, monkeypatch):
+    monkeypatch.delenv("MM_ALLOW_USER_TOKENS")
+    override_settings(Settings())
     from mindminutes_engine.security import issue_user_token
     with session_scope() as s:
         tok = issue_user_token(s, "u-rina")[1]

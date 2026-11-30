@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ..config import get_settings
-from . import auth, guest, notulis, privacy, recorder, review
+from . import admin, auth, auth_email, dpo, guest, notulis, privacy, recorder, review
 
 
 def create_app() -> FastAPI:
@@ -26,7 +26,10 @@ def create_app() -> FastAPI:
     app.include_router(review.router)
     app.include_router(notulis.router)
     app.include_router(auth.router)
+    app.include_router(auth_email.router)
     app.include_router(privacy.router)
+    app.include_router(admin.router)
+    app.include_router(dpo.router)
     app.include_router(guest.router)
 
     @app.get("/healthz")

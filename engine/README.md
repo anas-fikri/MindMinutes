@@ -1,8 +1,8 @@
 # engine/ — MindMinutes Engine (headless, on-prem)
 
 > Status: **kerangka v0.1 jalan**. Hasil verifikasinya:
-> - 78 tes lolos
-> - terintegrasi dengan `ui/room-recorder` dan `ui/review-web` (termasuk login SSO lewat browser)
+> - 110 tes lolos
+> - terintegrasi dengan `ui/room-recorder` dan `ui/review-web` (masuk email, SSO, konsol Admin & DPO, lewat browser)
 > - login SSO diuji end-to-end dengan **Keycloak 26.0.7** sungguhan dan IdP tiruan
 > - smoke test dengan model lokal pada percakapan nyata: 2 pembicara terdeteksi, 86% segmen bernama benar, RTF 0,7 di CPU
 >
@@ -75,9 +75,43 @@ KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD=… keycloak-26.0.
 
 Lalu engine dengan `MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes` dan client secret yang dicetak skrip.
 
-Tanpa `MM_OIDC_ISSUER`, engine memakai token PoC (`mm-engine issue-user-token --person u-rina`).
+SSO bersifat **opsional**. Tanpa `MM_OIDC_ISSUER`, pengguna masuk dengan email kantor (bagian berikut).
 
-## Login pengguna: SSO/OIDC (D-008)
+## Masuk/daftar dengan email kantor (D-009, jalur utama)
+
+```bash
+.venv/bin/mm-engine allow-domain kantor.co.id
+```
+
+```bash
+.venv/bin/mm-engine grant-role --person u-rina --role admin
+```
+
+```bash
+.venv/bin/mm-engine grant-role --person u-sari --role dpo
+```
+
+Selanjutnya domain, kebijakan pendaftaran, dan peran diatur dari **konsol Admin**. Data demo sudah mengizinkan domain fiktif `mindminutes.example`. Email dev ditulis ke `DATA_DIR/outbox/*.eml` (`MM_MAIL=file`); produksi memakai SMTP perusahaan (`MM_MAIL=smtp`).
+
+| Endpoint (semua POST wajib `X-Requested-With: mindminutes` + `Origin` dari `MM_WEB_ORIGINS`) | Fungsi |
+|---|---|
+| `POST /auth/register/start` `{email}` | Kirim kode 6 digit. 422 `domain_not_allowed` bila domain tidak diizinkan; selain itu **selalu 202** dengan pesan yang sama |
+| `POST /auth/register/complete` `{email, code, displayName, password}` | Buat akun (atau ikat ke orang yang sudah ada di direktori) → cookie sesi |
+| `POST /auth/login` `{email, password}` | 401 `bad_credentials` (satu pesan untuk semua sebab), 429 `locked` |
+| `POST /auth/password/forgot` · `/reset` | Kode reset → sandi baru → **semua sesi dicabut** |
+| `GET /auth/config` | `{password, registration, domains, oidc, userTokens}` untuk layar masuk |
+
+| Kontrol | Implementasi |
+|---|---|
+| Batas domain | Dicocokkan **persis** (`kantor.co.id` ≠ `cabang.kantor.co.id` ≠ `kantor.co.id.evil.com`). Diterapkan saat daftar **dan** saat masuk (domain dicabut → akunnya tidak bisa masuk). |
+| Bukti kepemilikan email | Kode 6 digit, HMAC di DB, 15 menit, maks 5 percobaan, maks 3 kode/15 menit/email (anti bom email) |
+| Kata sandi | scrypt N=2^17, r=8, p=1 (OWASP), garam unik; ≥10 karakter, tolak sandi umum & yang memuat nama email (NIST SP 800-63B). Sandi lemah dicek **sebelum** kode dipakai. |
+| Anti-enumerasi | Respons daftar/lupa sandi sama untuk email terdaftar/tidak; masuk gagal = satu pesan; akun tak ada tetap menjalankan scrypt (waktu sama). Alasan lain (nonaktif, domain dicabut) hanya disebut setelah sandi benar. |
+| Brute force | Kunci akun 15 menit setelah 5 gagal (`auth.locked` di audit). Pembatasan per-IP: tugas reverse proxy. |
+| Login-CSRF | Header + Origin wajib di semua POST `/auth/*` |
+| Audit | `auth.registered`, `auth.login(_failed)`, `auth.locked`, `auth.password_reset`, `auth.code_sent` (email disimpan sebagai hash, bukan teks) |
+
+## Login pengguna: SSO/OIDC (D-008, opsional)
 
 Pola **BFF**: engine menukar kode di sisi server, browser hanya memegang cookie sesi. Token IdP tidak pernah sampai ke browser.
 
@@ -130,7 +164,10 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | Perintah | Fungsi |
 |---|---|
 | `init-db` / `seed-demo [--review-sample]` | Skema dev / data demo fiktif (+ rapat kemarin berstatus siap review) |
-| `issue-user-token --person P` | Token pengguna PoC (SHA-256). Hanya berlaku bila OIDC mati atau `MM_ALLOW_USER_TOKENS=1`. |
+| `issue-user-token --person P` | Token pengguna PoC (SHA-256). Hanya berlaku bila `MM_ALLOW_USER_TOKENS=1` (default mati). |
+| `grant-role` / `revoke-role --person P --role admin\|dpo` | Bootstrap peran (selanjutnya lewat konsol Admin) |
+| `allow-domain D` / `disallow-domain D` | Domain email yang boleh daftar/masuk |
+| `set-registration open\|directory\|off` | Kebijakan pendaftaran |
 | `set-email --person P --email E` | Email direktori untuk mengikat akun SSO pertama kali |
 | `unbind-sso --person P` | Lepas ikatan akun SSO + cabut sesinya (mis. akun IdP diganti) |
 | `revoke-sessions --person P` | Cabut semua sesi web seseorang (insiden/offboarding) |
@@ -169,7 +206,7 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 | `GET …/status`, `…/transcript`, `…/candidates` | Status & hasil untuk perangkat ruangan | Perangkat hanya untuk ruangannya |
 | `GET/POST /s/{code}` (publik) | Halaman persetujuan tamu | Dua pilihan setara, CSP ketat, `no-store`, HTML di-escape |
 
-## Endpoint v1 review (pengguna: sesi SSO, atau token PoC bila diizinkan)
+## Endpoint v1 review (pengguna: sesi dari masuk email/SSO)
 
 Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bukan UI.
 
@@ -189,7 +226,7 @@ Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bu
 
 Semua endpoint yang mengubah draf mengembalikan 409 setelah rapat terbit.
 
-## Endpoint v1 Privasi Saya (pengguna, sesi SSO)
+## Endpoint v1 Privasi Saya (pengguna, sesi)
 
 Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di docstring `api/privacy.py`.
 
@@ -204,6 +241,15 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `POST /requests` | Permintaan ke DPO: koreksi/hapus/batasi/keberatan/lainnya | Tenggat = dibuat + `MM_DSR_SLA_HOURS` (default 72) |
 | `GET /access-log` | Riwayat akses data saya dari audit | Audio rapat yang saya hadiri, nama/edit ucapan saya, login, perubahan persetujuan |
 
+## Endpoint v1 konsol Admin & DPO (D-010)
+
+| Prefiks | Peran | Isi |
+|---|---|---|
+| `/v1/admin` | `admin` | `users` (cari, tambah ke direktori, aktif/nonaktif + cabut sesi, peran dengan **pengaman admin terakhir**), `domains`, `settings/registration`, `rooms`, `devices` (pairing → token **sekali tampil**, cabut), `glossary`, `retention` (baca saja) |
+| `/v1/dpo` | `dpo` | `summary` (terlambat, ≤24 jam, menunggu, diproses), `requests` (SLA dihitung server; Selesai/Tolak **wajib jawaban** untuk pemohon; status akhir terkunci), `audit` (paginasi kursor, filter aksi/prefiks), `audit/actions`, `audit/verify` |
+
+**Pemisahan tugas:** admin mendapat 403 di `/v1/dpo/*` (tidak membaca audit maupun isi DSR); DPO mendapat 403 di `/v1/admin/*`. Tidak ada endpoint yang mengubah atau menghapus log audit.
+
 ## Keamanan & privasi yang sudah ada
 
 - **Consent gate di engine**: rekaman ditolak (409) tanpa persetujuan semua peserta hadir (D-003, P2).
@@ -211,6 +257,8 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 - **Vault biometrik terpisah**: database & kunci sendiri (`MM_VAULT_KEY`), vektor terenkripsi, tidak pernah keluar lewat API. Pencocokan hanya ke roster hadir + consent voiceprint, dengan threshold + **aturan margin** untuk suara mirip.
 - **Token perangkat** disimpan sebagai SHA-256, bisa dicabut, dan dibatasi ke satu ruangan.
 - **Login SSO/OIDC (BFF)**: token IdP tidak pernah ke browser; sesi cookie `__Host-` HttpOnly/Strict, ID sesi disimpan sebagai SHA-256, CSRF dicek di setiap request tulis.
+- **Masuk dengan email + batasan domain**: scrypt, kode verifikasi, anti-enumerasi, kunci akun; pendaftaran bisa dibuka/dibatasi/ditutup admin.
+- **Peran & pemisahan tugas**: admin vs DPO ditegakkan per endpoint.
 - **Hak subjek data swalayan** ("Privasi Saya"): tarik persetujuan & hapus sidik suara berlaku seketika; permintaan lain masuk antrean DPO dengan tenggat SLA.
 - **Audit append-only berantai hash** (`verify-audit` mendeteksi manipulasi).
 - **Retensi otomatis** dengan bukti pemusnahan di audit.
@@ -234,7 +282,12 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `WEB_ORIGINS` | `http://localhost:5174,http://localhost:4174` | Origin aplikasi web: sumber `redirect_uri` & cek CSRF |
 | `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` | 60 / 10 | Batas sesi |
 | `COOKIE_SECURE` | `1` | Jangan dimatikan di produksi. Chromium menerima cookie Secure di `http://localhost`. |
-| `ALLOW_USER_TOKENS` | otomatis | Default mati bila OIDC aktif |
+| `ALLOW_USER_TOKENS` | `0` | Token PoC `mmu_`; nyalakan hanya untuk dev/otomasi |
+| `ALLOWED_EMAIL_DOMAINS` | — | Nilai awal daftar domain (dipisah koma), dipakai sekali bila tabel domain kosong. Selanjutnya lewat konsol Admin. |
+| `REGISTRATION` | `open` | Nilai awal kebijakan pendaftaran: `open` / `directory` / `off` |
+| `MAIL` | `file` | `file` (dev: `DATA_DIR/outbox`) / `smtp` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_TLS` / `MAIL_FROM` | — / 587 / — / — / `starttls` / — | Server email perusahaan (O-007) |
+| `SCRYPT_LOG_N` | 17 | Biaya scrypt; parameter ikut tersimpan di hash, jadi bisa dinaikkan tanpa memutus hash lama |
 | `SESSION_KEY` | dibuat di `data/keys/` (dev) | Kunci AES-256 (base64) untuk ID token per sesi. **Produksi wajib** dari secret manager. |
 | `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |
 | `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini" |
@@ -264,7 +317,11 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 - [ ] Uji dengan IdP perusahaan yang dipilih (O-005), mis. Entra ID: klaim email bisa berbeda (`preferred_username`).
 - [ ] OIDC Back-Channel Logout (sesi engine ikut berakhir saat akun dinonaktifkan di IdP). Sekarang: `revoke-sessions` + nonaktifkan Person.
 - [x] Endpoint hak subjek data swalayan (akses, ekspor, tarik persetujuan, jeda/hapus voiceprint, permintaan DPO + SLA, riwayat akses).
-- [ ] Konsol DPO (antrean DSR, notifikasi mendekati tenggat). Sementara: CLI `dsr-list`/`dsr-resolve`.
+- [x] Konsol DPO (antrean DSR + SLA, audit + verifikasi) dan konsol Admin (pengguna, peran, domain, perangkat, glosarium).
+- [ ] Notifikasi email ke DPO saat permintaan mendekati tenggat; ke pemohon saat dijawab.
+- [ ] Kirim email lewat antrean job (sekarang sinkron di dalam request).
+- [ ] Ganti kata sandi saat sudah masuk; MFA (TOTP) untuk peran admin & DPO.
+- [ ] Rate limit per-IP untuk `/auth/*` di reverse proxy (kunci per-akun sudah ada).
 - [x] Hapus audio rapat rahasia saat MoM terbit.
 - [ ] Endpoint enrollment voiceprint lewat aplikasi pengguna.
 - [ ] Event real-time (WebSocket) untuk perekam. Metrik Prometheus.

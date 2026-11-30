@@ -32,6 +32,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--person", required=True); p.add_argument("--email", required=True)
     p = sub.add_parser("unbind-sso", help="lepas ikatan akun SSO (mis. akun IdP diganti)"); p.add_argument("--person", required=True)
     p = sub.add_parser("revoke-sessions", help="cabut semua sesi web seseorang (insiden/offboarding)"); p.add_argument("--person", required=True)
+    p = sub.add_parser("grant-role", help="beri peran admin/dpo (bootstrap; selanjutnya lewat konsol admin)")
+    p.add_argument("--person", required=True); p.add_argument("--role", choices=["admin", "dpo"], required=True)
+    p = sub.add_parser("revoke-role"); p.add_argument("--person", required=True); p.add_argument("--role", choices=["admin", "dpo"], required=True)
+    p = sub.add_parser("allow-domain", help="izinkan domain email untuk daftar/masuk"); p.add_argument("domain")
+    p = sub.add_parser("disallow-domain"); p.add_argument("domain")
+    p = sub.add_parser("set-registration", help="kebijakan pendaftaran"); p.add_argument("policy", choices=["open", "directory", "off"])
     p = sub.add_parser("dsr-list", help="antrean permintaan hak subjek data (DPO)")
     p.add_argument("--all", action="store_true", help="termasuk yang sudah selesai")
     p = sub.add_parser("dsr-resolve", help="tutup permintaan hak subjek data")
@@ -166,6 +172,40 @@ def main(argv: list[str] | None = None) -> int:
             n = revoke_all(s, a.person)
             audit.record(s, "admin:cli", "auth.sessions_revoked", f"person:{a.person}", count=n)
         print(json.dumps({"revoked": n})); return 0
+    if a.cmd in ("grant-role", "revoke-role"):
+        from .auth.roles import roles_of, set_roles
+        from .models import Person
+        with session_scope() as s:
+            if not s.get(Person, a.person):
+                print(f"orang {a.person} tidak ada", file=sys.stderr); return 2
+            cur = set(roles_of(s, a.person))
+            cur = cur | {a.role} if a.cmd == "grant-role" else cur - {a.role}
+            added, removed = set_roles(s, a.person, sorted(cur), "admin:cli")
+            audit.record(s, "admin:cli", "role.changed", f"person:{a.person}", added=added, removed=removed)
+            print(json.dumps({"personId": a.person, "roles": roles_of(s, a.person)}))
+        return 0
+    if a.cmd in ("allow-domain", "disallow-domain"):
+        from .auth.emailauth import DOMAIN_RE
+        from .models import AllowedDomain
+        d = a.domain.strip().lower().lstrip("@")
+        if not DOMAIN_RE.match(d):
+            print("format domain tidak valid", file=sys.stderr); return 2
+        with session_scope() as s:
+            row = s.get(AllowedDomain, d)
+            if a.cmd == "allow-domain" and row is None:
+                s.add(AllowedDomain(domain=d, added_by="admin:cli"))
+            elif a.cmd == "disallow-domain" and row is not None:
+                s.delete(row)
+            audit.record(s, "admin:cli", "domain.allowed" if a.cmd == "allow-domain" else "domain.removed", f"domain:{d}")
+        print(json.dumps({"domain": d, "allowed": a.cmd == "allow-domain"})); return 0
+    if a.cmd == "set-registration":
+        from .models import AppSetting
+        with session_scope() as s:
+            st = s.get(AppSetting, "registration") or AppSetting(key="registration")
+            st.value, st.updated_by = {"policy": a.policy}, "admin:cli"
+            s.add(st)
+            audit.record(s, "admin:cli", "settings.registration", "settings:registration", policy=a.policy)
+        print(json.dumps({"registration": a.policy})); return 0
     if a.cmd == "dsr-list":
         from .models import DataRequest, utcnow
         with session_scope() as s:

@@ -50,15 +50,34 @@ class Settings:
     session_idle_minutes: int = field(default_factory=lambda: int(_env("SESSION_IDLE_MINUTES", "60")))
     session_max_hours: int = field(default_factory=lambda: int(_env("SESSION_MAX_HOURS", "10")))
     cookie_secure: bool = field(default_factory=lambda: _env("COOKIE_SECURE", "1") == "1")
-    # Token pengguna mmu_ (PoC/otomasi). Default: MATI bila OIDC dikonfigurasi.
+    # Token pengguna mmu_ (PoC/otomasi). Default MATI (masuk lewat email atau SSO); aktifkan dengan MM_ALLOW_USER_TOKENS=1.
     allow_user_tokens_env: str = field(default_factory=lambda: _env("ALLOW_USER_TOKENS", ""))
     dsr_sla_hours: int = field(default_factory=lambda: int(_env("DSR_SLA_HOURS", "72")))  # UU PDP: 3×24 jam
+    # --- Masuk/daftar dengan email (D-009). Domain & kebijakan bisa diubah admin di konsol; env = nilai awal. ---
+    allowed_email_domains: tuple[str, ...] = field(default_factory=lambda: tuple(
+        d.strip().lower().lstrip("@") for d in _env("ALLOWED_EMAIL_DOMAINS", "").split(",") if d.strip()))
+    registration: str = field(default_factory=lambda: _env("REGISTRATION", "open"))  # open | directory | off
+    scrypt_log_n: int = field(default_factory=lambda: int(_env("SCRYPT_LOG_N", "17")))  # OWASP: N=2^17, r=8, p=1
+    # Pengirim email: file (dev: .eml di DATA_DIR/outbox) | smtp (server email perusahaan, tanpa biaya berulang)
+    mail: str = field(default_factory=lambda: _env("MAIL", "file"))
+    smtp_host: str = field(default_factory=lambda: _env("SMTP_HOST", ""))
+    smtp_port: int = field(default_factory=lambda: int(_env("SMTP_PORT", "587")))
+    smtp_user: str = field(default_factory=lambda: _env("SMTP_USER", ""))
+    smtp_password: str = field(default_factory=lambda: _env("SMTP_PASSWORD", ""))
+    smtp_tls: str = field(default_factory=lambda: _env("SMTP_TLS", "starttls"))  # starttls | ssl | none
+    mail_from: str = field(default_factory=lambda: _env("MAIL_FROM", "MindMinutes <no-reply@localhost>"))
 
     def __post_init__(self) -> None:
         if self.llm != "off":
             raise ValueError("MM_LLM harus 'off' (D-006). Modul LLM lokal opsional belum dibangun.")
         if self.oidc_issuer and not self.oidc_client_id:
             raise ValueError("MM_OIDC_CLIENT_ID wajib bila MM_OIDC_ISSUER diisi")
+        if self.registration not in ("open", "directory", "off"):
+            raise ValueError("MM_REGISTRATION harus open | directory | off")
+        if self.mail not in ("file", "smtp"):
+            raise ValueError("MM_MAIL harus file | smtp")
+        if self.mail == "smtp" and not self.smtp_host:
+            raise ValueError("MM_SMTP_HOST wajib bila MM_MAIL=smtp")
 
     @property
     def oidc_enabled(self) -> bool:
@@ -66,7 +85,7 @@ class Settings:
 
     @property
     def allow_user_tokens(self) -> bool:
-        return self.allow_user_tokens_env == "1" if self.allow_user_tokens_env else not self.oidc_enabled
+        return self.allow_user_tokens_env == "1"
 
     @property
     def session_cookie(self) -> str:

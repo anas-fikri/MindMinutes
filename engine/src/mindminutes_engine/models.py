@@ -292,3 +292,54 @@ class AuditEvent(Base):
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+# --- Masuk dengan email (D-009) & peran (D-010) ---------------------------------------------------
+class AllowedDomain(Base):
+    """Domain email yang boleh mendaftar/masuk. Dicocokkan PERSIS (tanpa subdomain otomatis)."""
+    __tablename__ = "allowed_email_domains"
+    domain: Mapped[str] = mapped_column(String(253), primary_key=True)
+    added_by: Mapped[str] = mapped_column(String(100), default="")
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PasswordCredential(Base):
+    """Kata sandi (scrypt, garam unik). Kunci sementara setelah percobaan gagal berulang."""
+    __tablename__ = "password_credentials"
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EmailCode(Base):
+    """Kode 6 digit untuk verifikasi email (daftar) & reset sandi. Disimpan sebagai HMAC, berlaku 15 menit, maks 5 percobaan."""
+    __tablename__ = "email_codes"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("code"))
+    email: Mapped[str] = mapped_column(String(320), index=True)
+    purpose: Mapped[str] = mapped_column(String(16))  # register | reset
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PersonRole(Base):
+    """Peran aplikasi: admin (kelola sistem) | dpo (awasi: DSR & audit). Pemisahan tugas, D-010."""
+    __tablename__ = "person_roles"
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), primary_key=True)
+    granted_by: Mapped[str] = mapped_column(String(100), default="")
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AppSetting(Base):
+    """Pengaturan yang bisa diubah admin tanpa restart (mis. kebijakan pendaftaran)."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_by: Mapped[str] = mapped_column(String(100), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

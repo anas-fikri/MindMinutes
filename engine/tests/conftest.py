@@ -13,6 +13,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("MM_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("MM_PUBLIC_BASE_URL", "http://testserver")
     monkeypatch.setenv("MM_VAD", "energy")  # audio tes = nada sintetis; Silero (benar) tidak menganggapnya ucapan
+    monkeypatch.setenv("MM_SCRYPT_LOG_N", "12")  # tes cepat; produksi 17 (OWASP)
+    monkeypatch.setenv("MM_ALLOW_USER_TOKENS", "1")  # tes API memakai token PoC; default produksi = mati
     for k in ("MM_DATABASE_URL", "MM_VAULT_DATABASE_URL", "MM_ASR", "MM_WESPEAKER_ONNX"):
         monkeypatch.delenv(k, raising=False)
     override_settings(Settings())

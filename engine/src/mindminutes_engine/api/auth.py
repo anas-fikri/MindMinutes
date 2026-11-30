@@ -91,10 +91,13 @@ def actor(u: Person) -> str:
 
 # --- endpoint -----------------------------------------------------------------------------------------
 @router.get("/auth/config")
-def auth_config():
-    """Publik: cara masuk yang tersedia (UI menampilkan tombol SSO atau formulir token dev)."""
+def auth_config(s: Session = Depends(get_db)):
+    """Publik: cara masuk yang tersedia. Daftar domain ditampilkan sebagai petunjuk di formulir daftar (bukan rahasia)."""
+    from ..auth.emailauth import allowed_domains, registration_policy, seed_from_env
     cfg = get_settings()
-    return {"oidc": cfg.oidc_enabled, "userTokens": cfg.allow_user_tokens}
+    seed_from_env(s, cfg)
+    return {"oidc": cfg.oidc_enabled, "userTokens": cfg.allow_user_tokens, "password": True,
+            "registration": registration_policy(s, cfg), "domains": allowed_domains(s)}
 
 
 @router.get("/auth/login")

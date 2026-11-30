@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .models import ConsentRecord, GlossaryEntry, Meeting, Participant, Person, Room
+from .models import ConsentRecord, GlossaryEntry, Meeting, Participant, Person, Room, AllowedDomain
 
 PEOPLE = [("u-rina", "Rina Wulandari"), ("u-budi", "Budi Santoso"), ("u-andi", "Andi Pratama"),
           ("u-sari", "Sari Dewi"), ("u-yudi", "Yudi Hartono"), ("u-dewi", "Dewi Lestari")]
@@ -27,6 +27,7 @@ def seed_demo(s: Session) -> dict:
     s.add(Room(id="room-merapi-3", name="Ruang Merapi · Lt. 3"))
     for pid, name in PEOPLE:
         s.add(Person(id=pid, display_name=name, email=f"{pid.removeprefix('u-')}@mindminutes.example"))
+    s.add(AllowedDomain(domain="mindminutes.example", added_by="seed"))  # domain fiktif untuk demo daftar/masuk email
     s.flush()
     # Persetujuan rekaman standing (D-003): semua setuju kecuali Dewi. Voiceprint opsional: Rina, Budi, Sari, Yudi.
     for pid, _ in PEOPLE:
