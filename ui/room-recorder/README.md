@@ -1,0 +1,90 @@
+# Room Recorder — perekam ruang rapat MindMinutes
+
+React + TypeScript PWA untuk tablet/laptop bersama di ruang rapat (D-004, D-005). Fungsinya:
+- consent check-in semua peserta (D-003)
+- rekam audio
+- tombol **Tandai Keputusan / Tugas / Penting** (D-006)
+- mode **Catatan Manual** bila ada yang tidak setuju
+- unggah ke Engine on-prem
+
+> Status: **scaffold v0.1**. Jalan penuh dengan **mock engine** (tanpa backend). Engine sungguhan belum dibangun, dan client HTTP-nya sudah mengikuti kontrak v1.
+
+## Menjalankan
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Buka http://localhost:5173. Tanpa `VITE_ENGINE_URL`, app memakai engine tiruan (badge "Mode demo").
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Dev server (token design system di-generate otomatis) |
+| `npm run build` | Typecheck + build PWA ke `dist/` |
+| `npm test` | Unit test (Vitest): state machine, meter kualitas, antrean unggah, penyimpanan terenkripsi, check-in |
+| `npm run e2e` | End-to-end + audit aksesibilitas axe (Playwright, mikrofon palsu, tema terang & gelap) |
+
+Variabel lingkungan:
+
+| Variabel | Arti |
+|---|---|
+| `VITE_ENGINE_URL` | URL Engine on-prem, mis. `https://mm.internal`. Kosong = mock engine. |
+| `VITE_ROOM_ID` | ID ruangan perangkat ini (default `room-merapi-3`) |
+
+## Arsitektur singkat
+
+```
+src/
+├── engine/      types.ts (kontrak v1) · http.ts (client Engine) · mock.ts (engine tiruan) · index.ts
+├── recorder/    machine.ts (state machine murni) · capture.ts (MediaRecorder) · chunkStore.ts (IndexedDB + AES-GCM)
+│                uploadQueue.ts (unggah + backoff) · quality.ts (meter kualitas, logika DSP) · hooks.ts
+├── components/  basics.tsx (RecordingIndicator, MarkButtons, StatusBadges, QualityCoach, Toast)
+│                ConsentCheckIn.tsx · Dialogs.tsx (tamu, QR, persetujuan lisan, konfirmasi)
+├── screens/     MeetingPicker · CheckInScreen · RecorderScreen · ManualAndDone
+├── i18n/        id.json (semua teks UI, Bahasa Indonesia)
+└── styles/      app.css + generated/ (dari ui/design-system, jangan diedit manual)
+```
+
+**Aturan yang dijaga kode ini:**
+
+| Aturan | Di mana |
+|---|---|
+| Rekam hanya bila semua peserta **hadir** setuju. Peserta baru saat merekam → **jeda otomatis** sampai setuju. | `machine.ts` (+ Engine 409 sebagai penegak utama) |
+| Di layar bersama, "menolak" tampil sama dengan "belum setuju", jadi penolak tidak teridentifikasi | `ConsentCheckIn.tsx` (ada tesnya) |
+| Selalu ada jalan keluar setara: **Catatan Manual** tanpa audio | `CheckInScreen.tsx` |
+| Audio di perangkat **terenkripsi AES-GCM 256**. Kunci non-extractable per perangkat. Potongan dihapus setelah terunggah. | `chunkStore.ts` (tes: tidak ada plaintext di IndexedDB) |
+| Rekaman tidak hilang saat jaringan putus: antrean unggah dengan exponential backoff + jitter | `uploadQueue.ts` |
+| Pemrosesan suara browser (AGC/noise suppression/echo cancel) **mati**: engine butuh sinyal mentah | `capture.ts` |
+| Tanpa AI di client. Meter kualitas = RMS/clipping/noise floor (kelas L, D-006). | `quality.ts` |
+| Service worker hanya meng-cache app shell, **tidak pernah** audio/data rapat | `vite.config.ts` |
+| Font di-self-host (tanpa CDN pihak ketiga) | `main.tsx` (@fontsource) |
+| Token & gaya komponen dari satu sumber: `ui/design-system` | `scripts/build-tokens.mjs` |
+
+## Deployment kiosk (perangkat ruang rapat)
+
+1. Build lalu sajikan `dist/` lewat HTTPS dari server internal (getUserMedia & Service Worker butuh HTTPS).
+2. Chrome/Edge mode kiosk di tablet/laptop ruangan: `chromium --kiosk --app=https://mm.internal/recorder/`. Izinkan mikrofon untuk origin itu lewat kebijakan perangkat (managed policy `AudioCaptureAllowedUrls`).
+3. Header yang disarankan di reverse proxy:
+
+```
+Content-Security-Policy: default-src 'self'; connect-src 'self' https://mm.internal; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'
+Permissions-Policy: microphone=(self), camera=(), geolocation=()
+Referrer-Policy: no-referrer
+```
+
+## Belum dikerjakan (TODO berikutnya)
+
+- [ ] **Pairing perangkat ruangan**: admin memasangkan tablet ↔ ruangan, token perangkat (rotasi, bisa dicabut). Sekarang `localStorage` placeholder.
+- [ ] Event real-time dari Engine (WebSocket `recording.quality`, persetujuan masuk). Sekarang polling 3 detik.
+- [ ] Antrean offline untuk bookmark. Sekarang dikirim langsung dan gagal diam-diam saat offline.
+- [ ] Storybook komponen + uji visual
+- [ ] Teks UI Bahasa Inggris untuk tamu asing (i18n sudah siap)
+- [ ] Engine on-prem itu sendiri (`engine/`)
+
+## Catatan keamanan dependency
+
+`npm audit --omit=dev` → **0 kerentanan** (30 Nov 2026, setelah upgrade i18next 26.7). Ada advisory moderat di tool **dev** (esbuild dev server, vitest, glob). Dev server jangan diekspos ke jaringan. Upgrade Vite/Vitest ke major berikutnya dijadwalkan terpisah.

@@ -4,7 +4,7 @@ Semua antarmuka pengguna tinggal di sini, dibangun dengan **React + TypeScript**
 
 | Aplikasi | Pengguna | Catatan |
 |---|---|---|
-| **Room recorder** (PWA, mode kiosk) | Notulis di ruang rapat | Prioritas pertama (D-005). Consent check-in, rekam, tombol Tandai, Catatan Manual. |
+| **Room recorder** (PWA, mode kiosk) — [`room-recorder/`](room-recorder/) | Notulis di ruang rapat | **Scaffold v0.1 jalan** (mock engine, 25 unit test + e2e/axe). Prioritas pertama (D-005). Consent check-in, rekam, tombol Tandai, Catatan Manual. |
 | **Web review** | Notulis, peserta | Transkrip, template MoM + kandidat, review queue, publish, "Privasi Saya", "Tugas saya" |
 | **Admin & DPO console** | Admin TI, DPO | Perangkat ruangan, glosarium dwibahasa, retensi, DSR, audit |
 

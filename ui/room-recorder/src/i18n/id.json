@@ -1,0 +1,129 @@
+{
+  "app": {
+    "name": "MindMinutes",
+    "room": "Perekam ruang rapat",
+    "mockEngine": "Mode demo · engine tiruan"
+  },
+  "pick": {
+    "title": "Rapat hari ini",
+    "empty": "Tidak ada rapat terjadwal di ruangan ini hari ini.",
+    "open": "Buka check-in",
+    "confidential": "Rahasia",
+    "loading": "Memuat jadwal ruangan…"
+  },
+  "checkin": {
+    "title": "Check-in peserta",
+    "summary": "{{granted}} dari {{present}} setuju",
+    "summaryWaiting": "{{granted}} dari {{present}} setuju · {{notYet}} belum",
+    "present": "Hadir",
+    "absent": "Tidak hadir",
+    "granted": "Setuju",
+    "notYet": "Belum setuju",
+    "guest": "tamu",
+    "startRecording": "Mulai rekam",
+    "startManual": "Mulai Catatan Manual",
+    "addGuest": "Tambah tamu",
+    "guestQr": "QR persetujuan tamu",
+    "verbal": "Persetujuan lisan terekam",
+    "back": "Kembali",
+    "hintAll": "Tombol rekam aktif saat semua yang hadir setuju direkam.",
+    "hintManual": "Tidak semua peserta setuju direkam. Rapat tetap bisa jalan dengan Catatan Manual (tanpa rekaman).",
+    "rejected": "Engine menolak memulai rekaman: masih ada peserta yang belum setuju.",
+    "noPresent": "Tandai minimal satu peserta yang hadir."
+  },
+  "guest": {
+    "addTitle": "Tambah tamu",
+    "addDesc": "Cukup nama panggilan. Tamu tidak perlu akun dan tidak pernah dibuatkan sidik suara.",
+    "name": "Nama tamu",
+    "add": "Tambah",
+    "cancel": "Batal",
+    "qrTitle": "Persetujuan tamu",
+    "qrDesc": "Tamu memindai kode ini di ponselnya untuk membaca pemberitahuan dan memilih setuju atau tidak. Tanpa login.",
+    "qrLink": "Tautan: {{url}}",
+    "qrExpires": "Berlaku 15 menit",
+    "mockScan": "Simulasi: tamu memindai & setuju (mode demo)",
+    "close": "Tutup",
+    "invitees": "Undangan yang baru datang"
+  },
+  "verbal": {
+    "title": "Persetujuan lisan terekam",
+    "desc": "Bacakan teks ini, lalu setiap orang yang dipilih menyebut namanya dan berkata “setuju”. Klip disimpan sebagai bukti, terpisah dari rekaman rapat.",
+    "script": "“Rapat ini akan direkam untuk notulen dan diproses di server internal perusahaan. Audio dihapus otomatis setelah {{days}} hari. Mohon sebutkan nama Anda dan katakan ‘setuju’ bila bersedia. Anda boleh menolak tanpa konsekuensi.”",
+    "who": "Untuk peserta",
+    "record": "Rekam 10 detik",
+    "recording": "Merekam… {{s}} dtk",
+    "submit": "Simpan persetujuan",
+    "noticeVersion": "Pemberitahuan {{v}}"
+  },
+  "rec": {
+    "armed": "Siap merekam",
+    "recording": "Merekam",
+    "paused": "Dijeda",
+    "pausedLate": "Dijeda · ada peserta baru",
+    "finishing": "Menyimpan…",
+    "manual": "Catatan manual · tanpa rekaman",
+    "duration": "Durasi rekaman",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "finish": "Selesai",
+    "addParticipant": "Peserta datang",
+    "consentOk": "{{granted}}/{{present}} setuju direkam",
+    "marks": "{{count}} tanda",
+    "lastMark": "terakhir: {{kind}} {{at}}",
+    "lateBanner": "Rekaman dijeda otomatis sampai peserta baru setuju direkam.",
+    "lateReady": "Semua peserta setuju. Rekaman bisa dilanjutkan.",
+    "micError": "Mikrofon tidak bisa diakses. Periksa izin mikrofon perangkat ini.",
+    "unsupported": "Browser ini tidak mendukung perekaman. Pakai Chrome/Edge terbaru.",
+    "finishTitle": "Selesai merekam?",
+    "finishDesc": "Rekaman akan diunggah ke server internal untuk ditranskrip. Notulis bisa me-review setelahnya.",
+    "finishConfirm": "Selesai",
+    "finishCancel": "Lanjut merekam"
+  },
+  "mark": {
+    "group": "Tandai momen rapat",
+    "decision": "Tandai Keputusan",
+    "action": "Tandai Tugas",
+    "important": "Tandai Penting",
+    "kind_decision": "Keputusan",
+    "kind_action": "Tugas",
+    "kind_important": "Penting",
+    "toast": "{{kind}} ditandai · {{at}}",
+    "undo": "Urungkan",
+    "shortcuts": "Pintasan: K · T · P"
+  },
+  "quality": {
+    "too_quiet": "Suara terdengar jauh. Letakkan perangkat di tengah meja.",
+    "clipping": "Suara terlalu keras/pecah. Jauhkan perangkat dari pembicara.",
+    "noisy": "Ruangan bising. Tutup pintu atau jauhkan perangkat dari AC/proyektor."
+  },
+  "upload": {
+    "pending": "{{count}} potongan tersimpan terenkripsi di perangkat, menunggu unggah",
+    "offline": "Offline: rekaman tetap tersimpan aman di perangkat",
+    "retry": "Unggah gagal, mencoba lagi otomatis"
+  },
+  "badge": {
+    "aiDefault": "Transkripsi lokal · Tanpa AI generatif",
+    "aiLocal": "Transkripsi lokal · Ringkasan AI lokal",
+    "aiManual": "Tanpa rekaman · Catatan manual",
+    "retention": "Audio dihapus otomatis {{days}} hari",
+    "internal": "Diproses di server internal",
+    "confidential": "Rapat rahasia"
+  },
+  "manual": {
+    "title": "Catatan Manual",
+    "desc": "Tidak ada audio yang direkam. Tulis poin rapat, pakai tombol Tandai untuk keputusan & tugas.",
+    "notes": "Catatan",
+    "placeholder": "Tulis poin penting rapat…",
+    "markNote": "Catatan untuk tanda (opsional)",
+    "save": "Simpan & selesai"
+  },
+  "done": {
+    "title": "Rapat selesai",
+    "recorded": "Rekaman {{duration}} · {{chunks}} potongan · {{marks}} tanda",
+    "manual": "Catatan manual · {{marks}} tanda",
+    "uploading": "Mengunggah sisa potongan… jangan tutup aplikasi.",
+    "uploaded": "Semua rekaman sudah diunggah ke server internal dan dihapus dari perangkat.",
+    "next": "Rapat berikutnya",
+    "review": "Notulis akan menerima notifikasi saat draf notulen siap di-review."
+  }
+}
