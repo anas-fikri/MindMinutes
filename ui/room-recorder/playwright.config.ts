@@ -17,7 +17,7 @@ export default defineConfig({
   webServer: {
     command: "npm run build && npm run preview",
     url: "http://localhost:4173",
-    reuseExistingServer: true,
+    reuseExistingServer: false, // build selalu baru: mock vs engine sungguhan ditentukan VITE_ENGINE_URL saat build
     timeout: 180_000
   }
 });

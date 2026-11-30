@@ -1,0 +1,206 @@
+"""Model data database utama. Biometrik TIDAK di sini (lihat vault.py)."""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, timezone
+
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:12]}"
+
+
+class Room(Base):
+    __tablename__ = "rooms"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class Person(Base):
+    """Karyawan (direktori). Tamu bukan Person."""
+    __tablename__ = "people"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    display_name: Mapped[str] = mapped_column(String(200))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Meeting(Base):
+    __tablename__ = "meetings"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("m"))
+    room_id: Mapped[str] = mapped_column(ForeignKey("rooms.id"), index=True)
+    title: Mapped[str] = mapped_column(String(300))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    agenda: Mapped[str] = mapped_column(Text, default="")
+    sensitivity: Mapped[str] = mapped_column(String(16), default="normal")  # normal | confidential
+    retention_days_audio: Mapped[int] = mapped_column(Integer, default=30)
+    ai_usage: Mapped[str] = mapped_column(String(16), default="default")  # default | local-ai | manual
+    notice_version: Mapped[str] = mapped_column(String(32), default="v1.2")
+    mode: Mapped[str | None] = mapped_column(String(16), nullable=True)  # recorded | manual_notes
+    status: Mapped[str] = mapped_column(String(24), default="scheduled")  # scheduled|recording|processing|ready_for_review|published|failed
+    manual_notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    room: Mapped[Room] = relationship()
+    participants: Mapped[list[Participant]] = relationship(back_populates="meeting", order_by="Participant.sort_order", cascade="all, delete-orphan")
+
+
+class Participant(Base):
+    __tablename__ = "participants"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("p"))
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[str | None] = mapped_column(ForeignKey("people.id"), nullable=True)
+    display_name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(16))  # employee | guest
+    present: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    meeting: Mapped[Meeting] = relationship(back_populates="participants")
+
+
+class ConsentRecord(Base):
+    """Bukti persetujuan per tujuan (Ps. 20–22, 24). Append-only: penarikan = record baru/withdrawn_at."""
+    __tablename__ = "consent_records"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("c"))
+    subject_key: Mapped[str] = mapped_column(String(100), index=True)  # person:<id> | guest:<participant_id>
+    purpose: Mapped[str] = mapped_column(String(32))  # recording | voiceprint | local_ai_summary | model_training
+    scope: Mapped[str] = mapped_column(String(100))  # standing | meeting:<id>
+    granted: Mapped[bool] = mapped_column(Boolean)
+    notice_version: Mapped[str] = mapped_column(String(32))
+    channel: Mapped[str] = mapped_column(String(24))  # app | qr | verbal_recorded | admin_import
+    evidence_ref: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class GuestLink(Base):
+    __tablename__ = "guest_links"
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"))
+    participant_id: Mapped[str] = mapped_column(ForeignKey("participants.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Recording(Base):
+    __tablename__ = "recordings"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rec"))
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="recording")  # recording|finishing|processed|failed
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    total_chunks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    audio_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+    __table_args__ = (UniqueConstraint("recording_id", "seq"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    recording_id: Mapped[str] = mapped_column(ForeignKey("recordings.id", ondelete="CASCADE"), index=True)
+    seq: Mapped[int] = mapped_column(Integer)
+    path: Mapped[str] = mapped_column(String(500))
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    mime: Mapped[str] = mapped_column(String(64))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Bookmark(Base):
+    __tablename__ = "bookmarks"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # UUID dari client (idempoten)
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # decision | action | important
+    at: Mapped[float] = mapped_column(Float)  # detik sejak rekaman/catatan dimulai
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Segment(Base):
+    __tablename__ = "segments"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("seg"))
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    start: Mapped[float] = mapped_column(Float)
+    end: Mapped[float] = mapped_column(Float)
+    text: Mapped[str] = mapped_column(Text)
+    cluster_id: Mapped[str] = mapped_column(String(32))
+    person_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    display_name: Mapped[str] = mapped_column(String(200))
+    identity_source: Mapped[str] = mapped_column(String(16))  # voiceprint | name_mention | manual | unknown
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    overlap: Mapped[bool] = mapped_column(Boolean, default=False)
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    flags: Mapped[list] = mapped_column(JSON, default=list)  # mis. ["hallucination_suspect", "glossary_fixed"]
+    corrections: Mapped[list] = mapped_column(JSON, default=list)  # [{"from": "lain hol", "to": "linehaul"}]
+
+
+class Candidate(Base):
+    """Kandidat keputusan/tugas dari rule engine. Tidak pernah terbit tanpa konfirmasi manusia."""
+    __tablename__ = "candidates"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("cand"))
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # decision | action
+    quote: Mapped[str] = mapped_column(Text)
+    segment_ids: Mapped[list] = mapped_column(JSON, default=list)
+    owner_person_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    owner_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    owner_source: Mapped[str | None] = mapped_column(String(16), nullable=True)  # speaker | mentioned
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    matched_rules: Mapped[list] = mapped_column(JSON, default=list)
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    origin: Mapped[str] = mapped_column(String(16))  # bookmark | rule | manual
+    status: Mapped[str] = mapped_column(String(16), default="suggested")  # suggested | confirmed | dismissed
+
+
+class GlossaryEntry(Base):
+    __tablename__ = "glossary"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    canonical: Mapped[str] = mapped_column(String(100), unique=True)
+    variants: Mapped[list] = mapped_column(JSON, default=list)
+    lang: Mapped[str] = mapped_column(String(8), default="id")
+    type: Mapped[str] = mapped_column(String(16), default="term")  # term | person | place | customer | code
+    context_hint: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Device(Base):
+    """Perangkat ruang rapat hasil pairing admin. Token disimpan sebagai SHA-256, bukan plaintext."""
+    __tablename__ = "devices"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("dev"))
+    room_id: Mapped[str] = mapped_column(ForeignKey("rooms.id"))
+    label: Mapped[str] = mapped_column(String(200))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Job(Base):
+    """Antrean job berbasis database (tanpa Redis): operasional on-prem lebih sederhana."""
+    __tablename__ = "jobs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(48), index=True)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)  # queued|running|done|failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class AuditEvent(Base):
+    """Log audit append-only dengan rantai hash (deteksi perubahan/penghapusan)."""
+    __tablename__ = "audit_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    actor: Mapped[str] = mapped_column(String(100))
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    resource: Mapped[str] = mapped_column(String(200))
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64), unique=True)

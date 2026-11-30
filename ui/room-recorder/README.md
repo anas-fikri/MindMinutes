@@ -7,7 +7,7 @@ React + TypeScript PWA untuk tablet/laptop bersama di ruang rapat (D-004, D-005)
 - mode **Catatan Manual** bila ada yang tidak setuju
 - unggah ke Engine on-prem
 
-> Status: **scaffold v0.1**. Jalan penuh dengan **mock engine** (tanpa backend). Engine sungguhan belum dibangun, dan client HTTP-nya sudah mengikuti kontrak v1.
+> Status: **scaffold v0.1**. Jalan dengan **mock engine** (default) atau **engine sungguhan** (`engine/`, sudah diuji lewat `tests/e2e/integration.spec.ts`).
 
 ## Menjalankan
 
@@ -26,7 +26,8 @@ Buka http://localhost:5173. Tanpa `VITE_ENGINE_URL`, app memakai engine tiruan (
 | `npm run dev` | Dev server (token design system di-generate otomatis) |
 | `npm run build` | Typecheck + build PWA ke `dist/` |
 | `npm test` | Unit test (Vitest): state machine, meter kualitas, antrean unggah, penyimpanan terenkripsi, check-in |
-| `npm run e2e` | End-to-end + audit aksesibilitas axe (Playwright, mikrofon palsu, tema terang & gelap) |
+| `npm run e2e` | End-to-end + audit aksesibilitas axe (Playwright, mikrofon palsu, tema terang & gelap) memakai mock engine |
+| `VITE_ENGINE_URL=… MM_ENGINE_URL=… MM_DEVICE_TOKEN=… npm run e2e` | Integrasi dengan engine sungguhan: QR tamu asli, consent gate, unggah webm, finish |
 
 Variabel lingkungan:
 
@@ -83,7 +84,6 @@ Referrer-Policy: no-referrer
 - [ ] Antrean offline untuk bookmark. Sekarang dikirim langsung dan gagal diam-diam saat offline.
 - [ ] Storybook komponen + uji visual
 - [ ] Teks UI Bahasa Inggris untuk tamu asing (i18n sudah siap)
-- [ ] Engine on-prem itu sendiri (`engine/`)
 
 ## Catatan keamanan dependency
 

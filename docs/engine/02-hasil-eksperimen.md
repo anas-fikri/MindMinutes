@@ -14,6 +14,7 @@
 | 5 | Seberapa pendek ucapan di percakapan nyata (Indonesia)? | Median **1.1 detik**. **77%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **53%** benar atributnya walau cuma 2 kandidat. |
 | 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising/tidak jelas (Whisper: "terima kasih", "Jangan lupa like, share, dan subscribe ya!", atau bahasa lain saat deteksi otomatis). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. (c) **Label dataset publik bisa salah** (sample "Indonesian" berisi Tagalog). |
 | 7 | Campuran bahasa Indonesia–Inggris? | Paksa bahasa Indonesia: kata/kalimat Inggris tetap tertulis Inggris. Deteksi otomatis **gagal** (Indonesia dikira Melayu/Spanyol). Whisper meng-Inggris-kan kata Indonesia ('bor' → 'board'), Qwen tidak. Frekuensi di rapat kantor diukur di PoC. |
+| 8 | Engine end-to-end dengan model sungguhan? | 2 pembicara terdeteksi benar, **86% segmen diberi nama benar** pada percakapan nyata 150 dtk, RTF 0,7 di CPU. Hotwords glosarium terbukti memicu halusinasi → dimatikan. |
 
 **Kesimpulan desain:** diarization → identifikasi **per cluster** dengan threshold + margin → ASR per segmen (Qwen3-ASR) → koreksi LLM → review manusia. Hardware rekam dan audio quality coach adalah tuas akurasi terbesar.
 
@@ -150,6 +151,33 @@ Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, ata
 | Deteksi bahasa otomatis **tidak bisa dipercaya** | Qwen otomatis melabeli 8/10 potongan Indonesia sebagai **Melayu** dan menulis ejaan Malaysia ("lima **minit**" alih-alih "menit"). Whisper otomatis menghasilkan bahasa Spanyol/Portugis/Inggris palsu ("Nuestra parte dice que no"). | Deteksi otomatis **dimatikan** |
 | Whisper cenderung **meng-Inggris-kan** kata Indonesia | "mesin **bor**" → "mesin **board**". "bensin campur" → "bencini nyambur". Qwen benar untuk keduanya. | Satu alasan lagi Qwen3-ASR jadi ASR utama. Koreksi glosarium tidak boleh mengubah kata ke Inggris tanpa entri glosarium. |
 | Halusinasi frasa YouTube | Whisper (dipaksa id): **"Jangan lupa like, share, dan subscribe ya."** pada 2/260 potongan (0.8%): tawa dan ucapan tidak jelas. Qwen menulis "hehehehehe" untuk tawa yang sama. | Filter frasa halusinasi (kebijakan AI §3.7) |
+
+## E. Engine end-to-end dengan model lokal sungguhan (smoke test)
+
+**Skrip:** `engine/experiments/pipeline_e2e_datahive.py`. Data: 150 detik percakapan DataHive asal Indonesia (2 pembicara).
+- Voiceprint di-enroll dari ±30 detik ucapan bersih tiap pembicara, diambil **sebelum** potongan uji.
+- Rapat dikirim sebagai mono mix (simulasi 1 mic) dalam 30 potongan 5 detik lewat API engine, persis seperti perekam.
+- Worker: Silero VAD → diarization baseline (embedding WeSpeaker + clustering) → identifikasi vault → Whisper-turbo (`id`) → rule engine.
+
+| Metrik | Hasil |
+|---|---|
+| Waktu proses (4 vCPU, tanpa GPU) | 105 detik untuk 150 detik audio (RTF ≈ 0,7, termasuk diarization) |
+| Jumlah pembicara terdeteksi | **2 (benar)** |
+| Segmen yang diberi nama lewat voiceprint | 28/28 |
+| **Nama benar per segmen** | **24/28 = 86%** (dinilai terhadap channel dominan) |
+
+**Temuan kritis: glosarium sebagai hotwords memicu halusinasi** (uji A/B pada audio identik):
+
+| Petunjuk glosarium | Segmen 0,2 dtk | Segmen 5,8 dtk |
+|---|---|---|
+| Aktif (`hotwords`) | "**POD Rungkut Surabaya** aktif telepon aring liana" | "**POD Rungkut Surabaya**" |
+| Mati | "Kudu nekwe aktif telpon aring liya nekwe" | "Terima kasih." (ditandai `isolated_short_phrase`) |
+
+Keputusan teknis: **`MM_ASR_GLOSSARY_HINT=0` sebagai default**. Glosarium hanya untuk koreksi pasca-ASR (aturan). Dikunci dengan tes `test_glossary_not_injected_into_asr_by_default`.
+
+Catatan lain:
+- Pembicara menyisipkan **bahasa Jawa** ("kudu", "nekwe"), jadi campuran bahasa bukan hanya Inggris.
+- 4 nama salah berasal dari diarization baseline (giliran pendek ikut cluster yang salah). Pengganti produksi: pyannote community-1 / Nemotron.
 
 ---
 

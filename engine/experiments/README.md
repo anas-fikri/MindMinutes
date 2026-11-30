@@ -8,6 +8,7 @@ Eksperimen kecil yang bisa diulang di CPU (tanpa GPU) untuk menguji klaim akuras
 | `speaker_id.py` | Akurasi identifikasi voiceprint vs durasi segmen, kondisi mic, roster tertutup + orang asing, mode cluster | LibriVox-Indonesia, label pembaca (lisensi CC, rekaman domain publik) |
 | `conversation_stats.py` | Statistik giliran bicara percakapan nyata + atribusi pada mono mix | DataHive Indonesian Conversations sample (CC BY 4.0) |
 | `codeswitch_probe.py` | Probe kualitatif: bagaimana ASR menulis kata Inggris di ucapan Indonesia (bahasa dipaksa vs otomatis, Whisper vs Qwen) | DataHive subset percakapan dari Indonesia |
+| `pipeline_e2e_datahive.py` | Smoke test engine end-to-end dengan model lokal (Whisper + WeSpeaker) lewat API, akurasi nama vs channel | DataHive asal Indonesia |
 | `common.py` | Simulasi far-field (RIR sintetis + noise), normalisasi teks, embedder WeSpeaker ONNX | — |
 
 ## Menjalankan

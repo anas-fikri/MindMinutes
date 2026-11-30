@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test.skip(!!process.env.VITE_ENGINE_URL, "skenario ini memakai mock engine (VITE_ENGINE_URL kosong)");
+
 async function expectNoA11yViolations(page: Page, label: string) {
   // @axe-core/playwright membawa tipe playwright-core versi lain: cast di batas ini saja.
   type AxePage = ConstructorParameters<typeof AxeBuilder>[0]["page"];

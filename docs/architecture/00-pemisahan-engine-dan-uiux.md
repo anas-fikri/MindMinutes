@@ -1,6 +1,7 @@
 # Pemisahan Engine dan UI/UX
 
 > Status: draf arsitektur v0.2, 30 Nov 2026. Dokumen ini menetapkan **batas tanggung jawab** dan **kontrak** antara Engine dan UI/UX, supaya keduanya bisa dikembangkan, diganti, dan diaudit secara terpisah.
+> **Status implementasi:** kerangka engine ada di `engine/src/mindminutes_engine/` (FastAPI, 39 tes) dan sudah diuji terintegrasi dengan `ui/room-recorder`.
 > Keputusan yang berlaku: D-001 tanpa biaya berulang, D-003 rekam berbasis persetujuan semua peserta, D-004 React, D-005 ruang rapat dulu, D-006 minimalisasi AI, D-007 campuran bahasa ID–EN. Detailnya di `keputusan.md`.
 
 ## 1. Prinsip pemisahan
@@ -138,7 +139,7 @@ flowchart LR
 | Segmen overlap → `overlap=true`, confidence diturunkan, `needs_review`. | Atribusi segmen overlap cuma 53% walau hanya 2 kandidat. |
 | **Filter halusinasi ASR** (no-speech prob, compression ratio, avg logprob) + tandai segmen berisiko. | Whisper mengarang kalimat lancar / "terima kasih" di audio bising. |
 | Kirim `recording.quality` real-time ke UI. | Mic jauh: WER 4.8% → 12.6% (bising + bergema: 54.9%). |
-| Glosarium dwibahasa disuntikkan ke ASR (`context`/`hotwords`), lalu koreksi deterministik pasca-ASR. Bahasa ASR **dipaksa Indonesia**: deteksi otomatis dimatikan karena salah mengira Indonesia sebagai Melayu/Spanyol. Kata Inggris tetap tertulis Inggris. | D-007, `docs/engine/03-campuran-bahasa-id-en.md` |
+| Glosarium dwibahasa dipakai untuk **koreksi deterministik pasca-ASR**. Tidak disuntikkan ke ASR (default `MM_ASR_GLOSSARY_HINT=0`) karena hotwords terbukti memicu halusinasi istilah glosarium. Bahasa ASR **dipaksa Indonesia**: deteksi otomatis dimatikan karena salah mengira Indonesia sebagai Melayu/Spanyol. Kata Inggris tetap tertulis Inggris. | D-007, `docs/engine/03-campuran-bahasa-id-en.md` |
 
 ## 4. Abstraksi engine (supaya vendor bisa diganti)
 
@@ -151,7 +152,7 @@ RuleEngine         : correct_glossary / parse_dates / decision_candidates / acti
 LLMProvider (ops.) : summarize_selected(segments)   # default OFF, lokal, input terbatas
 ```
 
-Implementasi default (self-hosted, tanpa biaya berulang): ASR = Qwen3-ASR-1.7B (utama, glosarium via `context`) / faster-whisper large-v3-turbo (cadangan, glosarium via `hotwords`). Diarization = pyannote community-1 / Nemotron 3 Diarization. Embedding = WeSpeaker. Rule engine = Python murni (+ `dateparser`, BSD-3). LLM opsional = Qwen3-8B lokal. Adapter API berbayar hanya untuk pembanding PoC. Pemilihan adapter per rapat ditentukan **policy engine** (sensitivity, region, biaya).
+Implementasi default (self-hosted, tanpa biaya berulang): ASR = Qwen3-ASR-1.7B (utama) / faster-whisper large-v3-turbo (cadangan), keduanya tanpa petunjuk glosarium secara default. Diarization = pyannote community-1 / Nemotron 3 Diarization. Embedding = WeSpeaker. Rule engine = Python murni (+ `dateparser`, BSD-3). LLM opsional = Qwen3-8B lokal. Adapter API berbayar hanya untuk pembanding PoC. Pemilihan adapter per rapat ditentukan **policy engine** (sensitivity, region, biaya).
 
 ## 5. Struktur repo
 

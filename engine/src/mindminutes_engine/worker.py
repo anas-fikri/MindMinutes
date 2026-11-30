@@ -1,0 +1,114 @@
+"""Worker: menjalankan job pipeline dan retensi otomatis (Ps. 16, 42–44)."""
+from __future__ import annotations
+
+import logging
+import time
+from datetime import timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import audit, jobs
+from .config import get_settings
+from .db import SessionLocal, VaultSession
+from .models import Meeting, Recording, utcnow
+from .pipeline.run import NotReady, Providers, process_manual_notes, process_recording
+from .storage import audio_store
+from .vault import Voiceprint
+
+log = logging.getLogger("mindminutes.worker")
+
+
+def _aware(dt):
+    return dt if dt is None or dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def run_one(providers: Providers | None = None) -> bool:
+    """Jalankan satu job bila ada. True bila ada job yang diproses."""
+    s = SessionLocal()
+    vs = VaultSession()
+    try:
+        job = jobs.claim(s)
+        if job is None:
+            return False
+        try:
+            if job.kind == "process_recording":
+                summary = process_recording(s, vs, job.payload["recording_id"], providers)
+                log.info("recording %s: %s", job.payload["recording_id"], summary)
+            elif job.kind == "process_manual_notes":
+                process_manual_notes(s, job.payload["meeting_id"])
+            else:
+                raise ValueError(f"job tidak dikenal: {job.kind}")
+            jobs.complete(s, job)
+        except NotReady as e:
+            s.rollback()
+            job = s.merge(job)
+            jobs.retry_later(s, job, f"menunggu potongan: {e}", delay_s=10)
+        except Exception as e:  # noqa: BLE001 — job harus tercatat gagal, bukan menjatuhkan worker
+            log.exception("job %s gagal", job.id)
+            s.rollback()
+            job = s.merge(job)
+            jobs.retry_later(s, job, repr(e))
+            if job.status == "failed":
+                _mark_failed(s, job.payload)
+        s.commit()
+        return True
+    finally:
+        s.close()
+        vs.close()
+
+
+def _mark_failed(s: Session, payload: dict) -> None:
+    rec = s.get(Recording, payload.get("recording_id", "")) if payload.get("recording_id") else None
+    if rec:
+        rec.status = "failed"
+        m = s.get(Meeting, rec.meeting_id)
+        if m:
+            m.status = "failed"
+        audit.record(s, "system:worker", "recording.failed", f"recording:{rec.id}")
+
+
+def purge_expired(s: Session, vs: Session) -> dict:
+    """Hapus audio melewati retensi & voiceprint tidak terpakai. Setiap pemusnahan tercatat di audit."""
+    cfg = get_settings()
+    now = utcnow()
+    store = audio_store()
+    purged_audio = 0
+    for rec in s.scalars(select(Recording).where(Recording.finished_at.is_not(None), Recording.audio_purged_at.is_(None))):
+        m = s.get(Meeting, rec.meeting_id)
+        if m is None:
+            continue
+        due = _aware(rec.finished_at) + timedelta(days=m.retention_days_audio)
+        if now >= due:
+            files = store.delete_tree(rec.id)
+            rec.audio_purged_at = now
+            purged_audio += 1
+            audit.record(s, "system:retention", "retention.audio_purged", f"recording:{rec.id}", files=files, retention_days=m.retention_days_audio)
+    purged_vp = 0
+    cutoff = now - timedelta(days=cfg.voiceprint_idle_days)
+    for vp in list(vs.scalars(select(Voiceprint))):
+        last = _aware(vp.last_used_at or vp.created_at)
+        if last < cutoff:
+            vs.delete(vp)
+            purged_vp += 1
+            audit.record(s, "system:retention", "retention.voiceprint_purged", f"person:{vp.person_id}", idle_days=cfg.voiceprint_idle_days)
+    vs.commit()
+    return {"audio": purged_audio, "voiceprints": purged_vp}
+
+
+def loop(poll_s: float = 2.0, purge_every_s: float = 3600) -> None:  # pragma: no cover - proses jangka panjang
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    last_purge = 0.0
+    providers = Providers.default()
+    log.info("worker mulai (ASR=%s, embedder=%s, LLM=off)", providers.asr.name, providers.embedder.name if providers.embedder else "none")
+    while True:
+        if time.time() - last_purge > purge_every_s:
+            s, vs = SessionLocal(), VaultSession()
+            try:
+                log.info("retensi: %s", purge_expired(s, vs))
+                s.commit()
+            finally:
+                s.close(); vs.close()
+            last_purge = time.time()
+        if not run_one(providers):
+            time.sleep(poll_s)

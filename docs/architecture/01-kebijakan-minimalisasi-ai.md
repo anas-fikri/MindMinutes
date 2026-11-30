@@ -20,7 +20,7 @@
 | Deteksi ucapan (VAD) | P | Silero VAD (ONNX, lokal) | Audio saja |
 | Diarization (siapa = orang yang sama) | P | pyannote community-1 / Nemotron 3 (lokal) | Audio saja |
 | Speaker embedding & pencocokan voiceprint | P + L | WeSpeaker (lokal) + cosine, threshold, margin (logika) | Audio saja |
-| Transkripsi (ASR) | P | Qwen3-ASR-1.7B / Whisper-turbo (lokal), glosarium sebagai `context`/hotwords | **Ya** (tak terhindarkan) |
+| Transkripsi (ASR) | P | Qwen3-ASR-1.7B / Whisper-turbo (lokal), bahasa dipaksa Indonesia, **tanpa** petunjuk glosarium (terbukti memicu halusinasi istilah) | **Ya** (tak terhindarkan) |
 | Filter halusinasi ASR | **L** | Bahasa dipaksa `id` + daftar frasa halusinasi + ambang sinyal ASR (bagian 3.7) | Teks |
 | Koreksi glosarium & istilah Inggris | **L** | Kamus varian → kanonik + fuzzy match fonetik (bagian 3.1) | Teks |
 | Angka, mata uang, tanggal (ITN) | **L** | Tata bahasa angka ID/EN + `dateparser` (BSD-3) untuk tanggal absolut & ungkapan Inggris + **aturan relatif Bahasa Indonesia buatan sendiri** (bagian 3.5) | Teks |
