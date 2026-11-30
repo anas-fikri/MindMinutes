@@ -1,7 +1,7 @@
 # MindMinutes — Riset Akurasi Transkripsi & Identifikasi Pembicara
 
 > Status: riset awal (desk research + verifikasi paper primer), 30 Nov 2026
-> **Belum ada uji langsung** pada audio rapat Bahasa Indonesia. Uji model di sandbox riset belum bisa jalan karena CDN file HuggingFace (`*.hf.co`) masih diblok. Semua angka berasal dari benchmark publik atau klaim vendor. Labelnya: **[Fakta-benchmark]** (sudah dicek ke paper/repo primer), **[Klaim vendor]**, **[Estimasi]**, **[Hipotesis]**.
+> Eksperimen langsung di CPU sudah dijalankan pada data Indonesia publik (bukan rekaman rapat sendiri). Hasilnya di `02-hasil-eksperimen.md`. Target biaya: **nol biaya berulang, hanya server** (lihat 7.1). Semua angka berasal dari benchmark publik atau klaim vendor. Labelnya: **[Fakta-benchmark]** (sudah dicek ke paper/repo primer), **[Klaim vendor]**, **[Estimasi]**, **[Hipotesis]**.
 
 ---
 
@@ -254,11 +254,28 @@ Implikasinya untuk MindMinutes: LLM berguna sebagai *saran* nama dan untuk merge
 
 ### 7.1 Opsi build vs buy
 
+> **Keputusan 30 Nov 2026:** target **nol biaya berulang, hanya biaya server**. Opsi **B (self-host penuh, open-source)** menjadi jalur utama. Opsi A/C hanya sebagai pembanding akurasi saat PoC (opsional, berbayar).
+
 | Opsi | Komponen | Kelebihan | Kekurangan |
 |---|---|---|---|
-| **A. Cloud API penuh** | ElevenLabs / AssemblyAI / Deepgram / Google (ASR + diarization bawaan) + LLM | Time-to-market tercepat, ASR Indonesia terbaik | Data keluar negeri, lock-in, **diarization bawaan lemah di far-field** (DER 42–60% di NOTSOFAR) |
-| **B. Self-host penuh** | faster-whisper large-v3 (+ fine-tune) + DiariZen / pyannote community-1 / Nemotron 3 + embedding WeSpeaker/ECAPA | Data tetap on-prem, tanpa biaya per menit | WER lebih tinggi tanpa fine-tune, butuh MLOps |
-| **C. Hybrid (rekomendasi awal)** | ASR via API (atau lokal untuk rapat rahasia); **diarization + voiceprint self-host** | Biometrik tidak keluar, diarization lebih baik daripada bawaan API, akurasi ASR tinggi | Dua jalur yang harus dioperasikan |
+| A. Cloud API penuh | ElevenLabs / AssemblyAI / Deepgram / Google (ASR + diarization bawaan) + LLM | Time-to-market tercepat, ASR Indonesia terbaik | **Biaya per menit**, data keluar negeri, lock-in, diarization bawaan lemah di far-field (DER 42–60% di NOTSOFAR) |
+| **B. Self-host penuh (DIPILIH)** | Whisper large-v3/turbo atau Qwen3-ASR-1.7B + pyannote community-1 / Nemotron 3 Diarization + embedding WeSpeaker + LLM Qwen3 | Data tetap on-prem, **tanpa biaya per menit**, patuh PDP lebih mudah | WER lebih tinggi tanpa fine-tune, butuh MLOps |
+| C. Hybrid | ASR via API; diarization + voiceprint self-host | Akurasi ASR tinggi | Masih ada biaya per menit |
+
+**Lisensi model open-source (dicek di HuggingFace, 30 Nov 2026):**
+
+| Model | Lisensi | Boleh komersial/internal bisnis? |
+|---|---|---|
+| Whisper large-v3 / large-v3-turbo | Apache-2.0 / MIT | Ya |
+| Qwen3-ASR-1.7B (dukung Bahasa Indonesia) | Apache-2.0 | Ya |
+| pyannote community-1 | CC BY 4.0 (gated, gratis) | Ya, dengan atribusi |
+| NVIDIA Nemotron 3 Diarization | OpenMDW-1.1 | Ya (model card: "ready for commercial use"). Maks. 8 pembicara, GPU NVIDIA. |
+| Sortformer streaming 4spk v2 | CC BY 4.0 | Ya |
+| **DiariZen** (diarization open terbaik di benchmark) | **CC BY-NC 4.0** | **Tidak**: non-komersial. Hindari di produksi. |
+| WeSpeaker ResNet34-LM | CC BY 4.0 | Ya, dengan atribusi |
+| Qwen3-8B / 14B (LLM untuk MoM) | Apache-2.0 | Ya |
+
+Klaim Qwen3-ASR di model card resminya: rata-rata WER FLEURS 20 bahasa (termasuk id) **6.62** vs Whisper large-v3 **6.85**. Pada News-Multilingual (termasuk id) **12.80** vs **14.80**. Tidak ada angka per-bahasa Indonesia.
 
 Jalur jangka menengah: kumpulkan transkrip yang sudah dikoreksi manusia (dengan consent) sebagai data **fine-tune** ASR. Studi IDSV menunjukkan fine-tune memangkas WER rapat formal dari 38.9% ke 16.0% untuk model kecil.
 
@@ -272,7 +289,7 @@ Asumsi: 50 rapat/minggu × 1 jam ≈ **217 jam audio/bulan**. Kurs ~Rp16.500/USD
 | Add-on diarization (contoh AssemblyAI) | ~$0.12/jam | ~$26 |
 | LLM untuk MoM | Kecil dibanding ASR | — |
 
-**Kesimpulan TCO:** di volume ini, cloud ASR jauh lebih murah daripada membeli server GPU. Self-host layak karena **kedaulatan data/kepatuhan** dan **kualitas diarization**, bukan karena hemat biaya. Diarization + embedding self-host cukup ringan: community-1 ~31 detik per jam audio di H100, dan GPU kelas menengah masih memadai untuk volume ini **[Estimasi]**.
+**Catatan TCO:** di volume ini cloud ASR murah. Tapi sesuai keputusan "tanpa biaya berulang", yang dipilih adalah self-host, dan biayanya hanya server (capex + listrik). Hasil uji CPU di `docs/engine/02-hasil-eksperimen.md` menunjukkan **Whisper large-v3-turbo int8 berjalan RTF ~0.32 di 4 core CPU**, jadi 217 jam audio per bulan masih masuk akal di server CPU untuk mode batch. GPU diperlukan untuk LLM MoM yang cepat dan untuk Nemotron Diarization.
 
 ---
 
@@ -289,9 +306,9 @@ Belum ada benchmark publik untuk **rapat Bahasa Indonesia**, jadi keputusan engi
 
 **Engine yang dibandingkan:**
 
-- ASR cloud: ElevenLabs Scribe v2, AssemblyAI Universal-3 Pro, Deepgram Nova-3, Google Chirp 3, OpenAI gpt-4o-transcribe.
-- ASR self-host: faster-whisper large-v3 / turbo.
-- Diarization: bawaan API vs DiariZen vs pyannote community-1 vs Nemotron 3 Diarization.
+- ASR self-host (utama): faster-whisper large-v3 / turbo, Qwen3-ASR-1.7B.
+- Diarization self-host: pyannote community-1, Nemotron 3 Diarization. DiariZen hanya sebagai pembanding riset karena lisensinya non-komersial.
+- *Opsional, hanya pembanding akurasi (berbayar):* satu API cloud (mis. ElevenLabs Scribe v2) untuk mengukur gap kualitas.
 
 **Metrik & alat:**
 
@@ -326,7 +343,7 @@ Belum ada benchmark publik untuk **rapat Bahasa Indonesia**, jadi keputusan engi
 
 ## 10. Gap & langkah berikut
 
-- [ ] **Eksperimen langsung** (Whisper WER Indonesia; akurasi identifikasi voiceprint vs durasi segmen & far-field). Butuh domain `*.hf.co` di-allow pada environment.
+- [x] Eksperimen awal di CPU: WER Whisper/Qwen3-ASR, identifikasi voiceprint, statistik percakapan nyata. Lihat `02-hasil-eksperimen.md`.
 - [ ] PoC dengan rapat nyata (bagian 8).
 - [ ] Review legal UU PDP + DPA vendor.
 - [ ] Putuskan skenario prioritas: online-first atau ruang-rapat-first. Ini menentukan arsitektur identifikasi.
