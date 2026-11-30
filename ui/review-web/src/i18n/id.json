@@ -1,0 +1,132 @@
+{
+  "app": {
+    "name": "MindMinutes",
+    "sub": "Review notulen",
+    "mock": "Mode demo · data contoh",
+    "logout": "Keluar"
+  },
+  "login": {
+    "title": "Masuk sebagai notulis",
+    "desc": "Mode PoC memakai token pengguna dari admin (mm-engine issue-user-token). Produksi: masuk dengan SSO perusahaan.",
+    "token": "Token pengguna",
+    "submit": "Masuk",
+    "invalid": "Token tidak valid atau dicabut."
+  },
+  "list": {
+    "title": "Rapat saya",
+    "needsReview": "Perlu review",
+    "processing": "Sedang diproses",
+    "published": "Terbit",
+    "failed": "Gagal diproses",
+    "pending_one": "{{count}} hal perlu dicek",
+    "pending_other": "{{count}} hal perlu dicek",
+    "open": "Buka review",
+    "view": "Lihat notulen",
+    "empty": "Belum ada rapat untuk di-review.",
+    "manual": "Catatan manual"
+  },
+  "review": {
+    "back": "Rapat saya",
+    "transcript": "Transkrip",
+    "minutes": "Draf notulen",
+    "decisions": "Keputusan",
+    "actions": "Tugas",
+    "notes": "Catatan tambahan",
+    "notesPlaceholder": "Catatan notulis (opsional)…",
+    "participants": "Peserta hadir",
+    "agenda": "Agenda",
+    "dismissed": "Diabaikan ({{count}})",
+    "addDecision": "Tambah keputusan",
+    "addAction": "Tambah tugas",
+    "newPlaceholder": "Tulis kalimat untuk notulen…",
+    "add": "Tambah",
+    "cancel": "Batal",
+    "saved": "Tersimpan",
+    "readOnly": "Notulen sudah terbit. Draf terkunci.",
+    "audioGone": "Audio sudah dihapus sesuai retensi.",
+    "loading": "Memuat draf…"
+  },
+  "queue": {
+    "title": "Perlu dicek",
+    "progress": "{{done}} dari {{total}} selesai",
+    "empty": "Semua hal sudah dicek. Notulen siap diterbitkan.",
+    "keys": "Keyboard: J/K pindah · Enter aksi utama · E edit · Spasi putar 5 dtk",
+    "more": "Tampilkan semua ({{count}})",
+    "less": "Ringkas"
+  },
+  "seg": {
+    "play": "Putar dari {{t}}",
+    "overlap": "Bicara bersamaan",
+    "isolated": "Frasa pendek: cek kemungkinan salah dengar",
+    "notMe": "Dilaporkan “bukan saya”",
+    "fixed": "Dikoreksi glosarium dari “{{from}}”",
+    "manualFix": "Diedit notulis",
+    "edit": "Edit teks",
+    "save": "Simpan",
+    "medium": "Keyakinan sedang · perlu cek"
+  },
+  "chip": {
+    "voiceprint": "dikenali dari sidik suara",
+    "manual": "dikonfirmasi manual",
+    "name_mention": "saran dari sebutan nama, perlu konfirmasi",
+    "unknown": "belum dikenali",
+    "suggest": "Saran:",
+    "menu": "Beri atau ganti nama"
+  },
+  "cand": {
+    "decision": "Keputusan",
+    "action": "Tugas",
+    "bookmark": "Ditandai",
+    "rule": "Aturan",
+    "manual": "Notulis",
+    "suggested": "Saran",
+    "confirmed": "Dikonfirmasi",
+    "pic": "PIC",
+    "noPic": "— pilih PIC —",
+    "due": "Tenggat",
+    "reason": "Alasan",
+    "confirm": "Konfirmasi",
+    "edit": "Edit",
+    "dismiss": "Abaikan",
+    "restore": "Pulihkan",
+    "save": "Simpan",
+    "needPic": "Pilih PIC dulu sebelum mengonfirmasi tugas.",
+    "source": "Sumber",
+    "dismissed": "Diabaikan"
+  },
+  "rename": {
+    "title": "Siapa pembicara ini?",
+    "desc": "Nama berlaku untuk semua ucapan {{name}} ({{count}} ucapan). Tidak membuat sidik suara.",
+    "custom": "Nama lain (mis. tamu)",
+    "submit": "Simpan nama",
+    "cancel": "Batal"
+  },
+  "publish": {
+    "title": "Siap diterbitkan?",
+    "button": "Terbitkan notulen",
+    "hint": "Aktif setelah semua item wajib terpenuhi · penerbit dicatat di audit",
+    "done": "Notulen terbit (versi {{v}})",
+    "confirmTitle": "Terbitkan notulen?",
+    "confirmDesc": "Notulen dikirim ke {{n}} peserta hadir. Setelah terbit, draf terkunci. Koreksi berikutnya menjadi versi baru.",
+    "confirm": "Terbitkan",
+    "cancel": "Kembali"
+  },
+  "mom": {
+    "publishedBy": "Diterbitkan {{who}} · {{when}} · versi {{v}}",
+    "noDecisions": "Tidak ada keputusan.",
+    "noActions": "Tidak ada tugas.",
+    "task": "Tugas",
+    "owner": "PIC",
+    "due": "Tenggat",
+    "back": "Rapat saya"
+  },
+  "badge": {
+    "aiDefault": "Transkripsi lokal · Tanpa AI generatif",
+    "aiManual": "Tanpa rekaman · Catatan manual",
+    "retention": "Audio dihapus otomatis {{days}} hari setelah rapat",
+    "confidential": "Rapat rahasia · audio dihapus saat terbit"
+  },
+  "err": {
+    "generic": "Terjadi kesalahan: {{msg}}"
+  }
+}

@@ -1,7 +1,7 @@
 # Pemisahan Engine dan UI/UX
 
 > Status: draf arsitektur v0.2, 30 Nov 2026. Dokumen ini menetapkan **batas tanggung jawab** dan **kontrak** antara Engine dan UI/UX, supaya keduanya bisa dikembangkan, diganti, dan diaudit secara terpisah.
-> **Status implementasi:** kerangka engine ada di `engine/src/mindminutes_engine/` (FastAPI, 39 tes) dan sudah diuji terintegrasi dengan `ui/room-recorder`.
+> **Status implementasi:** kerangka engine ada di `engine/src/mindminutes_engine/` (FastAPI, 46 tes) dan sudah diuji terintegrasi dengan `ui/room-recorder` (API perangkat) dan `ui/review-web` (API review `/v1/review`: ACL per rapat, cek terbit di server, snapshot notulen berversi). Autentikasi pengguna masih token PoC; SSO/OIDC belum.
 > Keputusan yang berlaku: D-001 tanpa biaya berulang, D-003 rekam berbasis persetujuan semua peserta, D-004 React, D-005 ruang rapat dulu, D-006 minimalisasi AI, D-007 campuran bahasa ID–EN. Detailnya di `keputusan.md`.
 
 ## 1. Prinsip pemisahan

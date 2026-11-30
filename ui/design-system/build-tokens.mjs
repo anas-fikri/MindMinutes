@@ -1,4 +1,5 @@
-// Menghasilkan CSS dari design system (sumber tunggal: ui/design-system).
+// Generator CSS bersama untuk semua aplikasi UI (sumber tunggal: ui/design-system).
+// Pakai: node ../design-system/build-tokens.mjs [folder-output]  (dijalankan dari folder aplikasi)
 // - tokens.json  -> src/styles/generated/tokens.css (CSS custom properties, tema terang & gelap)
 // - bundle.css   -> src/styles/generated/ds-components.css (tanpa @import Google Fonts: font di-self-host lewat @fontsource)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -6,8 +7,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const ds = resolve(here, "../../design-system");
-const out = resolve(here, "../src/styles/generated");
+const ds = here;
+const out = resolve(process.cwd(), process.argv[2] ?? "src/styles/generated");
 mkdirSync(out, { recursive: true });
 
 const t = JSON.parse(readFileSync(resolve(ds, "tokens.json"), "utf8"));

@@ -6,7 +6,7 @@ Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia (dengan sisipan In
 - **Minim AI**: logika deterministik dulu, AI hanya lokal.
 - **Self-hosted tanpa biaya berulang**: hanya biaya server.
 
-> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`) dan **kerangka engine** (`engine/`), sudah terintegrasi dan diuji end-to-end. Fokus fase 1: **rapat di ruang rapat**.
+> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **web review notulen** (`ui/review-web`), sudah terintegrasi dan diuji end-to-end: rekam dengan persetujuan → proses → review → terbit. Fokus fase 1: **rapat di ruang rapat**.
 
 ## Keputusan utama
 
@@ -27,7 +27,7 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 | Folder | Isi | Pemilik |
 |---|---|---|
 | [`engine/`](engine/) | Layanan headless (FastAPI, kerangka v0.1): consent gate, ingest terenkripsi, pipeline ASR/diarization/identifikasi, rule engine, audit, retensi. Plus `experiments/` akurasi. | Tim engine |
-| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), web review, konsol admin/DPO, [`design-system/`](ui/design-system/) | Tim UI/UX |
+| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (review & terbit notulen, v0.1), konsol admin/DPO (belum), [`design-system/`](ui/design-system/) | Tim UI/UX |
 | [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI, kebijakan AI, log keputusan | Bersama |
 | [`docs/engine/`](docs/engine/) | Riset akurasi, hasil eksperimen, campuran bahasa | Tim engine |
 | [`docs/ux/`](docs/ux/) | Kebutuhan UX + PDP, design system | Tim UI/UX |

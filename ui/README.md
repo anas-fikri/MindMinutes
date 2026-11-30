@@ -5,10 +5,10 @@ Semua antarmuka pengguna tinggal di sini, dibangun dengan **React + TypeScript**
 | Aplikasi | Pengguna | Catatan |
 |---|---|---|
 | **Room recorder** (PWA, mode kiosk) — [`room-recorder/`](room-recorder/) | Notulis di ruang rapat | **Scaffold v0.1 jalan** (mock engine, 25 unit test + e2e/axe). Prioritas pertama (D-005). Consent check-in, rekam, tombol Tandai, Catatan Manual. |
-| **Web review** | Notulis, peserta | Transkrip, template MoM + kandidat, review queue, publish, "Privasi Saya", "Tugas saya" |
+| **Web review** — [`review-web/`](review-web/) | Notulis, peserta | **v0.1 jalan** (mock + engine sungguhan, 10 unit test + e2e/axe + integrasi). Review queue, transkrip, kandidat keputusan/tugas, PIC & tenggat, beri nama pembicara, putar audio sumber, cek terbit dari server, notulen berversi. Belum: "Privasi Saya", "Tugas saya", SSO. |
 | **Admin & DPO console** | Admin TI, DPO | Perangkat ruangan, glosarium dwibahasa, retensi, DSR, audit |
 
-Design system: `ui/design-system/` (token terang/gelap, CSS komponen, tipe props React, panduan & preview per komponen). Stack (semua gratis, lihat `docs/ux/02-design-system.md` §2): Vite, Radix UI Primitives, lucide-react, CSS variables + CSS Modules, Storybook, axe-core + Playwright, react-i18next.
+Design system: `ui/design-system/` (token terang/gelap, CSS komponen, tipe props React, panduan & preview per komponen). Kedua aplikasi men-generate CSS token dari `ui/design-system/build-tokens.mjs` (satu sumber). Stack (semua gratis, lihat `docs/ux/02-design-system.md` §2): Vite, Radix UI Primitives, lucide-react, CSS variables + CSS Modules, Storybook, axe-core + Playwright, react-i18next.
 
 ## Aturan batas
 

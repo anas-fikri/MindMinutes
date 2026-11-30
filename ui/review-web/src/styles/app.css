@@ -1,0 +1,64 @@
+/* Gaya aplikasi review. Komponen inti dari design system (generated/ds-components.css). Semua nilai = token. */
+html, body, #root { height: 100%; }
+body { background: var(--surface); }
+.app { min-height: 100%; display: flex; flex-direction: column; }
+.app__bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-3) max(var(--space-6), env(safe-area-inset-left, 0px));
+  background: var(--bg); border-bottom: 1px solid var(--border); }
+.app__brand { font: 700 18px/24px var(--font-sans); display: flex; align-items: center; gap: var(--space-2); }
+.app__main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-9) max(var(--space-6), env(safe-area-inset-left, 0px)); }
+.page-title { font-size: 24px; line-height: 32px; }
+.panel { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); min-width: 0; }
+/* ≥1280: antrean | transkrip | draf. Antrean & draf sticky supaya konteks tidak hilang saat menggulir transkrip. */
+.review-grid { display: grid; grid-template-columns: 320px minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.review-grid--readonly { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.queue-col, .mom-col { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; }
+@media (max-width: 1279px) {
+  .review-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .queue-col { grid-column: 1 / -1; position: static; max-height: none; display: grid !important; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 900px) {
+  .review-grid, .review-grid--readonly { grid-template-columns: minmax(0, 1fr); }
+  .queue-col { grid-template-columns: minmax(0, 1fr); }
+  .mom-col { position: static; max-height: none; }
+}
+.queue-col .mm-queue li { padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+.queue-btn b { display: block; font-weight: 600; }
+.queue-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.transcript { display: flex; flex-direction: column; }
+.mm-seg[data-active="true"] { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--radius-md); }
+.mm-card[data-focused="true"] { outline: 3px solid var(--brand); outline-offset: 2px; }
+.mm-card--dismissed { opacity: .75; border-style: dashed; box-shadow: none; }
+.sec-title { display: flex; align-items: center; gap: var(--space-2); font: 600 16px/24px var(--font-sans); margin: var(--space-3) 0 0; color: var(--text); }
+.meeting-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.meeting-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-4); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.mm-input, .mm-textarea, .mm-select { font: 400 15px/22px var(--font-sans); color: var(--text); background: var(--bg);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); min-height: var(--target-min); }
+.mm-input { width: 100%; }
+.mm-input--date { width: auto; min-height: 36px; padding: 4px 8px; }
+.mm-select { min-height: 36px; padding: 4px 8px; max-width: 100%; }
+.mm-textarea { width: 100%; min-height: 96px; resize: vertical; }
+.mm-textarea--sm { min-height: 72px; flex: 1; }
+.mm-input:focus-visible, .mm-textarea:focus-visible, .mm-select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; color: var(--text-2); cursor: pointer; }
+.icon-btn:hover { border-color: var(--border-strong); }
+.icon-btn:focus-visible, .queue-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.queue-btn { text-align: left; background: none; border: 0; padding: 0; color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+.radio-row { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.radio-row:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); }
+input[type="radio"] { width: 18px; height: 18px; accent-color: var(--brand); }
+.mm-overlay { position: fixed; inset: 0; background: var(--text); opacity: .45; }
+.mm-dialog--modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; z-index: 20; }
+.banner { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font: 500 15px/22px var(--font-sans); margin: 0; }
+.banner--ok { background: var(--success-tint); color: var(--success); }
+.banner--err { background: var(--recording-tint); color: var(--danger); }
+.mm-checklist .ok { color: var(--success); flex: none; } .mm-checklist .warn { color: var(--warning); flex: none; }
+.player { width: 100%; position: sticky; top: 64px; z-index: 4; }
+.toast-slot { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px)); z-index: 30; }
+.table-wrap { overflow-x: auto; }
+.mom-table { width: 100%; border-collapse: collapse; font: 400 15px/22px var(--font-sans); }
+.mom-table th, .mom-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.mom-table th { color: var(--text-2); font-weight: 600; }
+.minutes ol, .minutes ul { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }

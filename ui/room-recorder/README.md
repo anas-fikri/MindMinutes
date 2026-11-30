@@ -63,7 +63,7 @@ src/
 | Tanpa AI di client. Meter kualitas = RMS/clipping/noise floor (kelas L, D-006). | `quality.ts` |
 | Service worker hanya meng-cache app shell, **tidak pernah** audio/data rapat | `vite.config.ts` |
 | Font di-self-host (tanpa CDN pihak ketiga) | `main.tsx` (@fontsource) |
-| Token & gaya komponen dari satu sumber: `ui/design-system` | `scripts/build-tokens.mjs` |
+| Token & gaya komponen dari satu sumber: `ui/design-system` | `ui/design-system/build-tokens.mjs` |
 
 ## Deployment kiosk (perangkat ruang rapat)
 
