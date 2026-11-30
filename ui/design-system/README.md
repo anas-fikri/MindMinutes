@@ -2,7 +2,7 @@
 
 Notulen rapat yang jujur, tenang, dan terkendali.
 
-MindMinutes merekam rapat di ruang rapat, mentranskrip **di server internal**, dan menyusun notulen terstruktur (keputusan & tugas) dari **tombol Tandai + aturan + konfirmasi manusia**. Design system ini melayani tiga aplikasi React: **perekam ruang rapat** (PWA kiosk), **web review**, dan **konsol admin/DPO**.
+MindMinutes merekam rapat di ruang rapat, mentranskrip **di server internal**, dan menyusun notulen terstruktur (keputusan & tugas) dari **tombol Tandai + aturan + konfirmasi manusia**. Design system ini melayani dua aplikasi React: **perekam ruang rapat** (PWA kiosk) dan **aplikasi web** (review notulen, Privasi Saya, serta konsol Admin & DPO dengan menu sesuai peran, D-010). Versi **v0.3**.
 
 Keputusan produk yang membentuk sistem ini:
 - **D-003** rekam hanya dengan persetujuan semua peserta
@@ -10,6 +10,8 @@ Keputusan produk yang membentuk sistem ini:
 - **D-005** ruang rapat dulu
 - **D-006** minim AI: AI generatif lokal opsional, default OFF
 - **D-007** campuran Bahasa Indonesia–Inggris
+- **D-009** masuk/daftar dengan email kantor + batasan domain
+- **D-010** satu aplikasi web, menu sesuai peran, pemisahan tugas admin ↔ DPO
 
 ## Prinsip
 

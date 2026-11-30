@@ -13,7 +13,7 @@ export function MeetingPicker({ engine, roomId, onOpen }: { engine: EngineClient
     return () => { alive = false; };
   }, [engine, roomId]);
 
-  if (error) return <p role="alert" className="banner banner--err">{error}</p>;
+  if (error) return <p role="alert" className="mm-banner mm-banner--err">{error}</p>;
   if (!meetings) return <p className="mm-muted" aria-busy="true">{t("pick.loading")}</p>;
   return (
     <section className="mm-stack" aria-labelledby="pick-title">

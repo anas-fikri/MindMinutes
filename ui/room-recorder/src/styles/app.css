@@ -28,9 +28,5 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--brand); 
 .mm-script { margin: 0; padding: var(--space-3) var(--space-4); background: var(--privacy-tint); border-radius: var(--radius-md); font: 400 15px/22px var(--font-sans); }
 .mm-qr-img { width: 224px; height: 224px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--on-speaker); }
 
-.banner { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font: 500 15px/22px var(--font-sans); }
-.banner--warn { background: var(--warning-tint); color: var(--warning); }
-.banner--ok { background: var(--success-tint); color: var(--success); }
-.banner--err { background: var(--recording-tint); color: var(--danger); }
 .toast-slot { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px)); z-index: 10; }
 .mm-mark:disabled { opacity: .5; cursor: not-allowed; }

@@ -114,3 +114,62 @@ export interface StatusBadgesProps {
   processing?: "internal";
   voiceprintActive?: boolean;
 }
+
+// ---- v0.3: Akses, Admin & DPO (docs/ux/02 §4.17–4.24) ----
+
+/** Masuk/daftar/lupa sandi dengan email kantor (D-009). */
+export interface EmailAuthFormProps {
+  mode: "login" | "register" | "reset";
+  domains: string[];
+  registration: "open" | "directory" | "off";
+  sso: boolean;
+  onModeChange: (m: EmailAuthFormProps["mode"]) => void;
+}
+
+/** Domain yang boleh daftar + kebijakan pendaftaran. */
+export interface DomainPolicyProps {
+  domains: string[];
+  policy: "open" | "directory" | "off";
+  onAdd: (domain: string) => void;
+  onRemove: (domain: string) => void;
+  onPolicyChange: (p: DomainPolicyProps["policy"]) => void;
+}
+
+/** Tenggat SLA hak subjek data. */
+export interface SlaBadgeProps {
+  dueAt: string;
+  status: "open" | "in_progress" | "done" | "rejected";
+  resolvedAt?: string | null;
+  now?: number;
+}
+
+/** Antrean DSR untuk DPO. */
+export interface DSRQueueProps {
+  items: Array<{ id: string; kind: string; person: string; meetingTitle: string | null; dueAt: string; status: SlaBadgeProps["status"] }>;
+  onOpen: (id: string) => void;
+}
+
+/** Log audit (hanya baca). */
+export interface AuditLogTableProps {
+  rows: Array<{ id: number; at: string; actor: string; action: string; resource: string; detail: Record<string, unknown> }>;
+  onLoadMore?: () => void;
+  onVerify: () => void;
+}
+
+/** Rahasia yang hanya ditampilkan sekali. */
+export interface OneTimeSecretProps {
+  secret: string;
+  label: string;
+  onDone: () => void;
+}
+
+/** Konfirmasi aksi permanen: ketik kata kunci. */
+export interface DestructiveConfirmProps {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  keyword?: string; // default "HAPUS"
+  onConfirm: () => void;
+  onCancel: () => void;
+}

@@ -128,7 +128,7 @@ export default function App({ engine: injectedEngine, store: injectedStore }: Ap
         {engine.mode === "mock" && <span className="mm-badge mm-badge--warning">{t("app.mockEngine")}</span>}
       </header>
       <main className="app__main">
-        {state.error && <p role="alert" className="banner banner--err" style={{ marginBottom: "var(--space-4)" }}>{state.error}</p>}
+        {state.error && <p role="alert" className="mm-banner mm-banner--err" style={{ marginBottom: "var(--space-4)" }}>{state.error}</p>}
         {state.phase === "pick" && <MeetingPicker engine={engine} roomId={ROOM_ID} onOpen={(m) => void openMeeting(m)} />}
         {state.phase === "checkin" && state.meeting && (
           <CheckInScreen engine={engine} meeting={state.meeting} participants={state.participants} busy={busy}

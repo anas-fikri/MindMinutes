@@ -1,8 +1,9 @@
-# MindMinutes Design System v0.2 — "Jujur, Tenang, Terkendali"
+# MindMinutes Design System v0.3 — "Jujur, Tenang, Terkendali"
 
 > Mode: `/design-system extend`. Repo masih greenfield, jadi belum ada yang bisa diaudit, dan sistem ini didesain dari nol.
 > Kebutuhan sumbernya ada di `01-kebutuhan-ux-pdp.md`. Semua aset **bebas biaya & lisensi terbuka** (D-001).
-> Keputusan yang berlaku: **D-003** rekam berbasis persetujuan, **D-004 React**, **D-005 ruang rapat dulu**, **D-006 minim AI**, **D-007 campuran bahasa**.
+> Keputusan yang berlaku: **D-003** rekam berbasis persetujuan, **D-004 React**, **D-005 ruang rapat dulu**, **D-006 minim AI**, **D-007 campuran bahasa**, **D-009** masuk dengan email + batasan domain, **D-010** satu aplikasi web dengan menu sesuai peran.
+> **v0.3** (`/design-system extend`): Field & Banner, EmailAuthForm, DomainPolicy, RoleNav/SubNav, DSRQueue + SlaBadge, AuditLogTable, OneTimeSecret, DestructiveConfirm (§4.17–4.24), token `danger-tint`/`info-tint`, dan dua perbaikan audit (lihat §8).
 > **Sumber implementasi:** `ui/design-system/` (tokens.json, bundle.css, tipe React `components/index.d.ts`, panduan & preview tiap komponen). Halaman preview interaktif (privat, bagikan lewat menu Share): https://claude.ai/artifact/EQU71PrVB53ppsWRPzGPuv
 
 ## 1. Prinsip sistem
@@ -55,6 +56,10 @@ Semua pasangan di bawah sudah **dihitung** contrast ratio-nya (rumus WCAG 2.x). 
 | `--mm-warning` | `#9A4A07` | 6.3 / 5.8 | `#F7B04A` | 10.1 / 9.3 |
 | `--mm-danger` | `#B42318` | 6.6 / 6.1 | `#F97066` | 6.7 / 6.2 |
 | `--mm-info` | `#175CD3` | 6.0 / 5.6 | `#6AA8FF` | 7.7 / 7.1 |
+| `--mm-danger-tint` (v0.3) | `#FEF0EF` | latar; `danger` di atasnya 5.9 | `#3A1715` | `danger` 5.7 |
+| `--mm-info-tint` (v0.3) | `#E8F0FD` | latar; `info` di atasnya 5.2 | `#122641` | `info` 6.3 |
+
+> **v0.3 (temuan audit):** pesan galat sebelumnya memakai `recording-tint`, padahal token itu dikunci untuk "sedang merekam". Sekarang galat memakai `danger-tint` (komponen `mm-banner--err`).
 
 **Semantik domain (dikunci, tidak boleh dipakai untuk makna lain)**
 
@@ -147,7 +152,15 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 | **AudioQualityCoach** | Domain | P1 | Baru (4.11) |
 | **ParticipantRoster** | Domain | P1 | Baru |
 | **DestructiveConfirm** | Pola | P1 | Baru |
-| **AuditLogTable**, **DSRQueue**, **IncidentNotice** | Admin/DPO | P1 | Baru |
+| **Field**, **Banner** (`mm-field`, `mm-banner`) | Dasar | P0 | v0.3 (4.17), dipindah dari aplikasi ke sistem |
+| **EmailAuthForm** (Masuk / Daftar / Lupa sandi) + **CodeInput** | Akses | P0 | v0.3 (4.18) |
+| **DomainPolicy** (TokenList domain + kebijakan pendaftaran) | Admin | P0 | v0.3 (4.19) |
+| **RoleNav** + **SubNav** (menu berbasis peran) | Navigasi | P0 | v0.3 (4.20) |
+| **DSRQueue** + **SlaBadge** + **SlaSummary** | DPO | P0 | v0.3 (4.21) |
+| **AuditLogTable** (di atas **DataTable**) | DPO | P0 | v0.3 (4.22) |
+| **OneTimeSecret** (token pairing perangkat) | Admin | P0 | v0.3 (4.23) |
+| **DestructiveConfirm** | Pola | P0 | v0.3 (4.24), sebelumnya hanya aturan |
+| **IncidentNotice** | DPO | P1 | Belum |
 
 ### 4.2 Komponen baru: RecordingIndicator
 
@@ -375,6 +388,109 @@ Kandidat dengan asal `Ditandai` tampil di atas dan sudah terbuka. Kandidat `Atur
 
 Klik membuka penjelasan: model apa yang dipakai, di mana berjalan (server internal, tanpa internet), dan apa yang dibaca (AI lokal: hanya bagian yang ditandai).
 
+### 4.17 Field & Banner (dasar, v0.3)
+
+**Masalah.** Input dan pesan status didefinisikan ulang di tiap aplikasi, dan satu di antaranya memakai token domain yang salah.
+
+| Kelas | Isi | Aturan |
+|---|---|---|
+| `mm-field` + `__label` / `__hint` / `__error` | Label di atas, petunjuk di bawah, galat menggantikan petunjuk | Galat dihubungkan lewat `aria-describedby`; input diberi `aria-invalid="true"` |
+| `mm-input`, `mm-select`, `mm-textarea` | Tinggi minimum `--target-min` (44 px) | Fokus: outline 2 px `--brand` |
+| `mm-banner--ok / --warn / --err / --info` | Pesan di dalam halaman | Ikon + teks. `--err` = `danger-tint`, **bukan** `recording-tint` |
+
+### 4.18 Komponen baru: EmailAuthForm + CodeInput (D-009)
+
+**Masalah.** Tidak semua perusahaan punya SSO yang siap dipakai. Pengguna perlu bisa daftar dan masuk dengan email kantor, tanpa membuka pintu untuk orang luar.
+
+| Komponen terkait | Kesamaan | Kenapa tidak cukup |
+|---|---|---|
+| Tombol SSO (v0.2) | Cara masuk | Butuh IdP; sekarang jadi opsi sekunder di bawah pemisah "atau" |
+| Formulir token dev | Formulir | Hanya untuk pengembang |
+
+**Struktur.** `mm-segmented` dengan dua tab (`Masuk` · `Daftar`) + tautan "Lupa kata sandi?". Daftar dan reset adalah wizard 2 langkah: (1) email → (2) kode 6 digit dari email + nama + kata sandi.
+
+| Prop | Tipe | Keterangan |
+|---|---|---|
+| `mode` | `"login" \| "register" \| "reset"` | Tab aktif |
+| `domains` | `string[]` | Domain yang diizinkan; ditampilkan sebagai petunjuk "Gunakan email @…" |
+| `registration` | `"open" \| "directory" \| "off"` | `off` menyembunyikan tab Daftar |
+| `sso` | `boolean` | Menampilkan tombol SSO di bawah pemisah |
+| `onSubmit` | per langkah | Engine yang memvalidasi; UI hanya pra-cek format |
+
+| State | Perilaku |
+|---|---|
+| Domain tidak diizinkan | Galat di field email **sebelum** kode dikirim: "Pendaftaran hanya untuk email @…" |
+| Kode terkirim | Banner info netral: "Jika email ini bisa didaftarkan, kode dikirim ke …". Kalimat yang sama untuk email yang sudah/belum terdaftar (**anti-enumerasi**) |
+| Kode salah / kedaluwarsa | Galat di CodeInput, sisa percobaan tidak ditampilkan |
+| Masuk gagal | Satu pesan untuk semua sebab: "Email atau kata sandi salah" |
+| Akun terkunci | "Terlalu banyak percobaan. Coba lagi dalam 15 menit." |
+| Memproses | Tombol `aria-busy`, label tetap ("Masuk…") |
+
+**CodeInput** (`mm-otp`): satu `<input inputmode="numeric" autocomplete="one-time-code" maxlength="6">`, bukan 6 kotak terpisah (lebih ramah pembaca layar dan tempel-salin).
+
+**Kata sandi:** minimal 10 karakter, tanpa aturan komposisi (NIST SP 800-63B). Tombol "Tampilkan" (`aria-pressed`). `autocomplete="current-password"` / `"new-password"`.
+
+**Aksesibilitas.** Tab: `role="tablist"`, panah kiri/kanan berpindah. Setiap langkah wizard memindahkan fokus ke judul langkah. Galat diumumkan `role="alert"`.
+
+### 4.19 Komponen baru: DomainPolicy (Admin)
+
+**Masalah.** Admin TI perlu membatasi siapa yang boleh daftar tanpa mengubah konfigurasi server.
+
+- **TokenList** (`mm-tokenlist`): domain sebagai chip dengan tombol hapus (`aria-label="Hapus domain contoh.co.id"`). Input tambah memvalidasi format domain (huruf kecil, tanpa `@`, tanpa wildcard).
+- **Kebijakan pendaftaran** (radio): *Terbuka untuk domain diizinkan* · *Hanya yang sudah ada di direktori* · *Ditutup*.
+- Menghapus domain terakhir saat kebijakan "Terbuka" → peringatan: pendaftaran praktis tertutup.
+
+Aturan: pencocokan domain **persis** (`a@contoh.co.id` ✓, `a@sub.contoh.co.id` ✗ kecuali didaftarkan, `a@contoh.co.id.evil.com` ✗). Ditegakkan engine.
+
+### 4.20 Pola baru: RoleNav + SubNav (D-010)
+
+Satu aplikasi web; menu tumbuh sesuai peran. **Engine yang menegakkan**, menu hanya cermin.
+
+| Peran | Menu | Isi |
+|---|---|---|
+| Semua karyawan | Rapat saya · Privasi Saya | — |
+| `dpo` | + **DPO** | Permintaan hak subjek data, Log audit |
+| `admin` | + **Admin** | Pengguna, Domain & pendaftaran, Perangkat ruangan, Glosarium, Retensi |
+
+**Pemisahan tugas:** admin tidak melihat log audit maupun isi permintaan DSR (yang bisa memuat data pribadi). Satu orang boleh memegang dua peran, tapi bawaan sistem memisahkannya.
+
+`mm-subnav`: tautan (bukan tab) dengan `aria-current="page"`, supaya setiap bagian punya URL sendiri (`#/admin/perangkat`).
+
+### 4.21 Komponen baru: DSRQueue + SlaBadge + SlaSummary (DPO)
+
+**Masalah.** Kewajiban jawab 3×24 jam (Ps. 6–9, 32, 40) harus terlihat, bukan diingat.
+
+**SlaBadge** (`mm-sla`), selalu ikon + teks + waktu:
+
+| Varian | Kondisi | Teks |
+|---|---|---|
+| `--overdue` | lewat tenggat, belum selesai | "Terlambat 5 jam" |
+| `--soon` | sisa ≤24 jam | "Sisa 18 jam" |
+| `--ok` | sisa >24 jam | "Sisa 61 jam" |
+| `--done` | selesai/ditolak | "Selesai 2 Des" |
+
+**SlaSummary** (`mm-stats`): Terlambat (tone `danger`) · ≤24 jam (`warning`) · Menunggu · Diproses. Angka adalah tombol filter.
+
+**DSRQueue:** urut tenggat terdekat. Baris: jenis, pemohon, rapat terkait, SlaBadge, status. Detail: keterangan pemohon + aksi **Mulai proses** · **Selesai** · **Tolak**. Selesai/Tolak **wajib** menulis jawaban untuk pemohon (tampil di Privasi Saya).
+
+### 4.22 Komponen baru: AuditLogTable (di atas DataTable)
+
+**DataTable** (`mm-table` dalam `mm-table-wrap`): pembungkus gulir bisa difokus (`tabindex="0"`, `role="region"`, `aria-label`) — temuan axe di ponsel. Header `scope="col"`, angka/waktu `tabular-nums`.
+
+**AuditLogTable:** kolom Waktu · Pelaku · Aksi · Objek · Rincian. Filter: aksi, pelaku, rentang tanggal. Paginasi "Muat lebih banyak" (kursor, bukan nomor halaman, karena log terus bertambah). Tombol **Periksa integritas** → banner hasil: "Rantai audit utuh (1.284 catatan)" atau "Rusak mulai catatan #812".
+
+Aturan: tabel ini **hanya baca**. Tidak ada aksi hapus/edit di UI mana pun (append-only, Ps. 31).
+
+### 4.23 Komponen baru: OneTimeSecret (pairing perangkat)
+
+**Masalah.** Token perangkat ruangan hanya boleh terlihat sekali (engine menyimpan hash-nya saja).
+
+`mm-secret`: kode monospace + tombol **Salin** + banner peringatan "Token ini hanya ditampilkan sekali. Masukkan ke tablet ruangan sekarang." Tombol tutup bertuliskan **"Sudah saya simpan"**. Setelah ditutup, token tidak bisa dilihat lagi; yang bisa hanya mencabut lalu memasangkan ulang.
+
+### 4.24 Pola: DestructiveConfirm (v0.3, sebelumnya hanya aturan)
+
+Untuk aksi **permanen** (hapus sidik suara, cabut perangkat). Dialog dengan akibat yang jelas + kolom "Ketik **HAPUS** untuk melanjutkan"; tombol `mm-btn--danger` aktif hanya bila cocok (tidak peka huruf besar/kecil, spasi diabaikan). Aksi yang bisa dibatalkan (nonaktifkan pengguna, jeda) **tidak** memakai pola ini.
+
 ## 5. Pola
 
 | Pola | Aturan |
@@ -390,7 +506,11 @@ Klik membuka penjelasan: model apa yang dipakai, di mana berjalan (server intern
 | **Honest unknown** | Tidak dikenal = state resmi, bukan error |
 | **Trace to source** | Setiap butir MoM punya tautan ke timestamp transkrip & audio |
 | **Undo over confirm** | Edit/rename/merge pakai undo 10 detik. Konfirmasi dialog hanya untuk penghapusan permanen (`DestructiveConfirm`: ketik "HAPUS"). |
-| **SLA visible** | Setiap permintaan hak subjek data menampilkan tenggat & status |
+| **SLA visible** | Setiap permintaan hak subjek data menampilkan tenggat & status (SlaBadge, 4.21) |
+| **No enumeration** (v0.3) | Daftar, lupa sandi, dan masuk memberi pesan yang sama apa pun keadaan akunnya |
+| **Domain gate** (v0.3) | Pembatasan domain diumumkan sebelum kode dikirim; ditegakkan engine |
+| **Separation of duties** (v0.3) | Admin mengelola sistem, DPO mengawasi. Log audit & isi DSR hanya untuk DPO |
+| **Show once** (v0.3) | Rahasia (token perangkat) ditampilkan sekali dengan peringatan, lalu hanya bisa dicabut |
 | **Empty & error states** | Pesan menjelaskan apa yang terjadi + langkah berikut. Kegagalan engine tidak boleh menghapus rekaman yang sudah ada. |
 
 ## 6. Aksesibilitas (target WCAG 2.2 AA)
@@ -459,6 +579,8 @@ export function SpeakerChip({ name, source, colorIndex, onRename, onNotMe }: {
 
 - Versi semantik: `0.x` = boleh berubah. `1.0` dikunci setelah uji usability pertama.
 - Token domain (`recording`, `privacy`, `unknown`) **tidak boleh** dipakai ulang untuk makna lain. Lint/review wajib menolaknya.
+- **v0.3 (temuan audit):** dua pelanggaran ditemukan & diperbaiki. (1) Pesan galat memakai `recording-tint` → kini `danger-tint`. (2) Ikon dialog (`mm-dialog__icon`) berwarna `privacy` untuk **semua** dialog → kini netral (`brand`) secara default; `mm-dialog__icon--privacy` hanya untuk persetujuan/biometrik/hak subjek data, `--danger` untuk aksi permanen.
+- **Label form:** petunjuk & galat berada di luar `<label>` dan dihubungkan dengan `aria-describedby`; `<select>` memakai `label[for]` (bukan dibungkus), supaya nama aksesibel tidak ikut membaca opsi/petunjuk.
 - Komponen baru masuk lewat dokumen `extend` (format seperti 4.2–4.4) + review UX & DPO untuk komponen yang menyentuh data pribadi.
 
 ## 9. Pertanyaan terbuka

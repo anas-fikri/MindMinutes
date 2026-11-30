@@ -51,7 +51,7 @@ test("rekam dengan tamu, tanda, peserta terlambat, lalu unggah (D-003, D-005, D-
   await page.getByRole("button", { name: "Tambah", exact: true }).click();
   await expect(page.getByText("Dijeda · ada peserta baru")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lanjutkan" })).toBeDisabled();
-  await page.locator(".banner").getByRole("button", { name: "Tamu 2" }).click();
+  await page.locator(".mm-banner").getByRole("button", { name: "Tamu 2" }).click();
   await page.getByRole("button", { name: /Simulasi: tamu memindai/ }).click();
   await expect(page.getByText("Semua peserta setuju. Rekaman bisa dilanjutkan.")).toBeVisible();
   await page.getByRole("button", { name: "Lanjutkan" }).click();

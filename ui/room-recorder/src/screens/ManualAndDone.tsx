@@ -61,7 +61,7 @@ export function DoneScreen({ mode, elapsedMs, chunks, marks, upload, onNext }: {
         {mode === "recorded" ? t("done.recorded", { duration: formatDuration(elapsedMs), chunks, marks }) : t("done.manual", { marks })}
       </p>
       {mode === "recorded" && (
-        <p className={`banner ${uploading ? "banner--warn" : "banner--ok"}`} role="status" data-testid="upload-status">
+        <p className={`mm-banner ${uploading ? "mm-banner--warn" : "mm-banner--ok"}`} role="status" data-testid="upload-status">
           {uploading ? <UploadCloud size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
           {uploading ? (upload.failures ? t("upload.retry") : t("done.uploading")) : t("done.uploaded")}
         </p>

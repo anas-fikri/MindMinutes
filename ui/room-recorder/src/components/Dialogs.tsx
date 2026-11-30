@@ -6,15 +6,17 @@ import { Mic, QrCode, Shield, UserPlus } from "lucide-react";
 import type { GuestConsentLink, Participant } from "../engine/types";
 import { recordClip } from "../recorder/capture";
 
-function Shell({ open, onOpenChange, title, description, icon, children }: {
+/** tone: privacy HANYA untuk persetujuan/biometrik (token domain terkunci, design system §8). */
+function Shell({ open, onOpenChange, title, description, icon, children, tone = "neutral" }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; icon: ReactNode; children: ReactNode;
+  tone?: "neutral" | "privacy" | "danger";
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="mm-overlay" />
         <Dialog.Content className="mm-dialog mm-dialog--modal">
-          <span className="mm-dialog__icon">{icon}</span>
+          <span className={`mm-dialog__icon${tone === "neutral" ? "" : ` mm-dialog__icon--${tone}`}`}>{icon}</span>
           <Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
           <Dialog.Description asChild><p>{description}</p></Dialog.Description>
           {children}
@@ -66,7 +68,7 @@ export function GuestQrDialog({ open, onOpenChange, link, guestName, onMockScan 
     void QRCode.toDataURL(link.url, { margin: 1, width: 224, errorCorrectionLevel: "M" }).then(setSrc);
   }, [link]);
   return (
-    <Shell open={open} onOpenChange={onOpenChange} title={`${t("guest.qrTitle")} · ${guestName}`} description={t("guest.qrDesc")} icon={<QrCode size={20} aria-hidden />}>
+    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={`${t("guest.qrTitle")} · ${guestName}`} description={t("guest.qrDesc")} icon={<QrCode size={20} aria-hidden />}>
       <div className="mm-row" style={{ alignItems: "flex-start", gap: "var(--space-4)" }}>
         {src ? <img src={src} width={224} height={224} alt={`QR: ${link?.url ?? ""}`} className="mm-qr-img" /> : <div className="mm-qr-img" aria-busy="true" />}
         <div className="mm-stack" style={{ flex: 1, minWidth: 0 }}>
@@ -97,7 +99,7 @@ export function VerbalConsentDialog({ open, onOpenChange, candidates, retentionD
     finally { setRemaining(null); }
   };
   return (
-    <Shell open={open} onOpenChange={onOpenChange} title={t("verbal.title")} description={t("verbal.desc")} icon={<Shield size={20} aria-hidden />}>
+    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={t("verbal.title")} description={t("verbal.desc")} icon={<Shield size={20} aria-hidden />}>
       <blockquote className="mm-script">{t("verbal.script", { days: retentionDays })}</blockquote>
       <fieldset className="mm-stack" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="mm-cap">{t("verbal.who")}</legend>

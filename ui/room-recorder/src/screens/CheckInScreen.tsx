@@ -46,8 +46,8 @@ export function CheckInScreen({ engine, meeting, participants, rejected, busy, o
         </div>
         <ConsentCheckIn participants={participants}
           onToggleAttendance={(p) => { void engine.setAttendance(meeting.id, p.id, !p.present).then(onParticipants); }} />
-        {rejected && <p role="alert" className="banner banner--err">{t("checkin.rejected")}</p>}
-        {s.present === 0 && <p className="banner banner--warn">{t("checkin.noPresent")}</p>}
+        {rejected && <p role="alert" className="mm-banner mm-banner--err">{t("checkin.rejected")}</p>}
+        {s.present === 0 && <p className="mm-banner mm-banner--warn">{t("checkin.noPresent")}</p>}
         <p className="mm-cap" style={{ margin: 0 }}>{ready ? t("checkin.hintAll") : t("checkin.hintManual")}</p>
         <div className="mm-row">
           <button type="button" className="mm-btn mm-btn--recording" disabled={!ready || busy} onClick={onStartRecording}>

@@ -1,0 +1,15 @@
+<!-- @dsCard group="Akses" height=520 subtitle="Masuk/daftar dengan email kantor, SSO sebagai opsi" -->
+<div class="mm-pad"><div class="mm-auth" style="margin:0">
+  <h3 class="mm-h">Masuk ke MindMinutes</h3>
+  <div class="mm-segmented" role="tablist" aria-label="Cara masuk">
+    <button role="tab" aria-selected="true">Masuk</button><button role="tab" aria-selected="false">Daftar</button>
+  </div>
+  <label class="mm-field"><span class="mm-field__label">Email kantor</span><input class="mm-input" type="email" value="rina@contoh.co.id"><span class="mm-field__hint">Gunakan email @contoh.co.id</span></label>
+  <label class="mm-field"><span class="mm-field__label">Kata sandi</span><input class="mm-input" type="password" value="xxxxxxxxxxxx"></label>
+  <p class="mm-banner mm-banner--err" role="alert">Email atau kata sandi salah.</p>
+  <button class="mm-btn mm-btn--primary">Masuk</button>
+  <div class="mm-divider">atau</div>
+  <button class="mm-btn mm-btn--secondary">Masuk dengan SSO perusahaan</button>
+  <label class="mm-field"><span class="mm-field__label">Kode dari email</span><input class="mm-input mm-otp" inputmode="numeric" value="482913"></label>
+</div></div>
+<script>MindMinutes.hydrate();</script>

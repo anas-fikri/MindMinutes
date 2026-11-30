@@ -52,7 +52,7 @@ export function RecorderScreen(props: {
       </div>
 
       {late && (
-        <div className={`banner ${ready ? "banner--ok" : "banner--warn"}`} role="status">
+        <div className={`mm-banner ${ready ? "mm-banner--ok" : "mm-banner--warn"}`} role="status">
           {ready ? <Check size={18} aria-hidden /> : <Pause size={18} aria-hidden />}
           <span style={{ flex: 1 }}>{ready ? t("rec.lateReady") : t("rec.lateBanner")}</span>
           {!ready && waiting.filter((p) => p.kind === "guest").map((g) => (
