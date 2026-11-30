@@ -1,0 +1,761 @@
+{
+ "backend": "qwen",
+ "model": "Qwen/Qwen3-ASR-1.7B",
+ "n": 40,
+ "audio_min": 8.142,
+ "conditions": {
+  "clean": {
+   "wer": 0.048994974874371856,
+   "sub": 27,
+   "del": 6,
+   "ins": 6,
+   "ref_words": 796,
+   "cer": 0.015265771565201397,
+   "rtf": 0.6760019791621127,
+   "utterances": [
+    {
+     "id": 1772,
+     "ref": "jadi notasi itu kemungkinan besar disisipkan cuma sebagai label",
+     "hyp": "jadi notasi itu kemungkinan besar disisipkan cuma sebagai label",
+     "wer": 0.0
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1666,
+     "ref": "anda dapat juga ingin meminta saran dari pemerintah lain selain dari pemerintah anda sendiri tetapi nasihat mereka dirancang untuk warganya",
+     "hyp": "anda dapat juga ingin meminta saran dari pemerintah lain selain dari pemerintahan anda sendiri tetapi nasihat mereka dirancang untuk warganya",
+     "wer": 0.05
+    },
+    {
+     "id": 1870,
+     "ref": "adegan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahayaan",
+     "hyp": "adegan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahayaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1840,
+     "ref": "di banyak kota kota lain di italia dan di belahan dunia lainnya khususnya di polandia persiapan serupa dilakukan yang disaksikan oleh banyak orang",
+     "hyp": "di banyak kota kota lain di italia dan di belahan dunia lainnya khususnya di polandia persiapan serupa dilakukan yang disaksikan oleh banyak orang",
+     "wer": 0.0
+    },
+    {
+     "id": 1911,
+     "ref": "demikian pula dengan visa schengen anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara anggota schengen secara terpisah sehingga menghemat waktu uang dan dokumen",
+     "hyp": "demikian pula dengan visa skandinen anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara anggota skandinen secara terpisah sehingga menghemat waktu uang dan dokumen",
+     "wer": 0.08
+    },
+    {
+     "id": 1989,
+     "ref": "dia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas 5 dan 100 kanada yang baru",
+     "hyp": "dia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas 5 dan 100 kanada yang baru",
+     "wer": 0.0
+    },
+    {
+     "id": 1866,
+     "ref": "pertama kebanyakan pengemudi memakai sepatu bot mengemudi dengan tumit dan sol yang halus dan sempit",
+     "hyp": "pertama kebanyakan pengemudi menggunakan sebuah tu bot mengemudi dengan tumit dan sol yang halus dan sempit",
+     "wer": 0.2
+    },
+    {
+     "id": 1987,
+     "ref": "kecelakaan itu terjadi di dataran tinggi pegunungan diyakini penyebabnya adalah tembakan dari musuh",
+     "hyp": "kecelakaan itu terjadi di dataran ini pegunungan di akhir ini penyebabnya adalah tembakan dari musuh",
+     "wer": 0.3076923076923077
+    },
+    {
+     "id": 1706,
+     "ref": "gereja gereja tradisional sering mengadakan malam paskah pada sabtu malam selama akhir pekan paskah jemaat gereja semacam ini sering spontan merayakan kebangkitan kristus saat tengah malam",
+     "hyp": "gereja gereja tradisional sering mengadakan malam paskah pada satu malam selama akhir pekan paskah jemaat gereja semacam ini sering spontan merayakan kepangkutan kristus saat tengah malam",
+     "wer": 0.07692307692307693
+    },
+    {
+     "id": 1974,
+     "ref": "serupa halnya dengan itu pria diharuskan memakai celana panjang yang menutup lutut",
+     "hyp": "serupa halnya dengan itu pria diharuskan memakai celana panjang yang menutup lutut",
+     "wer": 0.0
+    },
+    {
+     "id": 1758,
+     "ref": "kepulauan ini terletak 120 km dari utara semenanjung pulau terbesar adalah pulau king george yang memiliki pemukiman villa las estrellas",
+     "hyp": "kepulauan ini terletak 120 kilometer dari utara semenanjung pulau terbesar adalah pulau king george yang memiliki pemukiman villas estelas",
+     "wer": 0.2
+    },
+    {
+     "id": 1753,
+     "ref": "walaupun sering kali ini hanya stereotip yang tidak akurat cara terbaik untuk tetap bergaul di paris adalah dengan berperilaku terbaik bertindak seperti seseorang yang bien ã levã dibesarkan dengan baik hal tersebut membuat perjalanan berkeliling anda jauh lebih mudah",
+     "hyp": "walaupun seringkali ini hanya stereotip yang tidak akurat cara terbaik untuk tetap berkeliling di paris adalah dengan berperilaku terbaik bertindak seperti seseorang yang bien acolyte dibesarkan dengan baik hal tersebut membuat perjalanan berkeliling anda jauh lebih mudah",
+     "wer": 0.1282051282051282
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.13333333333333333
+    },
+    {
+     "id": 1841,
+     "ref": "tak ada yang bisa dilihat selain langit indah dan bersih di atas serta pegunungan di sekelilingnya hanya sedikit sekali yang dapat dilihat atau didengar dari dalam gua ini",
+     "hyp": "tak ada yang bisa dilihat selain langit indah dan bersih di atas serta pegunungan di sekelilingnya hanya sedikit sekali yang dapat dilihat atau didengar dari dalam gua ini",
+     "wer": 0.0
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "wer": 0.0
+    },
+    {
+     "id": 1876,
+     "ref": "kantor manajemen darurat marianas utara mengatakan bahwa tidak ada kerusakan yang dilaporkan di negara itu",
+     "hyp": "kantor manajemen darurat marianas utara mengatakan bahwa tidak ada kerusakan yang dilaporkan di negara itu",
+     "wer": 0.0
+    },
+    {
+     "id": 1766,
+     "ref": "beberapa atom memiliki inti yang tidak stabil yang berarti atom cenderung pecah dengan sedikit atau tanpa sentuhan",
+     "hyp": "beberapa atom memiliki inti yang tidak stabil yang berarti atom cenderung pecah dengan sedikit atau tanpa sentuhan",
+     "wer": 0.0
+    },
+    {
+     "id": 1828,
+     "ref": "pencarian di internet untuk kursus lingkungan yang tidak ramah mungkin akan memberikan alamat sebuah perusahaan lokal",
+     "hyp": "pencarian di internet untuk kursus lingkungan yang tidak ramah mungkin akan memberikan alamat sebuah perusahaan lokal",
+     "wer": 0.0
+    },
+    {
+     "id": 1913,
+     "ref": "bunyi auman harimau tidak seperti auman singa yang suaranya penuh tetapi lebih menyerupai kalimat yang kata katanya diucapkan dengan bunyi geraman teriakan",
+     "hyp": "bunyi au man harimau tidak seperti au man singa yang suaranya penuh tetapi lebih menyerupai kalimat yang kata katanya diucapkan dengan bunyi geraman teriakan",
+     "wer": 0.18181818181818182
+    },
+    {
+     "id": 1982,
+     "ref": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "hyp": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "wer": 0.0
+    },
+    {
+     "id": 1782,
+     "ref": "selain itu di selang setiap dinasti terdapat masa tak stabil dari provinsi provinsi yang terpecah yang terpopuler di masa ini adalah epik tiga kerajaan yang berlangsung di selang waktu 60 tahun antara dinasti han dan dinasti jin",
+     "hyp": "selain itu di selang setiap dinasti terdapat masa takstabil dari provinsi provinsi yang terpecah yang terpopuler di masa ini adalah epic tidak kerajaan yang berlangsung di selang waktu 60 tahun antara dinasti han dan dinasti jin",
+     "wer": 0.10810810810810811
+    },
+    {
+     "id": 1945,
+     "ref": "casablanca adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh maroko",
+     "hyp": "kasablanca adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh maroko",
+     "wer": 0.07692307692307693
+    },
+    {
+     "id": 1910,
+     "ref": "orang paris dikenal egosentris kasar dan sombong",
+     "hyp": "orang paris dikenal egosentris kasar dan sombong",
+     "wer": 0.0
+    },
+    {
+     "id": 1691,
+     "ref": "di sejumlah rute perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di rute lain dan perusahaan yang lebih kecil",
+     "hyp": "di sejumlah rute perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di rute lain dan perusahaan yang lebih kecil",
+     "wer": 0.0
+    },
+    {
+     "id": 1972,
+     "ref": "banyak orang tidak berpikir bahwa mereka adalah dinosaurus karena mereka memiliki bulu dan bisa terbang",
+     "hyp": "banyak orang tidak berpikir bahwa mereka adalah dinosaurus karena mereka memiliki bulu dan bisa terbang",
+     "wer": 0.0
+    },
+    {
+     "id": 1984,
+     "ref": "kepemilikan mobil massal menyebabkan pula tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "hyp": "kepemilikan mobil massal menyebabkan pula tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "wer": 0.0
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.13333333333333333
+    },
+    {
+     "id": 1833,
+     "ref": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air udara dan api",
+     "hyp": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air udara dan api",
+     "wer": 0.0
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "wer": 0.0
+    },
+    {
+     "id": 1839,
+     "ref": "anggaplah rute ski sebagai rute pendakian yang tidak asing",
+     "hyp": "anggaplah rute seki sebagai rute pendakian yang tidak asing",
+     "wer": 0.1111111111111111
+    },
+    {
+     "id": 1714,
+     "ref": "satelit itu dikirim ke luar angkasa oleh roket ilmuwan menggunakan teleskop di luar angkasa karena atmosfer bumi mengubah sebagian cahaya dan pandangan kita",
+     "hyp": "satelit itu dikirim ke luar angkasa oleh roket ilmuwan menggunakan teleskop di luar angkasa karena atmosfer bumi mengubah sebagian cahaya dan pandangan kita",
+     "wer": 0.0
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1869,
+     "ref": "rahangnya yang panjang dipadati lebih dari 70 gigi setajam silet juga disertai deretan ekstra di bagian atas mulutnya artinya tidak ada yang bisa lolos saat melewati mulut tersebut",
+     "hyp": "rahangnya yang panjang dipadati lebih dari 70 gigi tajam silet juga disertai deretan ekstra di bagian atas mulutnya artinya tidak ada yang bisa lolos saat melewati mulut tersebut",
+     "wer": 0.03571428571428571
+    },
+    {
+     "id": 1907,
+     "ref": "segera setelah permusuhan pecah britania memulai blokade laut jerman",
+     "hyp": "segera setelah permusuhan pecah britania memulai blokade laut jerman",
+     "wer": 0.0
+    },
+    {
+     "id": 1873,
+     "ref": "bersikaplah tegas dalam menolak pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya atau bukan tidak berarti itu dapat dibiarkan",
+     "hyp": "bersikaplah tegas dalam menolak pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya atau bukan tidak berarti itu dapat dibiarkan",
+     "wer": 0.0
+    },
+    {
+     "id": 1823,
+     "ref": "arus lalu lintas ialah studi mengenai pergerakan pengemudi perorangan dan kendaraan antara dua titik dan interaksi yang mereka ciptakan satu sama lain",
+     "hyp": "arus lalu lintas ialah studi mengenai pergerakan pengemudi perorangan dan kendaraan antara dua titik dan interaksi yang mereka ciptakan satu sama lain",
+     "wer": 0.0
+    },
+    {
+     "id": 1685,
+     "ref": "sebagai contoh format fotografi yang paling umum di dunia adalah 35 mm yang merupakan ukuran film dominan saat berakhirnya era film analog",
+     "hyp": "sebagai contoh format fotografi yang paling umum di dunia adalah 35 mm yang merupakan ukuran film dominan saat berakhirnya era film analog",
+     "wer": 0.0
+    },
+    {
+     "id": 1971,
+     "ref": "angin kencang hujan es curah hujan yang berlebihan dan kebakaran hutan adalah bentuk dan efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "hyp": "angin kencang hujan es curah hujan yang berlebihan dan kebakaran hutan adalah bentuk dari efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "wer": 0.038461538461538464
+    },
+    {
+     "id": 1878,
+     "ref": "otoritas pusat gereja telah berada di roma selama lebih dari seribu tahun dan pemusatan kekuasaan dan uang ini membuat banyak orang mempertanyakan apakah ajaran ini telah terpenuhi",
+     "hyp": "otoritas pusat gereja telah berada di roma selama lebih dari seribu tahun dan pemusatan kekuasaan dan uang ini membuat banyak orang bertanya tanya apakah ajaran ini telah terpenuhi",
+     "wer": 0.07407407407407407
+    }
+   ]
+  },
+  "farfield": {
+   "wer": 0.07663316582914573,
+   "sub": 46,
+   "del": 8,
+   "ins": 7,
+   "ref_words": 796,
+   "cer": 0.03200294279933787,
+   "rtf": 0.5832363266251084,
+   "utterances": [
+    {
+     "id": 1772,
+     "ref": "jadi notasi itu kemungkinan besar disisipkan cuma sebagai label",
+     "hyp": "jadi notasi itu kemungkinan besar disisipkan cuma sebagai level",
+     "wer": 0.1111111111111111
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1666,
+     "ref": "anda dapat juga ingin meminta saran dari pemerintah lain selain dari pemerintah anda sendiri tetapi nasihat mereka dirancang untuk warganya",
+     "hyp": "anda dapat juga ingin meminta saran dari pemerintah lain selain dari pemerintah anda sendiri tetapi nasihat mereka dilantar untuk warganya",
+     "wer": 0.05
+    },
+    {
+     "id": 1870,
+     "ref": "adegan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahayaan",
+     "hyp": "adegan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahayaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1840,
+     "ref": "di banyak kota kota lain di italia dan di belahan dunia lainnya khususnya di polandia persiapan serupa dilakukan yang disaksikan oleh banyak orang",
+     "hyp": "di banyak kota kota lain di italia dan di belahan dunia lainnya kursinya di polandia persiapan serupa dilakukan yang disaksikan oleh banyak orang",
+     "wer": 0.043478260869565216
+    },
+    {
+     "id": 1911,
+     "ref": "demikian pula dengan visa schengen anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara anggota schengen secara terpisah sehingga menghemat waktu uang dan dokumen",
+     "hyp": "demikian pula dengan visa skandinen anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara anggota skandinen secara terpisah sehingga menghemat waktu uang dan dokumen",
+     "wer": 0.08
+    },
+    {
+     "id": 1989,
+     "ref": "dia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas 5 dan 100 kanada yang baru",
+     "hyp": "dia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas lima dolar dan seratus dolar kanada yang baru",
+     "wer": 0.13793103448275862
+    },
+    {
+     "id": 1866,
+     "ref": "pertama kebanyakan pengemudi memakai sepatu bot mengemudi dengan tumit dan sol yang halus dan sempit",
+     "hyp": "pertama kewajiban pengemudi menggunakan sepatu bot mengemudi dengan tumit dan sole harus datar sempit",
+     "wer": 0.4
+    },
+    {
+     "id": 1987,
+     "ref": "kecelakaan itu terjadi di dataran tinggi pegunungan diyakini penyebabnya adalah tembakan dari musuh",
+     "hyp": "kecelakaan itu terjadi di dataran ini pegunungan dilihat ini penyebabnya adalah tembakan dari musuh",
+     "wer": 0.23076923076923078
+    },
+    {
+     "id": 1706,
+     "ref": "gereja gereja tradisional sering mengadakan malam paskah pada sabtu malam selama akhir pekan paskah jemaat gereja semacam ini sering spontan merayakan kebangkitan kristus saat tengah malam",
+     "hyp": "gereja gereja tradisional sering mengadakan malam paskah pada satu malam selama akhir pekan paskah jemaat gereja semacam ini sering spontan merayakan kebangkitan kristus saat tengah malam",
+     "wer": 0.038461538461538464
+    },
+    {
+     "id": 1974,
+     "ref": "serupa halnya dengan itu pria diharuskan memakai celana panjang yang menutup lutut",
+     "hyp": "serupanya dengan itu pria diharuskan memakai celana panjang yang menutup lutut",
+     "wer": 0.16666666666666666
+    },
+    {
+     "id": 1758,
+     "ref": "kepulauan ini terletak 120 km dari utara semenanjung pulau terbesar adalah pulau king george yang memiliki pemukiman villa las estrellas",
+     "hyp": "kepulauan ini terletak 120 kilometer dari utara semenanjung pulau terbesar adalah pulau king george yang memiliki pemukiman villas estelas",
+     "wer": 0.2
+    },
+    {
+     "id": 1753,
+     "ref": "walaupun sering kali ini hanya stereotip yang tidak akurat cara terbaik untuk tetap bergaul di paris adalah dengan berperilaku terbaik bertindak seperti seseorang yang bien ã levã dibesarkan dengan baik hal tersebut membuat perjalanan berkeliling anda jauh lebih mudah",
+     "hyp": "walaupun seringkali ini hanya stereotip yang tidak akurat cara terbaik untuk tetap berkeluar di paris adalah dengan berperilaku terbaik bertindak seperti seseorang yang yen akulevap dibesarkan dengan baik hal tersebut membuat perjalanan berkeliling anda jauh lebih mudah",
+     "wer": 0.15384615384615385
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.13333333333333333
+    },
+    {
+     "id": 1841,
+     "ref": "tak ada yang bisa dilihat selain langit indah dan bersih di atas serta pegunungan di sekelilingnya hanya sedikit sekali yang dapat dilihat atau didengar dari dalam gua ini",
+     "hyp": "tak ada yang bisa dilihat selain langit indah dan bersih di atas serta pegunungan di sekelilingnya hanya sedikit sekali yang dapat dilihat atau didengar dari dalam gua ini",
+     "wer": 0.0
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "wer": 0.0
+    },
+    {
+     "id": 1876,
+     "ref": "kantor manajemen darurat marianas utara mengatakan bahwa tidak ada kerusakan yang dilaporkan di negara itu",
+     "hyp": "kantor manajemen darurat mariana utara mengatakan bahwa tidak ada kerusakan yang dilaporkan di negara itu",
+     "wer": 0.06666666666666667
+    },
+    {
+     "id": 1766,
+     "ref": "beberapa atom memiliki inti yang tidak stabil yang berarti atom cenderung pecah dengan sedikit atau tanpa sentuhan",
+     "hyp": "beberapa atom memiliki inti yang tidak stabil yang berarti atom cenderung pecah dengan sedikit atau tanpa sentuhan",
+     "wer": 0.0
+    },
+    {
+     "id": 1828,
+     "ref": "pencarian di internet untuk kursus lingkungan yang tidak ramah mungkin akan memberikan alamat sebuah perusahaan lokal",
+     "hyp": "pencarian di internet untuk kursus lingkungan yang tidak ramah mungkin akan memberikan alamat sebuah perusahaan lokal",
+     "wer": 0.0
+    },
+    {
+     "id": 1913,
+     "ref": "bunyi auman harimau tidak seperti auman singa yang suaranya penuh tetapi lebih menyerupai kalimat yang kata katanya diucapkan dengan bunyi geraman teriakan",
+     "hyp": "bunyi au man harimau tidak seperti au man singa yang suaranya penuh tetapi lebih menyerupai kalimat yang kata katanya diucapkan dengan bunyi geman teriakan",
+     "wer": 0.22727272727272727
+    },
+    {
+     "id": 1982,
+     "ref": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "hyp": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "wer": 0.0
+    },
+    {
+     "id": 1782,
+     "ref": "selain itu di selang setiap dinasti terdapat masa tak stabil dari provinsi provinsi yang terpecah yang terpopuler di masa ini adalah epik tiga kerajaan yang berlangsung di selang waktu 60 tahun antara dinasti han dan dinasti jin",
+     "hyp": "selain itu di selang setiap dinasti terdapat masa tak stabil dari provinsi provinsi yang terpecah yang terpopuler di masa ini adalah epicidera kerajaan yang berhasil di selang waktu 60 tahun antara dinasti han dan dinasti jin",
+     "wer": 0.08108108108108109
+    },
+    {
+     "id": 1945,
+     "ref": "casablanca adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh maroko",
+     "hyp": "kasablanca adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh maroko",
+     "wer": 0.07692307692307693
+    },
+    {
+     "id": 1910,
+     "ref": "orang paris dikenal egosentris kasar dan sombong",
+     "hyp": "orang paris dikenal egosentris kasar dan sombong",
+     "wer": 0.0
+    },
+    {
+     "id": 1691,
+     "ref": "di sejumlah rute perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di rute lain dan perusahaan yang lebih kecil",
+     "hyp": "di sejumlah rute perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di rute lain dan perusahaan yang lebih kecil",
+     "wer": 0.0
+    },
+    {
+     "id": 1972,
+     "ref": "banyak orang tidak berpikir bahwa mereka adalah dinosaurus karena mereka memiliki bulu dan bisa terbang",
+     "hyp": "banyak orang tidak berpikir bahwa mereka adalah dinosaurus karena mereka memiliki bulu dan bisa bertang",
+     "wer": 0.06666666666666667
+    },
+    {
+     "id": 1984,
+     "ref": "kepemilikan mobil massal menyebabkan pula tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "hyp": "kepemilikan mobil massal menyebabkan pula tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "wer": 0.0
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.13333333333333333
+    },
+    {
+     "id": 1833,
+     "ref": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air udara dan api",
+     "hyp": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air darah dan api",
+     "wer": 0.045454545454545456
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "wer": 0.0
+    },
+    {
+     "id": 1839,
+     "ref": "anggaplah rute ski sebagai rute pendakian yang tidak asing",
+     "hyp": "anggaplah rute ski sebagai rute pendakian yang tidak asing",
+     "wer": 0.0
+    },
+    {
+     "id": 1714,
+     "ref": "satelit itu dikirim ke luar angkasa oleh roket ilmuwan menggunakan teleskop di luar angkasa karena atmosfer bumi mengubah sebagian cahaya dan pandangan kita",
+     "hyp": "satelit itu dikirim ke luar angkasa oleh roket ilmuwan menggunakan teriskut di luar angkasa karena atmosfer bumi mengubah sebagian cahaya dan pandangan kita",
+     "wer": 0.043478260869565216
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "wer": 0.0
+    },
+    {
+     "id": 1869,
+     "ref": "rahangnya yang panjang dipadati lebih dari 70 gigi setajam silet juga disertai deretan ekstra di bagian atas mulutnya artinya tidak ada yang bisa lolos saat melewati mulut tersebut",
+     "hyp": "rahang yang panjang dipadati lebih dari tujuh puluh gigi tajam siluet juga disertai deretan ekstra di bagian atas mulutnya artinya tidak ada yang bisa lewat saat melewati mulut tersebut",
+     "wer": 0.21428571428571427
+    },
+    {
+     "id": 1907,
+     "ref": "segera setelah permusuhan pecah britania memulai blokade laut jerman",
+     "hyp": "segera setelah permusuhan pecah britania memulai blokade laut jerman",
+     "wer": 0.0
+    },
+    {
+     "id": 1873,
+     "ref": "bersikaplah tegas dalam menolak pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya atau bukan tidak berarti itu dapat dibiarkan",
+     "hyp": "bersikaplah tegas dalam menolak pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya atau bukan tidak berarti itu dapat dibiarkan",
+     "wer": 0.0
+    },
+    {
+     "id": 1823,
+     "ref": "arus lalu lintas ialah studi mengenai pergerakan pengemudi perorangan dan kendaraan antara dua titik dan interaksi yang mereka ciptakan satu sama lain",
+     "hyp": "aros lalu lintas adalah studi mengenai pergerakan pengemudi perorangan dan kendaraan antara dua titik dan interaksi yang mereka ciptakan satu sama lain",
+     "wer": 0.09090909090909091
+    },
+    {
+     "id": 1685,
+     "ref": "sebagai contoh format fotografi yang paling umum di dunia adalah 35 mm yang merupakan ukuran film dominan saat berakhirnya era film analog",
+     "hyp": "sebagai contoh format fotografi yang paling umum di dunia adalah 35 milimeter yang merupakan ukuran film dominan saat berakhirnya era film analog",
+     "wer": 0.045454545454545456
+    },
+    {
+     "id": 1971,
+     "ref": "angin kencang hujan es curah hujan yang berlebihan dan kebakaran hutan adalah bentuk dan efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "hyp": "angin kencang hujan es curah hujan yang berlebihan dan kebakaran hutan adalah bentuk dari efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "wer": 0.038461538461538464
+    },
+    {
+     "id": 1878,
+     "ref": "otoritas pusat gereja telah berada di roma selama lebih dari seribu tahun dan pemusatan kekuasaan dan uang ini membuat banyak orang mempertanyakan apakah ajaran ini telah terpenuhi",
+     "hyp": "otoritas pusat gereja telah berada di roma selama lebih dari seribu tahun dan pemerata kekuasaan dan uang ini membuat banyak orang bertanya tanya apakah ajaran ini telah terpenuhi",
+     "wer": 0.1111111111111111
+    }
+   ]
+  },
+  "farfield_hard": {
+   "wer": 0.4221105527638191,
+   "sub": 263,
+   "del": 38,
+   "ins": 35,
+   "ref_words": 796,
+   "cer": 0.25731101710502113,
+   "rtf": 0.569708233801844,
+   "utterances": [
+    {
+     "id": 1772,
+     "ref": "jadi notasi itu kemungkinan besar disisipkan cuma sebagai label",
+     "hyp": "jadi masih ikut membesarkan sisirkan jutaan hal yang lain",
+     "wer": 0.8888888888888888
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang di sejajah negara tersebut sedangkan bahasa latin sering digunakan dalam upacara",
+     "wer": 0.15384615384615385
+    },
+    {
+     "id": 1666,
+     "ref": "anda dapat juga ingin meminta saran dari pemerintah lain selain dari pemerintah anda sendiri tetapi nasihat mereka dirancang untuk warganya",
+     "hyp": "anda dapat juga ingin meminta sah dan meminta lain selain dari pemerintah nasional tapi raja mereka dirazak untuk warganya",
+     "wer": 0.4
+    },
+    {
+     "id": 1870,
+     "ref": "adegan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahayaan",
+     "hyp": "hasgedan tersebut dipertunjukkan di piramida dan piramida lainnya diberi pencahaya",
+     "wer": 0.2
+    },
+    {
+     "id": 1840,
+     "ref": "di banyak kota kota lain di italia dan di belahan dunia lainnya khususnya di polandia persiapan serupa dilakukan yang disaksikan oleh banyak orang",
+     "hyp": "banyak kota kota lain di italia dan di tanah di sekitarnya khususnya di italia persiapan itu dilakukan yang melibatkan banyak orang",
+     "wer": 0.34782608695652173
+    },
+    {
+     "id": 1911,
+     "ref": "demikian pula dengan visa schengen anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara anggota schengen secara terpisah sehingga menghemat waktu uang dan dokumen",
+     "hyp": "demikian pula dengan visa scanning anda tidak perlu mengajukan aplikasi visa ke tiap tiap negara atau scanner secara terpisah sehingga menghemat waktu dan dokumen",
+     "wer": 0.16
+    },
+    {
+     "id": 1989,
+     "ref": "dia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas 5 dan 100 kanada yang baru",
+     "hyp": "ia juga terlibat dalam pengukiran uang kertas untuk banyak negara contoh karyanya yang terbaru termasuk potret perdana menteri di bagian depan uang kertas lima dolar dan seratus dolar kanada yang baru",
+     "wer": 0.1724137931034483
+    },
+    {
+     "id": 1866,
+     "ref": "pertama kebanyakan pengemudi memakai sepatu bot mengemudi dengan tumit dan sol yang halus dan sempit",
+     "hyp": "pertama banyak harapan mudi dengan sepatu bot atau mudi dengan jilid dan seorang harus dan sabar",
+     "wer": 0.7333333333333333
+    },
+    {
+     "id": 1987,
+     "ref": "kecelakaan itu terjadi di dataran tinggi pegunungan diyakini penyebabnya adalah tembakan dari musuh",
+     "hyp": "ketika kita mengikuti keputusan kita dalam hal ini kita juga harus menghormati orang lain kita tidak boleh menganggap bahwa orang lain tidak memiliki hak untuk mengambil keputusan dalam hidup mereka",
+     "wer": 2.3076923076923075
+    },
+    {
+     "id": 1706,
+     "ref": "gereja gereja tradisional sering mengadakan malam paskah pada sabtu malam selama akhir pekan paskah jemaat gereja semacam ini sering spontan merayakan kebangkitan kristus saat tengah malam",
+     "hyp": "kunci kerja yang disebut seringan kontak ini merasakan pada satu menang selama hidup kita senyap kerja sinodalmi yang sering kontak mata yang terang kita bisa diserap dalam",
+     "wer": 0.9615384615384616
+    },
+    {
+     "id": 1974,
+     "ref": "serupa halnya dengan itu pria diharuskan memakai celana panjang yang menutup lutut",
+     "hyp": "supaya hal hal itu tidak terus terjadi dengan masyarakat yang untuk peluduk",
+     "wer": 0.8333333333333334
+    },
+    {
+     "id": 1758,
+     "ref": "kepulauan ini terletak 120 km dari utara semenanjung pulau terbesar adalah pulau king george yang memiliki pemukiman villa las estrellas",
+     "hyp": "pulau ini terletak 120 kilometer dari selatan semarang jawa tengah pulau terbesar adalah pulau tim jauh dengan titik ujung pulau es",
+     "wer": 0.7
+    },
+    {
+     "id": 1753,
+     "ref": "walaupun sering kali ini hanya stereotip yang tidak akurat cara terbaik untuk tetap bergaul di paris adalah dengan berperilaku terbaik bertindak seperti seseorang yang bien ã levã dibesarkan dengan baik hal tersebut membuat perjalanan berkeliling anda jauh lebih mudah",
+     "hyp": "walaupun sering kali ini hanya skenario tip yang tidak akurat rata rata untuk tetap mau dipakai setelah terampil berlaku terbaik tidak seperti seseorang yang biar aku lihat ditakar dengan baik aldasu melihat perjalanan terbaik ada dalam diri",
+     "wer": 0.5897435897435898
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan predator puncak dimasanya sehingga dia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.3333333333333333
+    },
+    {
+     "id": 1841,
+     "ref": "tak ada yang bisa dilihat selain langit indah dan bersih di atas serta pegunungan di sekelilingnya hanya sedikit sekali yang dapat dilihat atau didengar dari dalam gua ini",
+     "hyp": "tak ada yang bisa dilihat sih hancamik ini indah dan masih diablas setahu sebenarnya di sekelilingnya sangat istimewa sekali yang terdengar atau terdengar terkait dengan buaya",
+     "wer": 0.6071428571428571
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemborongan yang mengatakan hal tersebut akan didasarkan pada hasil pememindinan",
+     "wer": 0.25
+    },
+    {
+     "id": 1876,
+     "ref": "kantor manajemen darurat marianas utara mengatakan bahwa tidak ada kerusakan yang dilaporkan di negara itu",
+     "hyp": "kantor malaysia pidana maria maspra mengatakan bahwa tidak ada usahanya yang dilaporkan di negara itu",
+     "wer": 0.3333333333333333
+    },
+    {
+     "id": 1766,
+     "ref": "beberapa atom memiliki inti yang tidak stabil yang berarti atom cenderung pecah dengan sedikit atau tanpa sentuhan",
+     "hyp": "beberapa atom memiliki hulunya yang tidak stabil yang berarti atom tersebut terurai dengan sedikit atau tanpa seorang",
+     "wer": 0.23529411764705882
+    },
+    {
+     "id": 1828,
+     "ref": "pencarian di internet untuk kursus lingkungan yang tidak ramah mungkin akan memberikan alamat sebuah perusahaan lokal",
+     "hyp": "cari di internet dulu urusan lingkungan yang tidak aman mungkin akan mengikat alamat sebuah perusahaan lokal",
+     "wer": 0.3125
+    },
+    {
+     "id": 1913,
+     "ref": "bunyi auman harimau tidak seperti auman singa yang suaranya penuh tetapi lebih menyerupai kalimat yang kata katanya diucapkan dengan bunyi geraman teriakan",
+     "hyp": "bunyi auman harimau tidak seperti auman singa yang suaranya pendek tetapi lebih menyerupai kalimat yang kata katanya disampaikan dengan gemeraman teriakan",
+     "wer": 0.18181818181818182
+    },
+    {
+     "id": 1982,
+     "ref": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "hyp": "perempuan wisatawan perempuan disarankan untuk mengatakan bahwa mereka sudah menikah terlepas dari status perkawinan mereka yang sebenarnya",
+     "wer": 0.0
+    },
+    {
+     "id": 1782,
+     "ref": "selain itu di selang setiap dinasti terdapat masa tak stabil dari provinsi provinsi yang terpecah yang terpopuler di masa ini adalah epik tiga kerajaan yang berlangsung di selang waktu 60 tahun antara dinasti han dan dinasti jin",
+     "hyp": "selain itu diserbarkan setiap bulan ke tokoh masyarakat organisasi komunitas terkait biar terpoinya permasalahan atau efektif dalam cara yang terbaik dalam mampu menjelaskan antara nasib dan kewajiban",
+     "wer": 0.8378378378378378
+    },
+    {
+     "id": 1945,
+     "ref": "casablanca adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh maroko",
+     "hyp": "asia tenggara adalah salah satu tempat paling tidak menarik untuk berbelanja di seluruh malam",
+     "wer": 0.23076923076923078
+    },
+    {
+     "id": 1910,
+     "ref": "orang paris dikenal egosentris kasar dan sombong",
+     "hyp": "dan kalau orang paris dikenal egosentris kasar dan sombong",
+     "wer": 0.2857142857142857
+    },
+    {
+     "id": 1691,
+     "ref": "di sejumlah rute perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di rute lain dan perusahaan yang lebih kecil",
+     "hyp": "di sejumlah motor perusahaan yang lebih besar memiliki pesawat sendiri tetapi terjadi masalah di motor lain dan perusahaan yang lebih kecil",
+     "wer": 0.09523809523809523
+    },
+    {
+     "id": 1972,
+     "ref": "banyak orang tidak berpikir bahwa mereka adalah dinosaurus karena mereka memiliki bulu dan bisa terbang",
+     "hyp": "sering orang kita berpikir bahwa mereka hanya harus saudara mereka memiliki uang dan bisa terbang",
+     "wer": 0.4
+    },
+    {
+     "id": 1984,
+     "ref": "kepemilikan mobil massal menyebabkan pula tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "hyp": "kepemilikan mobil massal menyebabkan pulang tingginya angka kecelakaan di jalanan yang menjadi awal penemuan teknik baru dalam dunia kesehatan untuk memperbaiki tubuh yang mengalami kerusakan",
+     "wer": 0.04
+    },
+    {
+     "id": 1760,
+     "ref": "mosasaurus merupakan predator puncak di masanya sehingga ia tidak takut apa pun kecuali sesama mosasaurus",
+     "hyp": "mosasaurus merupakan kreditor puncak di masanya sehingga ia tidak takut apapun kecuali sesama mosasaurus",
+     "wer": 0.2
+    },
+    {
+     "id": 1833,
+     "ref": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air udara dan api",
+     "hyp": "aristoteles seorang filsuf berteori bahwa segala hal terbuat dari campuran satu atau lebih dari empat elemen yaitu tanah air gas dan api",
+     "wer": 0.045454545454545456
+    },
+    {
+     "id": 1661,
+     "ref": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "hyp": "dia tidak menetapkan angka terkait pemotongan dia mengatakan hal tersebut akan didasarkan pada hasil ekonomi china",
+     "wer": 0.0
+    },
+    {
+     "id": 1839,
+     "ref": "anggaplah rute ski sebagai rute pendakian yang tidak asing",
+     "hyp": "adalah kualitas fisik yang terkendali dan stabil",
+     "wer": 1.0
+    },
+    {
+     "id": 1714,
+     "ref": "satelit itu dikirim ke luar angkasa oleh roket ilmuwan menggunakan teleskop di luar angkasa karena atmosfer bumi mengubah sebagian cahaya dan pandangan kita",
+     "hyp": "saat ini itu adalah keluaran asal yang kacau menggunakan reskut keluaran asal karena harus melalui pengulangan pasca kincar dan panen modal",
+     "wer": 0.8695652173913043
+    },
+    {
+     "id": 1807,
+     "ref": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang bekerja di negara tersebut sedangkan bahasa latin sering digunakan dalam upacara keagamaan",
+     "hyp": "bahasa italia juga merupakan bahasa sehari hari yang digunakan oleh sebagian besar orang yang menghijrah di negara tersebut sedangkan bahasa latin sering digunakan dalam acara keagamaan",
+     "wer": 0.07692307692307693
+    },
+    {
+     "id": 1869,
+     "ref": "rahangnya yang panjang dipadati lebih dari 70 gigi setajam silet juga disertai deretan ekstra di bagian atas mulutnya artinya tidak ada yang bisa lolos saat melewati mulut tersebut",
+     "hyp": "rahangnya yang panjang dipadati lebih dari tujuh puluh gigi secara bersilang juga disertai dengan ekstra yang dibuat atas mulutnya artinya tidak ada yang bisa lolos saat lewat timur",
+     "wer": 0.35714285714285715
+    },
+    {
+     "id": 1907,
+     "ref": "segera setelah permusuhan pecah britania memulai blokade laut jerman",
+     "hyp": "segera setelah permusuhan pecah petani memulai blokade laut jerman",
+     "wer": 0.1111111111111111
+    },
+    {
+     "id": 1873,
+     "ref": "bersikaplah tegas dalam menolak pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya atau bukan tidak berarti itu dapat dibiarkan",
+     "hyp": "bersikaplah tegas dalam mengalah pria dan jangan takut untuk mempertahankan pendapat perbedaan budaya bukan tidak berarti itu dapat dibiarkan",
+     "wer": 0.1
+    },
+    {
+     "id": 1823,
+     "ref": "arus lalu lintas ialah studi mengenai pergerakan pengemudi perorangan dan kendaraan antara dua titik dan interaksi yang mereka ciptakan satu sama lain",
+     "hyp": "harus dilakukan sejumlah studi mengenai pergerakan pengemudi pengembaraan dari kendaraan antara dua titik dan interaksi mereka ciptakan satu sama lain",
+     "wer": 0.3181818181818182
+    },
+    {
+     "id": 1685,
+     "ref": "sebagai contoh format fotografi yang paling umum di dunia adalah 35 mm yang merupakan ukuran film dominan saat berakhirnya era film analog",
+     "hyp": "bentuknya bulat dan sempit karena objek itu yang paling penuh di dalam adalah objek jadi yang paling jauh adalah tempat terakhir bulan dan bulan victoria",
+     "wer": 0.9090909090909091
+    },
+    {
+     "id": 1971,
+     "ref": "angin kencang hujan es curah hujan yang berlebihan dan kebakaran hutan adalah bentuk dan efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "hyp": "angin kencang hujan es curah hujan yang berlebihan dan pembakaran hebat adalah bentuk dari efek dari cuaca buruk seperti badai petir tornado puting beliung dan siklon",
+     "wer": 0.11538461538461539
+    },
+    {
+     "id": 1878,
+     "ref": "otoritas pusat gereja telah berada di roma selama lebih dari seribu tahun dan pemusatan kekuasaan dan uang ini membuat banyak orang mempertanyakan apakah ajaran ini telah terpenuhi",
+     "hyp": "kualitas pusat gereja telah berada di rumah selama lebih dari seribu tahun dan merupakan pusat saham yang kuat membangun jiwa pada seorang anak di keluarga masyarakat kota madurinya",
+     "wer": 0.6296296296296297
+    }
+   ]
+  }
+ }
+}

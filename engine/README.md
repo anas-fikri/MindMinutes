@@ -1,13 +1,13 @@
 # engine/ — Layanan headless MindMinutes
 
-Pipeline: capture → VAD → ASR → diarization → identifikasi (closed-roster, consent-gated) → LLM (koreksi glosarium, MoM) → store. Ditambah policy/consent engine, vault biometrik, dan audit log.
+Pipeline: capture → VAD → diarization → identifikasi per cluster (closed-roster, consent-gated) → ASR per segmen → LLM (koreksi glosarium, MoM) → store. Ditambah policy/consent engine, vault biometrik, dan audit log.
 
 Target: **self-hosted, open-source, tanpa biaya berulang**. Stack kandidat (lisensi sudah dicek di HuggingFace, Nov 2026):
 
 | Fungsi | Kandidat | Lisensi | Catatan |
 |---|---|---|---|
-| ASR | Whisper large-v3 / large-v3-turbo (faster-whisper) | Apache-2.0 / MIT | Diuji di `experiments/` |
-| ASR | Qwen3-ASR-1.7B | Apache-2.0 | Mendukung Bahasa Indonesia |
+| ASR (utama) | **Qwen3-ASR-1.7B** | Apache-2.0 | Diuji: WER 4.9% bersih / **7.7% mic jauh**, RTF 0.6 CPU. Forced aligner-nya **tidak** mendukung Indonesia, jadi ASR dijalankan per segmen hasil diarization. |
+| ASR (cepat/cadangan) | Whisper large-v3-turbo (faster-whisper) | MIT | Diuji: WER 4.8% bersih / 12.6% mic jauh, RTF 0.3 CPU, timestamp kata bawaan |
 | Diarization | pyannote community-1 | CC BY 4.0 (gated, gratis, perlu akun HF) | Atribusi wajib |
 | Diarization | NVIDIA Nemotron 3 Diarization | OpenMDW-1.1 (komersial OK) | Maks. 8 pembicara, butuh GPU NVIDIA |
 | Diarization | ~~DiariZen~~ | **CC BY-NC 4.0** | **Non-komersial**, hindari untuk produksi |

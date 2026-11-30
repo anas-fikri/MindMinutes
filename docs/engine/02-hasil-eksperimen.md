@@ -3,7 +3,18 @@
 > Dijalankan 30 Nov 2026 di sandbox 4 vCPU, RAM 15 GB, **tanpa GPU**. Skrip: `engine/experiments/`.
 > Ini **bukan** uji pada rekaman rapat perusahaan sendiri. Ini uji pada data publik + simulasi mic jauh untuk memvalidasi arah riset (`01-riset-…`). Angka final tetap harus datang dari PoC dengan rapat nyata.
 
-{{RINGKASAN}}
+## Ringkasan
+
+| # | Pertanyaan | Jawaban terukur |
+|---|---|---|
+| 1 | Seberapa akurat ASR open-source untuk Bahasa Indonesia? | Audio bersih: **WER ~4.8–4.9%** (Whisper-turbo & Qwen3-ASR). Mic jauh: **7.7% (Qwen) vs 12.6% (Whisper)**. Ruangan bergema + banyak suara: **42–55%**, tidak layak tanpa review. |
+| 2 | Model ASR mana untuk stack tanpa biaya? | **Qwen3-ASR-1.7B** (Apache-2.0) sebagai utama karena lebih tahan mic jauh. **Whisper-turbo** (MIT) sebagai jalur cepat/cadangan dan untuk timestamp kata. |
+| 3 | Bisa jalan tanpa GPU? | Bisa untuk batch. RTF 0.3 (Whisper) / 0.6 (Qwen) di 4 vCPU. GPU tetap disarankan untuk LLM MoM. |
+| 4 | Seberapa akurat voiceprint memberi nama? | Bersih: **65% (1 s) → 99.5% (4 s)** per segmen. **Per cluster 6 detik: 100%**. Mic jauh per cluster: **88%**. Berat: **76%**. Nama salah ≤0.7% karena threshold tetap: yang naik adalah "tidak dikenal". |
+| 5 | Seberapa pendek ucapan di percakapan nyata? | Median **1.2 detik**. **75%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **62%** benar atributnya walau cuma 2 kandidat. |
+| 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising (Whisper: kalimat jadi "terima kasih" atau karangan lancar). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. |
+
+**Kesimpulan desain:** diarization → identifikasi **per cluster** dengan threshold + margin → ASR per segmen (Qwen3-ASR) → koreksi LLM → review manusia. Hardware rekam dan audio quality coach adalah tuas akurasi terbesar.
 
 ---
 
@@ -19,24 +30,28 @@ Normalisasi: huruf kecil, tanpa tanda baca. Decoding: beam 5, `language=id`, tan
 | Model (self-host, CPU) | Bersih | Mic jauh | Berat | RTF (4 vCPU) |
 |---|---|---|---|---|
 | Whisper large-v3-turbo (faster-whisper int8) | **4.77%** (CER 1.31%) | **12.56%** (CER 4.43%) | **54.90%** (CER 38.07%) | 0.29–0.32 |
-{{QWEN_ROW}}
+| **Qwen3-ASR-1.7B** (transformers, float32) | **4.90%** (CER 1.53%) | **7.66%** (CER 3.20%) | **42.21%** (CER 25.73%) | 0.57–0.68 |
 
-Rincian error Whisper-turbo (% dari kata referensi):
+Rincian error (% dari kata referensi):
 
-| Kondisi | Substitusi | Hilang (deletion) | Sisipan |
-|---|---|---|---|
-| Bersih | 3.8% | 0.5% | 0.5% |
-| Mic jauh | 10.3% | 1.3% | 1.0% |
-| Berat | 28.8% | **23.5%** | 2.6% |
+| Model | Kondisi | Substitusi | Hilang (deletion) | Sisipan |
+|---|---|---|---|---|
+| Whisper-turbo | Bersih | 3.8% | 0.5% | 0.5% |
+| Whisper-turbo | Mic jauh | 10.3% | 1.3% | 1.0% |
+| Whisper-turbo | Berat | 28.8% | **23.5%** | 2.6% |
+| Qwen3-ASR | Bersih | 3.4% | 0.8% | 0.8% |
+| Qwen3-ASR | Mic jauh | 5.8% | 1.0% | 0.9% |
+| Qwen3-ASR | Berat | 33.0% | **4.8%** | 4.4% |
 
 **Pola error yang terlihat:**
 - **Bersih:** salah fonetis kecil, misalnya "ski"→"segi", "pendakian"→"pendagian", "sepatu"→"sebatu", "semenanjung"→"semenang hujung". Jenis ini bisa banyak dibantu koreksi LLM + glosarium.
 - **Berat:** kalimat hilang, dan muncul **halusinasi**. Satu kalimat utuh jadi "terima kasih" (artefak Whisper yang sudah dikenal pada audio bising). Kalimat lain dikarang ulang dengan teks yang lancar tapi salah ("…meminta sahabat untuk mencinta baik…"). Teks yang lancar tapi palsu adalah risiko terbesar untuk MoM. Mitigasinya: VAD, filter halusinasi (no-speech prob, compression ratio, avg logprob), sorotan confidence rendah di UI, dan tautan wajib ke audio sumber.
 
 **Arti untuk produk:**
-- Angka bersih (4.8%) konsisten dengan literatur Whisper large-v3 di FLEURS Indonesia (6.5–7.7%). Selisihnya wajar karena sampel 40 kalimat dan normalisasi yang berbeda.
+- **Qwen3-ASR-1.7B lebih tahan kondisi ruang rapat.** Di audio bersih kedua model setara (4.8% vs 4.9%). Di mic jauh, Qwen 39% lebih rendah error-nya (7.7% vs 12.6%). Di kondisi berat, Qwen jauh lebih jarang "menelan" kalimat (hilang 4.8% vs 23.5%). Konsekuensinya: Qwen 2x lebih lambat di CPU (RTF ~0.6 vs ~0.3), dan **forced aligner Qwen tidak mendukung Bahasa Indonesia**, jadi tidak ada timestamp per kata. Pipeline harus **diarization dulu, lalu ASR per segmen**.
+- Angka bersih Whisper (4.8%) konsisten dengan literatur Whisper large-v3 di FLEURS Indonesia (6.5–7.7%). Selisihnya wajar karena sampel 40 kalimat dan normalisasi yang berbeda.
 - Mic jauh yang wajar membuat error **2.6x** lebih buruk. Ruangan bergema + banyak suara membuat transkrip tidak layak tanpa review. Ini sejalan dengan riset: **kualitas audio/hardware adalah tuas terbesar**, dan audio quality coach di UI punya alasan kuat.
-- **Kapasitas server tanpa GPU** (estimasi dari RTF 0.32): 1 jam audio ≈ 19 menit proses di 4 vCPU. 217 jam audio/bulan ≈ 70 jam-proses/bulan, atau ±2.3 jam per hari. Itu cukup untuk satu server CPU sederhana di mode batch. Catatan: CPU sandbox adalah Xeon generasi baru dengan AMX/AVX-512, CPU lama bisa 2–3x lebih lambat, dan angka ini belum termasuk diarization & LLM.
+- **Kapasitas server tanpa GPU** (estimasi dari RTF): Whisper-turbo 1 jam audio ≈ 19 menit, Qwen3-ASR ≈ 36 menit di 4 vCPU. Untuk 217 jam audio/bulan: Whisper ±70 jam-proses/bulan (±2.3 jam/hari), Qwen ±130 jam-proses/bulan (±4.3 jam/hari). Keduanya masih masuk untuk satu server CPU di mode batch. GPU membuatnya jauh lebih cepat dan diperlukan untuk LLM MoM. Catatan: CPU sandbox adalah Xeon generasi baru dengan AMX/AVX-512, CPU lama bisa 2–3x lebih lambat, dan angka ini belum termasuk diarization & LLM.
 
 ## B. Identifikasi pembicara (voiceprint) — durasi, mic, roster tertutup
 

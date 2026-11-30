@@ -25,7 +25,7 @@ flowchart LR
   subgraph ENG["Engine — headless services"]
     GW[API Gateway<br/>authN/Z, rate limit, audit]
     ING[Ingest & capture<br/>stream/upload]
-    PIPE[Pipeline<br/>VAD → ASR → Diarization → Align]
+    PIPE[Pipeline<br/>VAD → Diarization → ASR per segmen]
     ID[Identity service<br/>closed-roster matching]
     VAULT[(Biometric vault<br/>voiceprints, KMS terpisah)]
     LLM[LLM service<br/>koreksi glosarium, MoM, saran nama]
@@ -46,7 +46,7 @@ flowchart LR
 | Area | Engine (headless) | UI/UX (clients) |
 |---|---|---|
 | Rekaman | Terima stream/upload, simpan terenkripsi, hitung **metrik kualitas audio** (level, SNR, jarak estimasi) | Tombol rekam, indikator rekam, **audio quality coach** berbasis metrik dari engine |
-| Transkripsi | VAD, ASR (adapter multi-vendor), timestamp kata, confidence kata | Tampilkan transkrip, sorot kata confidence rendah, editor koreksi |
+| Transkripsi | VAD, ASR (adapter: Qwen3-ASR utama, Whisper cadangan), **dijalankan per segmen hasil diarization** (forced aligner Qwen belum mendukung Indonesia), confidence kata bila tersedia | Tampilkan transkrip, sorot kata confidence rendah, editor koreksi |
 | Diarization | Cluster pembicara per rekaman. Embedding cluster **ephemeral** (tidak dipersist, tidak ditautkan ke identitas). | Tampilkan "Pembicara 1/2/…", split/merge cluster |
 | Identifikasi | Matching **hanya** ke peserta yang diundang **dan** punya consent aktif. Threshold → nama atau `unknown`. | Chip pembicara + sumber identitas + confidence, aksi rename / "bukan saya" |
 | Voiceprint | Enrollment, quality check, penyimpanan di **vault terpisah**, gated update, hapus/kadaluarsa otomatis | Wizard enrollment opsional, status voiceprint di "Privasi Saya" |
@@ -142,7 +142,7 @@ IdentityMatcher    : match(cluster_vec, roster_vecs, threshold) -> identity | un
 LLMProvider        : correct / summarize / extract_actions / suggest_names
 ```
 
-Contoh implementasi: ASR = ElevenLabs | AssemblyAI | faster-whisper lokal. Diarization = DiariZen | pyannote | Nemotron. Pemilihan adapter per rapat ditentukan **policy engine** (sensitivity, region, biaya).
+Implementasi default (self-hosted, tanpa biaya berulang): ASR = Qwen3-ASR-1.7B (utama) / faster-whisper large-v3-turbo (cadangan). Diarization = pyannote community-1 / Nemotron 3 Diarization. Embedding = WeSpeaker. LLM = Qwen3-8B/14B. Adapter API berbayar hanya untuk pembanding PoC. Pemilihan adapter per rapat ditentukan **policy engine** (sensitivity, region, biaya).
 
 ## 5. Struktur repo
 

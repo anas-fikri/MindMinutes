@@ -38,3 +38,5 @@ Catatan:
 - `faster-whisper` 1.2.1 butuh `av<16`.
 - Pembaca LibriVox `2792` dan `3232` kemiripan suaranya 0.94 (kemungkinan orang yang sama), jadi `2792` di-exclude.
 - Qwen3-ASR butuh `pip install qwen-asr` (menarik torch + transformers) lalu `--backend qwen`.
+
+Hasil mentah (JSON) dari run 30 Nov 2026 ada di `results/`. `speaker_id.json` = run pertama dengan pembaca duplikat. `speaker_id_v2.json` = run final (`--exclude 2792`). Teks referensi FLEURS © Google, CC BY 4.0.
