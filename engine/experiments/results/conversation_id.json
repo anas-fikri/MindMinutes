@@ -1,0 +1,80 @@
+{
+ "conversations": [
+  {
+   "file": "id_000003.mp3",
+   "minutes": 11.642223958333334,
+   "segments": 227,
+   "overlap_ratio": 0.04121617398912568,
+   "attribution_acc_mono": 0.8833333333333333
+  },
+  {
+   "file": "id_000004.mp3",
+   "minutes": 7.428872916666666,
+   "segments": 196,
+   "overlap_ratio": 0.07203102278235579,
+   "attribution_acc_mono": 0.8106060606060606
+  },
+  {
+   "file": "id_000006.mp3",
+   "minutes": 5.274042708333334,
+   "segments": 181,
+   "overlap_ratio": 0.10630389533154921,
+   "attribution_acc_mono": 0.6917293233082706
+  },
+  {
+   "file": "id_000008.mp3",
+   "minutes": 6.768270833333333,
+   "segments": 174,
+   "overlap_ratio": 0.09448373408769449,
+   "attribution_acc_mono": 0.7350427350427351
+  },
+  {
+   "file": "id_000009.mp3",
+   "minutes": 12.468064583333334,
+   "segments": 223,
+   "overlap_ratio": 0.05058470121231628,
+   "attribution_acc_mono": 0.8268156424581006
+  },
+  {
+   "file": "id_000010.mp3",
+   "minutes": 11.373349999999999,
+   "segments": 246,
+   "overlap_ratio": 0.06855051163306619,
+   "attribution_acc_mono": 0.8059701492537313
+  }
+ ],
+ "segments_total": 1247,
+ "segment_duration_median_s": 1.124,
+ "share_segments_lt_1s": 0.4458700882117081,
+ "share_segments_lt_2s": 0.7738572574178028,
+ "share_speech_time_in_segments_lt_2s": 0.5130233358888148,
+ "attribution_acc_mono_overall": 0.8004246284501062,
+ "attribution_by_duration": {
+  "0-1s": {
+   "n": 403,
+   "acc": 0.652605459057072
+  },
+  "1-2s": {
+   "n": 321,
+   "acc": 0.8535825545171339
+  },
+  "2-4s": {
+   "n": 175,
+   "acc": 0.9942857142857143
+  },
+  "4-1e+09s": {
+   "n": 43,
+   "acc": 1.0
+  }
+ },
+ "attribution_by_overlap": {
+  "clean_turn": {
+   "n": 664,
+   "acc": 0.9126506024096386
+  },
+  "overlapped_turn": {
+   "n": 278,
+   "acc": 0.5323741007194245
+  }
+ }
+}

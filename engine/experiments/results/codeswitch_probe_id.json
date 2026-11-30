@@ -1,0 +1,248 @@
+{
+ "scanned": 260,
+ "with_english": 10,
+ "segments": [
+  {
+   "file": "id_000006.mp3",
+   "ch": "R",
+   "start": 152512,
+   "end": 197696,
+   "whisper_id": "He he he, he he, he he",
+   "en_whisper_id": [
+    "he",
+    "he",
+    "he",
+    "he",
+    "he",
+    "he",
+    "he"
+   ],
+   "whisper_auto": "He talked, yeah, what the hell?",
+   "whisper_auto_lang": "en",
+   "en_whisper_auto": [
+    "he",
+    "yeah",
+    "what",
+    "the"
+   ],
+   "qwen_id": "gitak, benar",
+   "qwen_auto": "Itak, yeah, benar.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [],
+   "en_qwen_auto": [
+    "yeah"
+   ]
+  },
+  {
+   "file": "id_000003.mp3",
+   "ch": "L",
+   "start": 8235968,
+   "end": 8325184,
+   "whisper_id": "tetap baik  di chat  kayak yang gongku kan  di chat",
+   "en_whisper_id": [
+    "chat",
+    "chat"
+   ],
+   "whisper_auto": "tetap baik  di chat  kayak yang gongku kan  di chat",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "chat",
+    "chat"
+   ],
+   "qwen_id": "tetap buat itu nih di chat kayak yang gonbu kan di si chat-chat",
+   "qwen_auto": "tetap boleh tu dia di chat kayak yang goncangan di situ chat",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [
+    "chat",
+    "chat",
+    "chat"
+   ],
+   "en_qwen_auto": [
+    "chat",
+    "chat"
+   ]
+  },
+  {
+   "file": "id_000003.mp3",
+   "ch": "L",
+   "start": 9461184,
+   "end": 9550400,
+   "whisper_id": "iya bencini nyambur, gue mesti nyambur ya tiner be, tiner be rakelom",
+   "en_whisper_id": [
+    "be",
+    "be"
+   ],
+   "whisper_auto": "iya bencini nyambur, gue mesti nyambur ya tiner be, tiner be rakelom",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "be",
+    "be"
+   ],
+   "qwen_id": "Iya bensin campur, kau mesti nyamuri tiner b tiner b ragelum.",
+   "qwen_auto": "Iya bensin campur kau mesti nyaburah tiner b tiner b ruggle.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000008.mp3",
+   "ch": "L",
+   "start": 4152256,
+   "end": 4219456,
+   "whisper_id": "iya kan no ajis no kapanitati Bapak balikin karena BS",
+   "en_whisper_id": [
+    "no",
+    "no"
+   ],
+   "whisper_auto": "iya kan no ajis no kapanitati Bapak balikin karena BS",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "no",
+    "no"
+   ],
+   "qwen_id": "ya kan no acus nungkam mereka tiba-tiba balikin karena beas",
+   "qwen_auto": "Ya kan no aciz nungkam ada tiba pak balikin karena beas.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [
+    "no"
+   ],
+   "en_qwen_auto": [
+    "no"
+   ]
+  },
+  {
+   "file": "id_000003.mp3",
+   "ch": "L",
+   "start": 3552704,
+   "end": 3618368,
+   "whisper_id": "Aku ya lagi order mesin board.",
+   "en_whisper_id": [
+    "order"
+   ],
+   "whisper_auto": "Aku ya lagi order mesin board.",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "order"
+   ],
+   "qwen_id": "Aku ya lagi order iya, aku lagi order mesin bor.",
+   "qwen_auto": "Aku ya lagi order, iya. Aku lagi order mesin bor.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [
+    "order",
+    "order"
+   ],
+   "en_qwen_auto": [
+    "order",
+    "order"
+   ]
+  },
+  {
+   "file": "id_000004.mp3",
+   "ch": "L",
+   "start": 2268608,
+   "end": 2317376,
+   "whisper_id": "beras mawam bawa we gitu kalau mau kasih krimah gitunya",
+   "en_whisper_id": [
+    "we"
+   ],
+   "whisper_auto": "beras mawam bawa we gitu kalau mau kasih krimah gitunya",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "we"
+   ],
+   "qwen_id": "rasma bawahwe gitu mau kalau mau ke sekremah gitunya",
+   "qwen_auto": "rasmawam bawah we gitu, muka kalau muka sekerema gitunya.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [],
+   "en_qwen_auto": [
+    "we"
+   ]
+  },
+  {
+   "file": "id_000004.mp3",
+   "ch": "R",
+   "start": 5230016,
+   "end": 5275200,
+   "whisper_id": "Jangan lupa like, share, dan subscribe ya.",
+   "en_whisper_id": [
+    "share"
+   ],
+   "whisper_auto": "Ai...",
+   "whisper_auto_lang": "pt",
+   "en_whisper_auto": [],
+   "qwen_id": "hehehehehe",
+   "qwen_auto": "嘿嘿嘿嘿，啊！",
+   "qwen_auto_lang": "Chinese",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000006.mp3",
+   "ch": "R",
+   "start": 605120,
+   "end": 679488,
+   "whisper_id": "Pak, lima menit pak tinggal ikan pak  Lima menit we  Tangan lelatein",
+   "en_whisper_id": [
+    "we"
+   ],
+   "whisper_auto": "Pak, lima menit pak tinggal ikan pak  Lima menit we  Tangan lelatein",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "we"
+   ],
+   "qwen_id": "pak se lima menit pak tinggal dikirim pak lima menit we tengah latih",
+   "qwen_auto": "Pak lima minit Pak tinggal ikut Pak lima minit We tengah latih.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [
+    "we"
+   ],
+   "en_qwen_auto": [
+    "we"
+   ]
+  },
+  {
+   "file": "id_000009.mp3",
+   "ch": "R",
+   "start": 9033152,
+   "end": 9083968,
+   "whisper_id": "Kumpung gudung kesubuhan, kanannya gudung baukan order",
+   "en_whisper_id": [
+    "order"
+   ],
+   "whisper_auto": "Kumpung gudung kesubuhan, kanannya gudung baukan order",
+   "whisper_auto_lang": "id",
+   "en_whisper_auto": [
+    "order"
+   ],
+   "qwen_id": "memburung kesuwan karena nih burung bohkanu order.",
+   "qwen_auto": "Kemungkinan susuan, karena urung bokanu order.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [
+    "order"
+   ],
+   "en_qwen_auto": [
+    "order"
+   ]
+  },
+  {
+   "file": "id_000010.mp3",
+   "ch": "L",
+   "start": 9031616,
+   "end": 9066560,
+   "whisper_id": "Jangan lupa like, share, dan subscribe ya.",
+   "en_whisper_id": [
+    "share"
+   ],
+   "whisper_auto": "Nuestra parte dice que no.",
+   "whisper_auto_lang": "es",
+   "en_whisper_auto": [
+    "no"
+   ],
+   "qwen_id": "unsur politik itu",
+   "qwen_auto": "वो इंसार पॉल्ट है ये तो क्यों",
+   "qwen_auto_lang": "Hindi",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  }
+ ]
+}

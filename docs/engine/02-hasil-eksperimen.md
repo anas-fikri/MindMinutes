@@ -13,6 +13,7 @@
 | 4 | Seberapa akurat voiceprint memberi nama? | Bersih: **65% (1 s) → 99.5% (4 s)** per segmen. **Per cluster 6 detik: 100%**. Mic jauh per cluster: **88%**. Berat: **76%**. Nama salah ≤0.7% karena threshold tetap: yang naik adalah "tidak dikenal". |
 | 5 | Seberapa pendek ucapan di percakapan nyata (Indonesia)? | Median **1.1 detik**. **77%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **53%** benar atributnya walau cuma 2 kandidat. |
 | 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising/tidak jelas (Whisper: "terima kasih", "Jangan lupa like, share, dan subscribe ya!", atau bahasa lain saat deteksi otomatis). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. (c) **Label dataset publik bisa salah** (sample "Indonesian" berisi Tagalog). |
+| 7 | Campuran bahasa Indonesia–Inggris? | Paksa bahasa Indonesia: kata/kalimat Inggris tetap tertulis Inggris. Deteksi otomatis **gagal** (Indonesia dikira Melayu/Spanyol). Whisper meng-Inggris-kan kata Indonesia ('bor' → 'board'), Qwen tidak. Frekuensi di rapat kantor diukur di PoC. |
 
 **Kesimpulan desain:** diarization → identifikasi **per cluster** dengan threshold + margin → ASR per segmen (Qwen3-ASR) → koreksi LLM → review manusia. Hardware rekam dan audio quality coach adalah tuas akurasi terbesar.
 
@@ -140,7 +141,15 @@ Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, ata
 
 ## D. Campuran bahasa Indonesia–Inggris (probe kualitatif)
 
-{{PROBE_D}}
+**Data:** 260 potongan acak (2–12 detik, satu pembicara per channel) dari 6 percakapan DataHive asal Indonesia. Tidak ada transkrip referensi, jadi ini **probe kualitatif**, bukan benchmark WER. Konfigurasi: Whisper-turbo dan Qwen3-ASR, masing-masing dengan bahasa **dipaksa Indonesia** vs **deteksi otomatis**. Data mentah: `engine/experiments/results/codeswitch_probe_id.json`.
+
+| Temuan | Bukti | Keputusan |
+|---|---|---|
+| Kata Inggris jarang di obrolan santai | 10/260 potongan terdeteksi berisi token Inggris. Yang benar-benar Inggris hanya "chat" dan "order", sisanya positif palsu (tawa "he he he", partikel daerah "we", "no"). | Frekuensi campuran bahasa di **rapat kantor** harus diukur di PoC. Obrolan telepon santai bukan proksi yang baik. |
+| Bahasa dipaksa Indonesia **tetap menulis kata Inggris apa adanya** | "di chat", "lagi order mesin…" ditulis Inggris oleh kedua model. Pada data Filipina, kalimat Inggris utuh ("Yeah, you're saying something. Go ahead please") tetap tertulis Inggris walau bahasa dipaksa. | **Paksa bahasa Indonesia** di semua rapat. Campuran bahasa tetap terjaga. |
+| Deteksi bahasa otomatis **tidak bisa dipercaya** | Qwen otomatis melabeli 8/10 potongan Indonesia sebagai **Melayu** dan menulis ejaan Malaysia ("lima **minit**" alih-alih "menit"). Whisper otomatis menghasilkan bahasa Spanyol/Portugis/Inggris palsu ("Nuestra parte dice que no"). | Deteksi otomatis **dimatikan** |
+| Whisper cenderung **meng-Inggris-kan** kata Indonesia | "mesin **bor**" → "mesin **board**". "bensin campur" → "bencini nyambur". Qwen benar untuk keduanya. | Satu alasan lagi Qwen3-ASR jadi ASR utama. Koreksi glosarium tidak boleh mengubah kata ke Inggris tanpa entri glosarium. |
+| Halusinasi frasa YouTube | Whisper (dipaksa id): **"Jangan lupa like, share, dan subscribe ya."** pada 2/260 potongan (0.8%): tawa dan ucapan tidak jelas. Qwen menulis "hehehehehe" untuk tawa yang sama. | Filter frasa halusinasi (kebijakan AI §3.7) |
 
 ---
 
@@ -153,6 +162,8 @@ Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, ata
 | Sampel kecil: 40 kalimat (ASR), 8 pembaca (speaker ID), 11 percakapan | Interval kepercayaan lebar. Selisih kecil antar-model tidak signifikan. |
 | LibriVox: 7 dari 8 pembaca enroll & uji dari buku/sesi yang sama | Speaker ID kondisi bersih **optimistis**. Lintas hari/perangkat di kantor akan lebih sulit. |
 | DataHive = telepon, satu perangkat per orang, hanya 2 kandidat | Atribusi mono-mix adalah **batas atas**. Rapat 6–8 orang lebih sulit. |
+| Label dataset DataHive tercampur (Tagalog/Nigeria) | Sudah dikoreksi: bagian C & D memakai 6 percakapan asal Indonesia saja (±55 menit) |
+| Probe campuran bahasa tanpa transkrip referensi | Kualitatif. Frekuensi & akurasi istilah Inggris di rapat kantor harus diukur di PoC. |
 | Tidak menguji diarization end-to-end (pyannote butuh token HF; Nemotron butuh GPU NVIDIA) | Ground truth cluster diasumsikan sempurna di B.2. Error diarization nyata akan menambah error. |
 | RTF diukur di Xeon 4 vCPU dengan AMX/AVX-512 | CPU lama bisa 2–3x lebih lambat |
 

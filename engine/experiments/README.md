@@ -39,6 +39,6 @@ Catatan:
 - `faster-whisper` 1.2.1 butuh `av<16`.
 - Pembaca LibriVox `2792` dan `3232` kemiripan suaranya 0.94 (kemungkinan orang yang sama), jadi `2792` di-exclude.
 - Qwen3-ASR butuh `pip install qwen-asr` (menarik torch + transformers) lalu `--backend qwen`.
-- **DataHive "Indonesian" sample tercampur:** metadata negara menunjukkan 4 percakapan dari Filipina (bahasa Tagalog) dan 1 dari Nigeria. Hanya `id_000003/4/6/8/9/10` (negara ID) yang dipakai untuk angka Bahasa Indonesia (`conversation_id.json`, `codeswitch_probe_id.json`). `conversation.json` = semua 11 percakapan (tercampur), disimpan sebagai jejak.
+- **DataHive "Indonesian" sample tercampur:** metadata negara menunjukkan 4 percakapan dari Filipina (bahasa Tagalog) dan 1 dari Nigeria. Hanya `id_000003/4/6/8/9/10` (negara ID) yang dipakai untuk angka Bahasa Indonesia (`conversation_id.json`, `codeswitch_probe_id.json`). `conversation.json` dan `codeswitch_probe_mixed.json` = semua 11 percakapan (tercampur), disimpan sebagai jejak.
 
 Hasil mentah (JSON) dari run 30 Nov 2026 ada di `results/`. `speaker_id.json` = run pertama dengan pembaca duplikat. `speaker_id_v2.json` = run final (`--exclude 2792`). Teks referensi FLEURS © Google, CC BY 4.0.

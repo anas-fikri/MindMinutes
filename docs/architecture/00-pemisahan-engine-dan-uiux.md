@@ -138,7 +138,7 @@ flowchart LR
 | Segmen overlap → `overlap=true`, confidence diturunkan, `needs_review`. | Atribusi segmen overlap cuma 53% walau hanya 2 kandidat. |
 | **Filter halusinasi ASR** (no-speech prob, compression ratio, avg logprob) + tandai segmen berisiko. | Whisper mengarang kalimat lancar / "terima kasih" di audio bising. |
 | Kirim `recording.quality` real-time ke UI. | Mic jauh: WER 4.8% → 12.6% (bising + bergema: 54.9%). |
-| Glosarium dwibahasa disuntikkan ke ASR (`context`/`hotwords`), lalu koreksi deterministik pasca-ASR. Bahasa ASR dikonfigurasi sesuai hasil probe campuran bahasa. | D-007, `docs/engine/03-campuran-bahasa-id-en.md` |
+| Glosarium dwibahasa disuntikkan ke ASR (`context`/`hotwords`), lalu koreksi deterministik pasca-ASR. Bahasa ASR **dipaksa Indonesia**: deteksi otomatis dimatikan karena salah mengira Indonesia sebagai Melayu/Spanyol. Kata Inggris tetap tertulis Inggris. | D-007, `docs/engine/03-campuran-bahasa-id-en.md` |
 
 ## 4. Abstraksi engine (supaya vendor bisa diganti)
 

@@ -1,0 +1,517 @@
+{
+ "scanned": 160,
+ "with_english": 23,
+ "segments": [
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 8378304,
+   "end": 8416320,
+   "whisper_id": "Okay, who cares?",
+   "en_whisper_id": [
+    "okay",
+    "who"
+   ],
+   "whisper_auto": "Okay, who cares?",
+   "whisper_auto_lang": "en",
+   "en_whisper_auto": [
+    "okay",
+    "who"
+   ],
+   "qwen_id": "Oke, oke.",
+   "qwen_auto": "Okay. Who cares?",
+   "qwen_auto_lang": "English",
+   "en_qwen_id": [],
+   "en_qwen_auto": [
+    "okay",
+    "who"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "R",
+   "start": 30384576,
+   "end": 30460480,
+   "whisper_id": "Pag nawag ka lagi sa app, yeah, you're saying something, go ahead please.",
+   "en_whisper_id": [
+    "yeah",
+    "please"
+   ],
+   "whisper_auto": "Wag na wag ka sa lagi sa app.  Yeah, you're saying something. Go ahead, please.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "yeah",
+    "please"
+   ],
+   "qwen_id": "Paknawa gak sa, lagi saab. Yeah, you're saying something. Go ahead please.",
+   "qwen_auto": "You're saying something, go ahead, please.",
+   "qwen_auto_lang": "English",
+   "en_qwen_id": [
+    "yeah",
+    "please"
+   ],
+   "en_qwen_auto": [
+    "please"
+   ]
+  },
+  {
+   "file": "id_000007.mp3",
+   "ch": "L",
+   "start": 7003584,
+   "end": 7040576,
+   "whisper_id": "I-login mo muna yung data hyper diyan.",
+   "en_whisper_id": [
+    "i",
+    "data"
+   ],
+   "whisper_auto": "I-login mo muna yung data hyper dyan.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "i",
+    "data"
+   ],
+   "qwen_id": "ini lagin mau na yang data hibajan",
+   "qwen_auto": "ni-lagin mo mo na yung data hayop bayan",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "data"
+   ],
+   "en_qwen_auto": [
+    "data"
+   ]
+  },
+  {
+   "file": "id_000007.mp3",
+   "ch": "R",
+   "start": 820160,
+   "end": 857664,
+   "whisper_id": "Diba may code na i-degenerate?  Paano siya i-connect?",
+   "en_whisper_id": [
+    "i",
+    "i"
+   ],
+   "whisper_auto": "Di ba may code na i-degenerate?  Paano siya i-connect?",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "i",
+    "i"
+   ],
+   "qwen_id": "dia punya kode yang di generate, panasnya iconik.",
+   "qwen_auto": "di pa may code na idesignerate paano siya iconik",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000011.mp3",
+   "ch": "L",
+   "start": 2838464,
+   "end": 2902592,
+   "whisper_id": "Yang sakin, okay naman na-accept na, ibig sabihin, not nun, hindi nanya siya.",
+   "en_whisper_id": [
+    "okay",
+    "not"
+   ],
+   "whisper_auto": "sa akin okay naman na accept na. Ibig sabihin  not na yun. Hindi mo yan siya.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "okay",
+    "not"
+   ],
+   "qwen_id": "misalnya oke nih mat naksib naipik sebenarnya itu tidak sama.",
+   "qwen_auto": "misahin ako na mat naksip na ipig sa benat na hindi naisam",
+   "qwen_auto_lang": "Filipino",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000002.mp3",
+   "ch": "L",
+   "start": 2567104,
+   "end": 2610240,
+   "whisper_id": "Bip dis, bib di, ya no?",
+   "en_whisper_id": [
+    "no"
+   ],
+   "whisper_auto": "Bip-this-bip-thiii- you know?",
+   "whisper_auto_lang": "en",
+   "en_whisper_auto": [
+    "this",
+    "you"
+   ],
+   "qwen_id": "50, 50, you know.",
+   "qwen_auto": "Fifty, fifty. You know.",
+   "qwen_auto_lang": "English",
+   "en_qwen_id": [
+    "you"
+   ],
+   "en_qwen_auto": [
+    "you"
+   ]
+  },
+  {
+   "file": "id_000002.mp3",
+   "ch": "L",
+   "start": 3700672,
+   "end": 3760192,
+   "whisper_id": "Sejak lama lang itu.  In my year of existence.",
+   "en_whisper_id": [
+    "my"
+   ],
+   "whisper_auto": "Sa tagal ko lang ito, in my Europex system.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "my",
+    "system"
+   ],
+   "qwen_id": "se tanggal kunang itu in my year of existence",
+   "qwen_auto": "sa tagal ko nang ito in my year of existence",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "my"
+   ],
+   "en_qwen_auto": [
+    "my"
+   ]
+  },
+  {
+   "file": "id_000002.mp3",
+   "ch": "R",
+   "start": 7344064,
+   "end": 7446592,
+   "whisper_id": "Ano, panik-email sa kanya yung pinakahedang QA, sabi niya,  Akin, kung QQA ka,",
+   "en_whisper_id": [
+    "email"
+   ],
+   "whisper_auto": "Ano, parang nag-email daw sa kanya yung pinakahedang QA, sabi niya,  Akin, kung QQA ka,",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "email"
+   ],
+   "qwen_id": "Apa? Para ngemail dosa ke nya, yang pina kahedang tua, eh, katanya. Angin, mau kyu kyu aka?",
+   "qwen_auto": "ano para nag-email dos sa kanya yung pinakahehengtio eh sabi niya ngin magkibuyo ka",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": [
+    "email"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 2671552,
+   "end": 2782272,
+   "whisper_id": "Bago nga inyong unahin muna nila, Laguna muna.  So, saka lang ba babe?  Uy, malapit na.",
+   "en_whisper_id": [
+    "so"
+   ],
+   "whisper_auto": "Bago nga inyong unahin muna nila,  Laguna muna.  So, sa kalamba, babe.  Uy, malapit na.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "so"
+   ],
+   "qwen_id": "Bagu ngai nong unahin muna nih lelaguna muna, so sa kalamba baby, wih malapit nan.",
+   "qwen_auto": "Bagong ngai yung unahin mo na nilaguna mo na sa sa kalamba baby, wai malapit na",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "so"
+   ],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 7158720,
+   "end": 7270464,
+   "whisper_id": "Kumaipasok aku ng linggo, no, ay nang, di ba nandiyan aku ng linggo, ayahatid mo aku ng ano, nakamotor, kaya.",
+   "en_whisper_id": [
+    "no"
+   ],
+   "whisper_auto": "Kung may pasok ako ng linggo, no, ay nang, di ba, nandiyan ako ng linggo, ayahatid mo ako ng ano, nakamotor, kaya.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "no"
+   ],
+   "qwen_id": "Kupasuk aku ngang linggo, no, eh, ngang, di bawah anjarn aku ngang linggo, ya hatimu aku ngang ano, ngang motor, kaya.",
+   "qwen_auto": "kung may paso kawo ng linggo, no, e, nang di ba nangyan ako na linggo, yah tinmo ako na ano, na komuter, kaya",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "no"
+   ],
+   "en_qwen_auto": [
+    "no"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 13504960,
+   "end": 13564480,
+   "whisper_id": "But, siguro 200 plus 250 na yan.",
+   "en_whisper_id": [
+    "but"
+   ],
+   "whisper_auto": "Bakit siguro 200 plus 250 na yan?",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [],
+   "qwen_id": "banyak seburuk 200 plus 250 nayaan",
+   "qwen_auto": "bawat sila muroto 200 plus 250 na yan",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 21964736,
+   "end": 22013504,
+   "whisper_id": "So, baga yung, at least  sinabi ko sa iyo.",
+   "en_whisper_id": [
+    "so"
+   ],
+   "whisper_auto": "Sa bagayong...  At least sinabi ko sa'yo.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [],
+   "qwen_id": "sesuatu kayak itu nggak, ini at least sinabikusnya ya.",
+   "qwen_auto": "sa waga yunga hindi at least sinabi ko sa iyo",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 40381376,
+   "end": 40416832,
+   "whisper_id": "Sinabihan kita pero aku walang stock.",
+   "en_whisper_id": [
+    "stock"
+   ],
+   "whisper_auto": "sinabihan kita pero ako walang stock.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "stock"
+   ],
+   "qwen_id": "ngasih nabiang kita, perlu aku wadang stock.",
+   "qwen_auto": "masinaabi ang kita pero ako wagang stock",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "stock"
+   ],
+   "en_qwen_auto": [
+    "stock"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "L",
+   "start": 41032128,
+   "end": 41099328,
+   "whisper_id": "Okay, ma'n.  Bibili na nga aku.",
+   "en_whisper_id": [
+    "okay"
+   ],
+   "whisper_auto": "Okay, ma'an.  Bibili na nga ako.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "okay"
+   ],
+   "qwen_id": "Oke, makan. Ibuin naga aku.",
+   "qwen_auto": "okay man, ibilin nang ako",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": [
+    "okay"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "R",
+   "start": 25280448,
+   "end": 25355840,
+   "whisper_id": "Parang oo, nung gabi, sabi ko yung i-admog o, tayo maging malibang kasi.",
+   "en_whisper_id": [
+    "i"
+   ],
+   "whisper_auto": "Parang oo, nung gabi, sabi ko yung i-Admog o, tayo mag-iumalipang kasi.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "i"
+   ],
+   "qwen_id": "barang o nunggabeh, saya bilang iad mogot, kita magiyemaribang, karena",
+   "qwen_auto": "parang oo nung gabi sabi ko yad mogot ay magyumali bang kasi",
+   "qwen_auto_lang": "Filipino",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "R",
+   "start": 32706496,
+   "end": 32797248,
+   "whisper_id": "Marami kasing opportunity stone  Pwede kang request na TN  Hindi naman sa gusto mo  Kung ayaw mo",
+   "en_whisper_id": [
+    "request"
+   ],
+   "whisper_auto": "Maraming kasing opportunity stone.  Pwede kang request na TN.  Hindi naman sa gusto mo kung ayaw mo.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "request"
+   ],
+   "qwen_id": "malam kah sih opportunitystone, bisa diang request nanti ya, lini masagus tomu, ayammu",
+   "qwen_auto": "malaki kasi ang opportunity stone, pwede kang request na tiel, di naman sa gusto mo o ayaw mo",
+   "qwen_auto_lang": "Filipino",
+   "en_qwen_id": [
+    "request"
+   ],
+   "en_qwen_auto": [
+    "request"
+   ]
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "R",
+   "start": 37211072,
+   "end": 37253184,
+   "whisper_id": "Jangan lupa like, share, dan subscribe ya!",
+   "en_whisper_id": [
+    "share"
+   ],
+   "whisper_auto": "Kung darating naman yung opportunities.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [],
+   "qwen_id": "kong datangin yang mau opportunities",
+   "qwen_auto": "kung darating ng mga opportunities",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000005.mp3",
+   "ch": "R",
+   "start": 42245056,
+   "end": 42283584,
+   "whisper_id": "I-spray aku yung kamay ko.",
+   "en_whisper_id": [
+    "i"
+   ],
+   "whisper_auto": "I-spray ako yung kamay ko.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "i"
+   ],
+   "qwen_id": "hmm, dispreng aku yung kamera",
+   "qwen_auto": "hmm, ispray ako yung kamay ko",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000007.mp3",
+   "ch": "R",
+   "start": 4366784,
+   "end": 4421696,
+   "whisper_id": "Papahata aku nang send mo lang yung link na may instruction.",
+   "en_whisper_id": [
+    "link"
+   ],
+   "whisper_auto": "Papahata ako ng send mo lang yung link na may instruction.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "link"
+   ],
+   "qwen_id": "apa ah tak kau ngesend bolang yang link namai instruksional",
+   "qwen_auto": "papatata ako nang send buo lang yung link na may instructional",
+   "qwen_auto_lang": "Filipino",
+   "en_qwen_id": [
+    "link"
+   ],
+   "en_qwen_auto": [
+    "link"
+   ]
+  },
+  {
+   "file": "id_000007.mp3",
+   "ch": "R",
+   "start": 8409536,
+   "end": 8508480,
+   "whisper_id": "Oke, di to na aku  Di to na aku  Di to na aku  Sa dashboard  Nang website",
+   "en_whisper_id": [
+    "dashboard"
+   ],
+   "whisper_auto": "Okay, dito na ako sa dashboard ng website.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "okay",
+    "dashboard"
+   ],
+   "qwen_id": "iya di sana aku saano di sana aku sa di saano sa dashboard ngano website",
+   "qwen_auto": "yeeh, dito na ako sa ano, dito na ako sa di isano sa dashboard ng ano website",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [
+    "dashboard"
+   ],
+   "en_qwen_auto": [
+    "dashboard"
+   ]
+  },
+  {
+   "file": "id_000010.mp3",
+   "ch": "L",
+   "start": 8102336,
+   "end": 8134720,
+   "whisper_id": "Jangan lupa like, share, dan subscribe ya!",
+   "en_whisper_id": [
+    "share"
+   ],
+   "whisper_auto": "Ура! Я спрятую.",
+   "whisper_auto_lang": "ru",
+   "en_whisper_auto": [],
+   "qwen_id": "Ishura, iya sepuluh ribu.",
+   "qwen_auto": "Ishora, ia sebelum itu.",
+   "qwen_auto_lang": "Malay",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000010.mp3",
+   "ch": "L",
+   "start": 9031616,
+   "end": 9066560,
+   "whisper_id": "Jangan lupa like, share, dan subscribe ya.",
+   "en_whisper_id": [
+    "share"
+   ],
+   "whisper_auto": "Nuestra parte dice que no.",
+   "whisper_auto_lang": "es",
+   "en_whisper_auto": [
+    "no"
+   ],
+   "qwen_id": "unsur politik itu",
+   "qwen_auto": "वो इंसार पॉल्ट है ये तो क्यों",
+   "qwen_auto_lang": "Hindi",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  },
+  {
+   "file": "id_000011.mp3",
+   "ch": "L",
+   "start": 719296,
+   "end": 775232,
+   "whisper_id": "Hey princess atin, nabigyan ko yung data,  kahit tanongan mo, bako meron siya.",
+   "en_whisper_id": [
+    "data"
+   ],
+   "whisper_auto": "Hey princess natin, nabigyan ko yung data  kahit tanangin mo baka meron siya.",
+   "whisper_auto_lang": "tl",
+   "en_whisper_auto": [
+    "data"
+   ],
+   "qwen_id": "si princess aja yang baginya kau ini ditahit karena nggak bakal memerinya saat",
+   "qwen_auto": "si princess aten na bigyan ko in di taytay tanongin mabawak ka mayroon si",
+   "qwen_auto_lang": "Tagalog",
+   "en_qwen_id": [],
+   "en_qwen_auto": []
+  }
+ ]
+}

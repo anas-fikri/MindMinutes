@@ -4,15 +4,22 @@
 
 ## 1. Temuan
 
-{{PROBE}}
+Probe kualitatif pada percakapan nyata Indonesia (detail di `02-hasil-eksperimen.md` bagian D):
+
+1. **Paksa bahasa Indonesia di ASR.** Kata dan kalimat Inggris tetap ditulis dalam bahasa Inggris ("di chat", "lagi order", "Go ahead please"). Bahasa yang dipaksa tidak merusak campuran bahasa.
+2. **Deteksi bahasa otomatis tidak bisa dipakai.** Qwen otomatis menganggap Bahasa Indonesia sebagai Melayu dan menulis ejaan Malaysia ("minit"). Whisper otomatis menghasilkan Spanyol/Portugis palsu.
+3. **Whisper cenderung meng-Inggris-kan** kata Indonesia ("mesin bor" → "mesin board"). Qwen3-ASR lebih tepat, jadi tetap jadi ASR utama.
+4. **Halusinasi** "Jangan lupa like, share, dan subscribe ya." muncul pada 0.8% potongan Whisper dan perlu difilter dengan aturan (kebijakan AI §3.7).
+5. Di obrolan telepon santai, kata Inggris jarang (±4% potongan, dan sebagian positif palsu). Frekuensi di **rapat kantor** belum diketahui dan harus diukur di PoC.
 
 ## 2. Desain penanganan (logika dulu)
 
 | Lapisan | Penanganan | Kelas |
 |---|---|---|
-| **ASR** | Konfigurasi bahasa sesuai temuan probe (bagian 1). Glosarium dwibahasa disuntikkan sebagai `context` (Qwen3-ASR) / `hotwords` (Whisper). | P (lokal) |
+| **ASR** | Bahasa **dipaksa Indonesia** (`language="Indonesian"` Qwen3-ASR / `language="id"` Whisper). Deteksi otomatis dimatikan. Glosarium dwibahasa disuntikkan sebagai `context` (Qwen3-ASR) / `hotwords` (Whisper). | P (lokal) |
 | **Koreksi pasca-ASR** | Peta varian salah-dengar → istilah kanonik. Contoh: `dedlain → deadline`, `folo ap → follow up`, `aprove/apruf → approve`, `inpois → invoice`, `pi o di → POD`, `i ti ei → ETA`. Fuzzy fonetik hanya untuk token di luar leksikon ID/EN (kebijakan AI §3.1). | L |
-| **Leksikon** | Dua leksikon: kata umum Indonesia + kata umum Inggris. Kata yang ada di salah satunya **tidak** dikoreksi fuzzy, supaya istilah Inggris yang benar tidak diubah jadi kata Indonesia. | L |
+| **Leksikon** | Dua leksikon: kata umum Indonesia + kata umum Inggris. Kata yang ada di salah satunya **tidak** dikoreksi fuzzy, supaya istilah Inggris yang benar tidak diubah jadi kata Indonesia **dan sebaliknya** ("bor" tidak boleh jadi "board"). Kata yang juga kata Indonesia (data, sistem) diperlakukan netral. | L |
+| **Filter halusinasi** | Daftar frasa ("jangan lupa like, share…") + ambang sinyal ASR (kebijakan AI §3.7) | L |
 | **Aturan tugas/keputusan** | Pola dwibahasa sejak awal (`tolong|please`, `saya akan|I'll`, `disepakati|agreed`, `paling lambat|by`). | L |
 | **Tanggal** | `dateparser` dengan `languages=["id","en"]` + aturan relatif Indonesia (kebijakan AI §3.5) | L |
 | **Angka** | ITN dwibahasa: "dua koma lima persen" / "two point five percent" → 2,5%. Format tampilan mengikuti lokal Indonesia. | L |
@@ -38,5 +45,6 @@ Sumber awal: istilah logistik internal, nama cabang/hub, nama pelanggan utama, n
 |---|---|---|
 | WER keseluruhan | Transkrip manual rapat yang memang bercampur bahasa | ≤15% (ruang rapat + speakerphone) |
 | **English-term error rate** | % istilah Inggris/glosarium di referensi yang salah di hipotesis | ≤10% setelah koreksi glosarium |
-| Konfigurasi bahasa ASR | Bandingkan bahasa dipaksa `id` vs otomatis pada rapat bercampur | Pilih yang English-term error lebih rendah **tanpa** menaikkan WER total |
+| Konfigurasi bahasa ASR | Konfirmasi bahasa dipaksa Indonesia pada rapat kantor yang bercampur | English-term error ≤10% tanpa ejaan Melayu |
+| Frekuensi campuran bahasa | % segmen rapat kantor yang mengandung istilah Inggris | Baseline untuk prioritas glosarium |
 | Recall kandidat tugas dengan kalimat Inggris | Kalimat seperti "Budi, can you follow up by Friday?" | ≥85% |
