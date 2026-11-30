@@ -1,23 +1,44 @@
 # MindMinutes
 
-Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia: transkripsi, identifikasi pembicara, dan notulen otomatis (ringkasan, keputusan, action item). Didesain **privacy-by-design** (UU PDP No. 27/2022) dan **self-hosted tanpa biaya berulang** (hanya biaya server).
+Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia (dengan sisipan Inggris): transkripsi, identifikasi pembicara, dan notulen terstruktur (keputusan, action item). Sifatnya:
 
-> Status: riset & desain (belum ada kode produksi).
+- **Privacy-by-design**: UU PDP No. 27/2022, rekaman berbasis persetujuan semua peserta.
+- **Minim AI**: logika deterministik dulu, AI hanya lokal.
+- **Self-hosted tanpa biaya berulang**: hanya biaya server.
+
+> Status: riset & desain (belum ada kode produksi). Fokus fase 1: **rapat di ruang rapat**.
+
+## Keputusan utama
+
+Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
+
+| ID | Keputusan |
+|---|---|
+| D-001 | Tanpa biaya berulang, semua self-hosted & open-source |
+| D-002 | Engine dan UI/UX dipisah. Kepatuhan PDP ditegakkan di Engine. |
+| D-003 | Rekam hanya dengan persetujuan **semua** peserta hadir. Bila tidak, mode Catatan Manual. |
+| D-004 | UI: React + TypeScript |
+| D-005 | Ruang rapat dulu |
+| D-006 | Minimalkan AI: rule engine + tombol Tandai + konfirmasi manusia. LLM lokal opsional, default OFF. |
+| D-007 | Dukung campuran Bahasa Indonesia–Inggris |
 
 ## Struktur repo: Engine dan UI/UX dipisah
 
 | Folder | Isi | Pemilik |
 |---|---|---|
-| [`engine/`](engine/) | Layanan headless: ASR, diarization, identifikasi pembicara, LLM, policy/consent, API. Saat ini berisi eksperimen akurasi. | Tim engine |
-| [`ui/`](ui/) | Semua client: web review/publish, perekam, konsol admin/DPO | Tim UI/UX |
-| [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI | Bersama |
-| [`docs/engine/`](docs/engine/) | Riset akurasi & hasil eksperimen | Tim engine |
+| [`engine/`](engine/) | Layanan headless: ASR, diarization, identifikasi, rule engine, policy/consent, API. Saat ini berisi eksperimen akurasi. | Tim engine |
+| [`ui/`](ui/) | Client React: room recorder (PWA), web review, konsol admin/DPO | Tim UI/UX |
+| [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI, kebijakan AI, log keputusan | Bersama |
+| [`docs/engine/`](docs/engine/) | Riset akurasi, hasil eksperimen, campuran bahasa | Tim engine |
 | [`docs/ux/`](docs/ux/) | Kebutuhan UX + PDP, design system | Tim UI/UX |
 
 ## Mulai baca dari
 
-1. [Pemisahan Engine & UI/UX](docs/architecture/00-pemisahan-engine-dan-uiux.md)
-2. [Riset akurasi ASR & identifikasi pembicara](docs/engine/01-riset-akurasi-asr-dan-identifikasi-pembicara.md)
-3. [Hasil eksperimen engine](docs/engine/02-hasil-eksperimen.md)
-4. [Kebutuhan UX: patuh PDP & mudah dipakai](docs/ux/01-kebutuhan-ux-pdp.md)
-5. [Design system v0.1](docs/ux/02-design-system.md)
+1. [Log keputusan](docs/architecture/keputusan.md)
+2. [Pemisahan Engine & UI/UX](docs/architecture/00-pemisahan-engine-dan-uiux.md)
+3. [Kebijakan minimalisasi AI](docs/architecture/01-kebijakan-minimalisasi-ai.md)
+4. [Riset akurasi ASR & identifikasi pembicara](docs/engine/01-riset-akurasi-asr-dan-identifikasi-pembicara.md)
+5. [Hasil eksperimen engine](docs/engine/02-hasil-eksperimen.md)
+6. [Campuran bahasa Indonesia–Inggris](docs/engine/03-campuran-bahasa-id-en.md)
+7. [Kebutuhan UX: patuh PDP & mudah dipakai](docs/ux/01-kebutuhan-ux-pdp.md)
+8. [Design system v0.2](docs/ux/02-design-system.md)

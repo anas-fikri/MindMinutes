@@ -2,6 +2,7 @@
 
 > Status: riset awal (desk research + verifikasi paper primer), 30 Nov 2026
 > Eksperimen langsung di CPU sudah dijalankan pada data Indonesia publik (bukan rekaman rapat sendiri). Hasilnya di `02-hasil-eksperimen.md`. Target biaya: **nol biaya berulang, hanya server** (lihat 7.1). Semua angka berasal dari benchmark publik atau klaim vendor. Labelnya: **[Fakta-benchmark]** (sudah dicek ke paper/repo primer), **[Klaim vendor]**, **[Estimasi]**, **[Hipotesis]**.
+> **Update keputusan (30 Nov 2026):** D-003 rekam berbasis persetujuan, D-005 ruang rapat dulu, D-006 minimalisasi AI (LLM tidak dipakai untuk penamaan/ringkasan default), D-007 campuran bahasa. Bagian yang terdampak diberi catatan. Lihat `docs/architecture/keputusan.md`.
 
 ---
 
@@ -18,7 +19,7 @@
 1. **Metadata platform online.** Bot Zoom/Teams native bisa ambil audio per peserta beserta namanya, jadi atribusi mendekati 100% [Klaim vendor].
 2. **Satu mic/channel per orang**, atau mic array, kalau memungkinkan.
 3. **Voiceprint enrollment yang disengaja** (closed-set: hanya peserta yang diundang), dicocokkan per **cluster** dengan threshold. Di bawah threshold, label **"Tidak dikenal"**.
-4. **Inferensi LLM dari konteks**, hanya sebagai *tie-breaker* dengan confidence tinggi. Riset menunjukkan LLM yang dibiarkan menimpa keputusan justru **menambah** salah atribusi.
+4. **Saran nama dari sebutan** (aturan deterministik: "Pak Budi, silakan" sebelum giliran berikutnya). Ini menggantikan inferensi LLM sesuai D-006. Riset juga menunjukkan LLM yang dibiarkan menimpa label justru **menambah** salah atribusi.
 5. **Human-in-the-loop**: rename satu cluster, semua segmennya ikut terganti.
 
 **Tuas akurasi terbesar adalah hardware/kanal audio, bukan pilihan model.** Di challenge NOTSOFAR-1, sistem multi-channel terbaik error-nya **51% lebih rendah** daripada single-channel terbaik (tcpWER 10.8% vs 22.2%).
@@ -97,7 +98,7 @@ Diturunkan dari faktor degradasi bacaan → rapat (~1.7–2x) di atas, ditambah 
 
 **Wajib divalidasi lewat PoC** (bagian 8).
 
-**Kabar baiknya:** MoM itu ringkasan, bukan verbatim. LLM summarizer cukup toleran terhadap WER 10–20% **[Hipotesis]**. Yang tetap kritis adalah **nama orang, angka, tanggal, dan nomor dokumen**. Mitigasinya: custom vocabulary/keyterm prompting dan koreksi LLM berbasis glosarium perusahaan.
+**Kabar baiknya:** MoM itu ringkasan, bukan verbatim. LLM summarizer cukup toleran terhadap WER 10–20% **[Hipotesis]**. Yang tetap kritis adalah **nama orang, angka, tanggal, dan nomor dokumen**. Mitigasinya: glosarium sebagai `context`/hotwords ASR dan koreksi **deterministik** berbasis glosarium (D-006, tanpa LLM).
 
 ---
 
@@ -193,7 +194,7 @@ Paper *"From Who Said What to Who They Are"* (2025) **[Fakta-benchmark]**:
 - Pada rapat AMI (peran homogen, misalnya semua "developer"), perbaikannya lebih kecil. LLM kecil (Qwen-3-8B) **gagal** memperbaiki.
 - Kalau LLM diizinkan **menimpa** label (GPT-full), **confusion justru naik**. Yang berhasil: LLM dipakai hanya bila sangat yakin, digabung majority vote dengan label akustik, plus untuk **menggabungkan cluster yang terpecah**.
 
-Implikasinya untuk MindMinutes: LLM berguna sebagai *saran* nama dan untuk merge cluster, tapi bukan pengambil keputusan final. Budaya rapat Indonesia yang sering menyapa dengan nama ("Pak Andi, silakan") kemungkinan membantu **[Hipotesis, perlu diuji]**.
+Implikasinya untuk MindMinutes: konteks percakapan berguna sebagai *bukti lemah*, bukan pengambil keputusan final. **Sesuai D-006, LLM tidak dipakai untuk penamaan.** Konteks dimanfaatkan lewat aturan sebutan nama (`docs/architecture/01-kebijakan-minimalisasi-ai.md` §3.4). Budaya rapat Indonesia yang sering menyapa dengan nama ("Pak Andi, silakan") kemungkinan membantu **[Hipotesis, perlu diuji]**.
 
 ### 5.4 Rujukan produk
 
@@ -211,7 +212,7 @@ Implikasinya untuk MindMinutes: LLM berguna sebagai *saran* nama dan untuk merge
 | Online meeting, 1 orang = 1 akun, via metadata platform | ~98–100% | Gagal kalau satu laptop dipakai beberapa orang |
 | Ruang kecil (≤6 orang), mic array/speakerphone bagus, semua enroll | ~80–90% otomatis, **≥95% setelah koreksi** | Sisa error: interupsi pendek & overlap |
 | Ruang rapat, satu perangkat biasa / HP di meja | ~60–80% otomatis | Mendekati kondisi NOTSOFAR. Review manusia wajib. |
-| Tanpa enrollment | Hanya label anonim + saran LLM | — |
+| Tanpa enrollment | Hanya label anonim + saran dari sebutan nama (aturan) | — |
 
 ---
 
@@ -235,19 +236,19 @@ Implikasinya untuk MindMinutes: LLM berguna sebagai *saran* nama dan untuk merge
 ## 7. Arsitektur yang direkomendasikan
 
 ```
-[Capture]──►[VAD]──►[ASR + word timestamps]──┐
-   │                                          ├─►[Align kata ↔ speaker]──►[Speaker naming]──►[LLM koreksi glosarium]──►[LLM MoM]──►[Review UI]──►[Publish]
-   └──────►[Diarization khusus (self-host)]──┘          ▲                       ▲
-                                                         │                       │
-                                      metadata platform ─┤   voiceprint (on-prem, closed-roster)
-                                      LLM konteks nama ──┘   + threshold + "Tidak dikenal"
+[Consent check-in]──►[Capture + Tandai]──►[VAD]──►[Diarization (self-host)]──►[Speaker naming per cluster]──►[ASR per segmen]
+                                                                                    ▲                              │
+                                                     voiceprint (on-prem, consent) ─┤                              ▼
+                                                     sebutan nama (aturan) ─────────┘   [Rule engine: glosarium, tanggal, kandidat
+                                                                                         keputusan/tugas, template MoM]──►[Review UI]──►[Publish]
+                                                                                         (LLM lokal opsional, default OFF)
 ```
 
 **Logika speaker naming (urutan prioritas):**
 
-1. Ada stream/metadata per peserta dari platform? Pakai itu.
-2. Kalau tidak, cocokkan embedding cluster (hanya dari segmen tanpa overlap) ke voiceprint peserta yang **diundang**. Skor ≥ threshold berarti nama + confidence.
-3. Skor di bawah threshold: LLM memberi saran nama/merge dari konteks, hanya bila sangat yakin. Tampilkan sebagai *saran*.
+1. (Fase rapat online) Ada stream/metadata per peserta dari platform? Pakai itu.
+2. Ruang rapat: cocokkan embedding cluster (hanya dari segmen tanpa overlap) ke voiceprint peserta yang **diundang**. Skor ≥ threshold berarti nama + confidence.
+3. Skor di bawah threshold atau margin: **saran dari sebutan nama** (aturan, ≥2 kejadian konsisten). Tampilkan sebagai *saran*. Tidak ada LLM (D-006).
 4. Kalau masih tidak ada: **"Tidak dikenal #n"**. User rename sekali, semua segmen cluster ikut berubah. Voiceprint boleh diperbarui **hanya** dari segmen bersih (gated update) dan dengan consent.
 
 **Prinsip:** lebih baik "Tidak dikenal" daripada **nama yang salah**. Metrik produk yang paling penting adalah **false-name rate**, ditambah **jumlah identitas ganda** (fragmentasi).
@@ -259,7 +260,7 @@ Implikasinya untuk MindMinutes: LLM berguna sebagai *saran* nama dan untuk merge
 | Opsi | Komponen | Kelebihan | Kekurangan |
 |---|---|---|---|
 | A. Cloud API penuh | ElevenLabs / AssemblyAI / Deepgram / Google (ASR + diarization bawaan) + LLM | Time-to-market tercepat, ASR Indonesia terbaik | **Biaya per menit**, data keluar negeri, lock-in, diarization bawaan lemah di far-field (DER 42–60% di NOTSOFAR) |
-| **B. Self-host penuh (DIPILIH)** | Whisper large-v3/turbo atau Qwen3-ASR-1.7B + pyannote community-1 / Nemotron 3 Diarization + embedding WeSpeaker + LLM Qwen3 | Data tetap on-prem, **tanpa biaya per menit**, patuh PDP lebih mudah | WER lebih tinggi tanpa fine-tune, butuh MLOps |
+| **B. Self-host penuh (DIPILIH)** | Whisper large-v3/turbo atau Qwen3-ASR-1.7B + pyannote community-1 / Nemotron 3 Diarization + embedding WeSpeaker + **rule engine** (LLM Qwen3 lokal opsional, default OFF) | Data tetap on-prem, **tanpa biaya per menit**, patuh PDP lebih mudah | WER lebih tinggi tanpa fine-tune, butuh MLOps |
 | C. Hybrid | ASR via API; diarization + voiceprint self-host | Akurasi ASR tinggi | Masih ada biaya per menit |
 
 **Lisensi model open-source (dicek di HuggingFace, 30 Nov 2026):**
@@ -289,7 +290,7 @@ Asumsi: 50 rapat/minggu × 1 jam ≈ **217 jam audio/bulan**. Kurs ~Rp16.500/USD
 | Add-on diarization (contoh AssemblyAI) | ~$0.12/jam | ~$26 |
 | LLM untuk MoM | Kecil dibanding ASR | — |
 
-**Catatan TCO:** di volume ini cloud ASR murah. Tapi sesuai keputusan "tanpa biaya berulang", yang dipilih adalah self-host, dan biayanya hanya server (capex + listrik). Hasil uji CPU di `docs/engine/02-hasil-eksperimen.md` menunjukkan **Whisper large-v3-turbo int8 berjalan RTF ~0.32 di 4 core CPU**, jadi 217 jam audio per bulan masih masuk akal di server CPU untuk mode batch. GPU diperlukan untuk LLM MoM yang cepat dan untuk Nemotron Diarization.
+**Catatan TCO:** di volume ini cloud ASR murah. Tapi sesuai keputusan "tanpa biaya berulang", yang dipilih adalah self-host, dan biayanya hanya server (capex + listrik). Hasil uji CPU di `docs/engine/02-hasil-eksperimen.md` menunjukkan **Whisper large-v3-turbo int8 berjalan RTF ~0.32 di 4 core CPU**, jadi 217 jam audio per bulan masih masuk akal di server CPU untuk mode batch. GPU hanya diperlukan bila opsi LLM lokal diaktifkan (default OFF, D-006) atau untuk Nemotron Diarization.
 
 ---
 
@@ -336,7 +337,7 @@ Belum ada benchmark publik untuk **rapat Bahasa Indonesia**, jadi keputusan engi
 4. **Closed-roster:** cocokkan hanya ke peserta yang diundang di kalendar, bukan ke seluruh karyawan.
 5. **Threshold + "Tidak dikenal"**, jangan pernah memaksakan nama. Update voiceprint secara gated.
 6. **Review UI:** rename cluster satu klik, merge identitas ganda, PIC action item wajib dikonfirmasi sebelum publish.
-7. **Glosarium perusahaan** untuk keyterm prompting dan koreksi LLM.
+7. **Glosarium perusahaan dwibahasa** untuk keyterm prompting ASR dan koreksi deterministik (D-006, D-007).
 8. **Diferensiasi vs Teams/Copilot.** Kalau organisasi sudah punya M365 + Teams Rooms, atribusi suara sudah tersedia di sana. MindMinutes harus unggul di kualitas Bahasa Indonesia, istilah logistik, opsi on-prem, biaya, dan integrasi ke sistem internal.
 
 ---

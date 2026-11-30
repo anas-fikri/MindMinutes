@@ -1,12 +1,21 @@
-# ui/ — Client MindMinutes
+# ui/ — Client MindMinutes (React)
 
-Semua antarmuka pengguna tinggal di sini: web app (review & publish MoM), perekam (mobile/desktop), dan konsol admin/DPO.
+Semua antarmuka pengguna tinggal di sini, dibangun dengan **React + TypeScript** (D-004):
 
-Aturan batas (lihat `docs/architecture/00-pemisahan-engine-dan-uiux.md`):
+| Aplikasi | Pengguna | Catatan |
+|---|---|---|
+| **Room recorder** (PWA, mode kiosk) | Notulis di ruang rapat | Prioritas pertama (D-005). Consent check-in, rekam, tombol Tandai, Catatan Manual. |
+| **Web review** | Notulis, peserta | Transkrip, template MoM + kandidat, review queue, publish, "Privasi Saya", "Tugas saya" |
+| **Admin & DPO console** | Admin TI, DPO | Perangkat ruangan, glosarium dwibahasa, retensi, DSR, audit |
+
+Stack (semua gratis, lihat `docs/ux/02-design-system.md` §2): Vite, Radix UI Primitives, lucide-react, CSS variables + CSS Modules, Storybook, axe-core + Playwright, react-i18next.
+
+## Aturan batas
+
+Detailnya di `docs/architecture/00-pemisahan-engine-dan-uiux.md`.
 
 - UI **hanya** berbicara ke Engine lewat API/event `v1`. Tidak ada akses langsung ke database, model, atau penyimpanan audio.
-- UI **bukan** batas keamanan/kepatuhan. Otorisasi, consent, retensi, dan penghapusan ditegakkan di Engine.
+- UI **bukan** batas keamanan/kepatuhan. Otorisasi, persetujuan, retensi, dan penghapusan ditegakkan di Engine. Contoh: engine menolak memulai rekaman bila ada peserta yang belum setuju.
 - UI tidak pernah menerima/menyimpan embedding atau voiceprint, hanya status & handle.
-- Semua komponen mengikuti `docs/ux/02-design-system.md`.
-
-Framework belum diputuskan (React vs Laravel/Blade). Lihat pertanyaan terbuka di design system.
+- UI tidak memanggil model AI apa pun. Kandidat keputusan/tugas datang dari rule engine di Engine, lengkap dengan alasannya.
+- Semua komponen mengikuti design system. Token domain (`recording`, `privacy`, `unknown`, `ai`) dikunci maknanya.

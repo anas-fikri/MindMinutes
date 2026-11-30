@@ -1,13 +1,14 @@
-# MindMinutes Design System v0.1 — "Jujur, Tenang, Terkendali"
+# MindMinutes Design System v0.2 — "Jujur, Tenang, Terkendali"
 
 > Mode: `/design-system extend`. Repo masih greenfield, jadi belum ada yang bisa diaudit, dan sistem ini didesain dari nol.
-> Kebutuhan sumbernya ada di `01-kebutuhan-ux-pdp.md`. Semua aset **bebas biaya & lisensi terbuka**, sesuai target "tanpa biaya berulang".
+> Kebutuhan sumbernya ada di `01-kebutuhan-ux-pdp.md`. Semua aset **bebas biaya & lisensi terbuka** (D-001).
+> Keputusan yang berlaku: **D-003** rekam berbasis persetujuan, **D-004 React**, **D-005 ruang rapat dulu**, **D-006 minim AI**, **D-007 campuran bahasa**.
 
 ## 1. Prinsip sistem
 
 1. **Status privasi selalu terlihat, tidak pernah mengejutkan.** Rekam, biometrik, dan retensi punya token warna dan ikon yang **dikunci** untuk makna itu saja.
 2. **Ketidakpastian adalah komponen kelas satu.** Confidence, sumber identitas, dan "tidak dikenal" punya varian visual resmi, bukan improvisasi tiap layar.
-3. **Saran ≠ fakta.** Semua keluaran AI yang belum dikonfirmasi memakai gaya *saran* yang sama di seluruh aplikasi.
+3. **Saran ≠ fakta.** Semua keluaran otomatis (aturan) yang belum dikonfirmasi memakai gaya *saran* yang sama, **beserta alasannya**. Keluaran AI generatif lokal (opsional) memakai penanda AI tersendiri yang tidak bisa disamarkan.
 4. **Tidak bergantung warna saja.** Setiap state punya ikon + teks (WCAG 1.4.1).
 5. **Konsistensi > kreativitas.** Layar baru wajib menyusun dari komponen yang ada. Pola baru masuk lewat proses `extend`.
 
@@ -18,10 +19,15 @@
 | Font UI | **Plus Jakarta Sans** (dirancang di Jakarta) | SIL OFL 1.1 | Gratis, *self-host* file font (tanpa CDN pihak ketiga) |
 | Font angka/timestamp | Plus Jakarta Sans `font-variant-numeric: tabular-nums` | — | — |
 | Ikon | **Lucide** | ISC | Gratis |
-| Komponen dasar (saran) | Headless/primitive open-source (mis. Radix UI / shadcn untuk React, atau Blade + Alpine untuk Laravel) | MIT | Gratis |
+| Framework (D-004) | **React + TypeScript**, build dengan Vite | MIT | Gratis |
+| Primitive aksesibel | **Radix UI Primitives** (Dialog, DropdownMenu, Tooltip, Toggle, Tabs, Toast) | MIT | Gratis |
+| Ikon | **lucide-react** | ISC | Gratis |
+| Styling | CSS custom properties (token) + CSS Modules | — | Gratis |
+| Dokumentasi komponen | Storybook (self-host statis) | MIT | Gratis |
+| Uji aksesibilitas | axe-core + Playwright | MPL-2.0 / Apache-2.0 | Gratis |
+| Teks UI | react-i18next (Bahasa Indonesia default, Inggris menyusul) | MIT | Gratis |
+| Perekam ruang rapat | React **PWA** (Web Audio + MediaRecorder, buffer IndexedDB saat jaringan putus), mode kiosk di tablet/laptop | — | Gratis |
 | Desain | Penpot (self-host) atau Figma free | MPL / freemium | Opsional |
-
-Pemilihan framework UI belum diputuskan. Token di bawah berupa CSS custom properties, jadi bisa dipakai di React maupun Laravel/Blade.
 
 ## 3. Design tokens
 
@@ -56,6 +62,7 @@ Semua pasangan di bawah sudah **dihitung** contrast ratio-nya (rumus WCAG 2.x). 
 | `--mm-recording` | Sedang merekam | `#C8251A` | 5.6 / 5.2 | `#FF6B5E` | 6.7 / 6.2 |
 | `--mm-privacy` | Data biometrik / persetujuan / hak subjek data | `#5B3CC4` | 7.3 / 6.8 | `#A995F7` | 7.4 / 6.8 |
 | `--mm-unknown` | Pembicara tidak dikenal / belum pasti | `#5E6573` | 5.9 / 5.5 | `#9AA1AD` | 7.2 / 6.6 |
+| `--mm-ai` | Teks yang dihasilkan **AI generatif lokal** (opsional) | `#A3195B` | 7.4 / 6.9 | `#F48FB1` | 8.4 / 7.7 |
 
 Teks putih di atas tombol: brand 6.1, recording 5.6, privacy 7.3 (semua lolos AA).
 
@@ -63,7 +70,7 @@ Teks putih di atas tombol: brand 6.1, recording 5.6, privacy 7.3 (semua lolos AA
 
 `#1D4ED8 #B42318 #067647 #7A2E9E #9A4A07 #0F6E66 #B4235F #4338CA #3F6212 #155E75 #6B4E16 #475467`
 
-Aturan: warna pembicara **selalu** didampingi inisial + nama. Pembicara tak dikenal **tidak** mendapat warna palet, tapi memakai `--mm-unknown` dengan border putus-putus.
+Token: `--mm-spk-0` … `--mm-spk-11` (urutan sesuai daftar di atas). Aturan: warna pembicara **selalu** didampingi inisial + nama. Pembicara tak dikenal **tidak** mendapat warna palet, tapi memakai `--mm-unknown` dengan border putus-putus.
 
 ### 3.2 Tipografi
 
@@ -98,7 +105,7 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
   --mm-bg:#FFFFFF; --mm-surface:#F6F7F9; --mm-border:#E3E6EB;
   --mm-text:#14171F; --mm-text-2:#4A5160; --mm-brand:#0F6E66;
   --mm-success:#067647; --mm-warning:#9A4A07; --mm-danger:#B42318; --mm-info:#175CD3;
-  --mm-recording:#C8251A; --mm-privacy:#5B3CC4; --mm-unknown:#5E6573;
+  --mm-recording:#C8251A; --mm-privacy:#5B3CC4; --mm-unknown:#5E6573; --mm-ai:#A3195B;
   --mm-font:"Plus Jakarta Sans", system-ui, sans-serif;
   --mm-radius-sm:6px; --mm-radius-md:10px; --mm-radius-lg:16px;
   --mm-dur-fast:120ms; --mm-dur-base:200ms; --mm-ease:cubic-bezier(.2,0,0,1);
@@ -108,7 +115,7 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
     --mm-bg:#0F1218; --mm-surface:#171B23; --mm-border:#2A303B;
     --mm-text:#ECEEF2; --mm-text-2:#A9B0BD; --mm-brand:#3CC7B6;
     --mm-success:#47CD89; --mm-warning:#F7B04A; --mm-danger:#F97066; --mm-info:#6AA8FF;
-    --mm-recording:#FF6B5E; --mm-privacy:#A995F7; --mm-unknown:#9AA1AD;
+    --mm-recording:#FF6B5E; --mm-privacy:#A995F7; --mm-unknown:#9AA1AD; --mm-ai:#F48FB1;
   }
 }
 :root[data-theme="dark"] { /* nilai sama dengan blok dark di atas */ }
@@ -121,6 +128,12 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 | Komponen | Tipe | Prioritas | Status |
 |---|---|---|---|
 | Button, IconButton, Input, Select, Checkbox, Toggle, Dialog, Toast, Tabs, Tooltip, Table, Badge, Avatar, Skeleton | Dasar (dari library headless + token) | P0 | Adopsi |
+| **RoomRecorder** (layout kiosk tablet/laptop ruangan) | Domain, D-005 | P0 | Baru (4.12) |
+| **ConsentCheckIn** (status persetujuan semua peserta + QR + lisan terekam) | Privasi, D-003 | P0 | Baru (4.13) |
+| **MarkButtons** (Tandai Keputusan/Tugas/Penting) | Domain, D-006 | P0 | Baru (4.14) |
+| **ManualNotesMode** | Domain, D-003 | P0 | Baru (4.13) |
+| **CandidateCard** (kandidat dari aturan + alasan) | Domain, D-006 | P0 | Baru (4.15) |
+| **AIUsageBadge** | Privasi, D-006 | P0 | Baru (4.16) |
 | **RecordingIndicator** | Domain | P0 | Baru (4.2) |
 | **ConsentGate / ConsentNotice** | Domain, privasi | P0 | Baru (4.3) |
 | **SpeakerChip** | Domain, ketidakpastian | P0 | Baru (4.4) |
@@ -163,7 +176,7 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 
 | Properti | Tipe | Default | Deskripsi |
 |---|---|---|---|
-| `purpose` | `recording`·`voiceprint`·`model_training` | — | Satu gate = satu tujuan |
+| `purpose` | `recording`·`voiceprint`·`local_ai_summary`·`model_training` | — | Satu gate = satu tujuan |
 | `summary` | teks | — | 1–2 kalimat, bahasa awam |
 | `details` | sections | — | Tujuan, data, retensi, siapa yang akses, hak Anda, kontak DPO |
 | `noticeVersion` | string | — | Dikirim ke engine sebagai bukti |
@@ -172,9 +185,9 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 
 | Varian | Dipakai untuk |
 |---|---|
-| gate | Voiceprint, pelatihan model |
-| banner | Notice rekam untuk peserta (non-blocking, bisa ditutup setelah dibaca) |
-| inline | Notice tamu di halaman undangan |
+| gate | Persetujuan rekaman standing (onboarding), voiceprint, AI lokal per rapat, pelatihan model |
+| banner | Pengingat "rekaman dimulai" setelah check-in (non-blocking) |
+| inline | Halaman QR persetujuan tamu (tanpa login) |
 
 | State | Perilaku |
 |---|---|
@@ -199,18 +212,18 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 | Properti | Tipe | Default | Deskripsi |
 |---|---|---|---|
 | `displayName` | string | "Pembicara n" | Nama atau label cluster |
-| `source` | `platform`·`voiceprint`·`llm_suggestion`·`manual`·`unknown` | `unknown` | Dari kontrak engine `identity_source` |
+| `source` | `voiceprint`·`name_mention`·`manual`·`unknown` (+`platform` fase online) | `unknown` | Dari kontrak engine `identity_source`. Tidak ada sumber nama dari AI (D-006). |
 | `confidence` | 0–1 | — | Ditampilkan sebagai level, bukan angka mentah |
 | `colorIndex` | 0–11 | auto | Hanya untuk identitas terkonfirmasi |
 | `editable` | bool | true | Rename / "bukan saya" |
 
 | Varian (source) | Visual | Ikon (Lucide) | Teks bantu (tooltip) |
 |---|---|---|---|
-| platform | Solid, warna pembicara | `video` | "Dari akun rapat online" |
 | voiceprint | Solid, warna pembicara | `audio-waveform` | "Dikenali dari sidik suara · keyakinan tinggi/sedang" |
 | manual | Solid, warna pembicara | `user-check` | "Dikonfirmasi oleh {nama}" |
-| llm_suggestion | **Outline putus-putus**, teks miring, prefix "Saran:" | `sparkles` | "Ditebak dari konteks percakapan, perlu konfirmasi" |
+| name_mention | **Outline putus-putus**, teks miring, prefix "Saran:" | `at-sign` | "Disebut namanya sebelum giliran ini ('Pak Budi, silakan') · perlu konfirmasi" |
 | unknown | Outline putus-putus `--mm-unknown` | `circle-help` | "Belum dikenali · beri nama" |
+| platform *(fase online)* | Solid, warna pembicara | `video` | "Dari akun rapat online" |
 
 Level confidence (hanya untuk `voiceprint`): tinggi = tanpa penanda tambahan. Sedang = titik `--mm-warning` + "perlu cek". Rendah = otomatis jadi `unknown` (keputusan engine, bukan UI).
 
@@ -241,7 +254,7 @@ Level confidence (hanya untuk `voiceprint`): tinggi = tanpa penanda tambahan. Se
 |---|---|---|
 | 1 | Action item tanpa PIC / PIC saran AI | Pilih PIC dari peserta |
 | 2 | Pembicara tidak dikenal | Beri nama sekali → semua ucapan |
-| 3 | Nama confidence sedang / saran AI | Konfirmasi / Bukan |
+| 3 | Nama keyakinan sedang / saran dari sebutan nama | Konfirmasi / Bukan |
 | 4 | Angka, tanggal, nama entitas confidence rendah | Edit inline sambil dengar audio |
 
 Keyboard: `J/K` item berikut/sebelum, `Enter` konfirmasi, `E` edit, `Space` putar audio 5 detik di sekitar item. Progres "3 dari 7 selesai". Queue kosong = tombol Publish aktif.
@@ -294,6 +307,73 @@ Mengonsumsi event `recording.quality` dari engine. Muncul **hanya** saat ada mas
 | Bising tinggi | "Bising terdeteksi. Tutup pintu atau matikan AC dekat perangkat." |
 | Banyak bicara bersamaan | "Banyak yang bicara bersamaan. Notulen bagian ini bisa kurang akurat." |
 
+### 4.12 Komponen baru: RoomRecorder (D-005)
+
+**Masalah:** perekam dipakai bersama di ruang rapat, dioperasikan notulis sambil ikut rapat. Harus bisa dipakai sekilas dari jarak 1–2 meter.
+
+| Area layar (tablet landscape) | Isi |
+|---|---|
+| Atas | `RecordingIndicator` besar + timer, nama rapat & ruangan, `AIUsageBadge`, `RetentionBadge` |
+| Tengah | Tiga `MarkButtons` (min. 96×96 px), daftar tanda terakhir |
+| Bawah | Jeda/Lanjut, Selesai, status jumlah peserta (✓ 6/6), `AudioQualityCoach` (hanya saat ada masalah) |
+
+State: `checkin` → `ready` → `recording` ⇄ `paused` → `uploading` → `done`, ditambah `manual_notes` (tanpa audio, `MarkButtons` tetap ada untuk mencatat poin). Wake-lock layar aktif saat merekam. Rekaman dibuffer lokal terenkripsi (IndexedDB) bila jaringan putus, lalu dikirim ulang otomatis.
+
+### 4.13 Komponen baru: ConsentCheckIn + ManualNotesMode (D-003)
+
+**Masalah:** rekaman berbasis persetujuan semua peserta yang hadir, termasuk tamu, harus selesai dalam ≤1–2 menit tanpa mempermalukan siapa pun.
+
+| Properti | Tipe | Deskripsi |
+|---|---|---|
+| `participants` | {id, name, kind, present, consent: `granted`·`pending`·`declined`} [] | Dari undangan + tamu tambahan |
+| `channels` | `app`·`qr`·`verbal_recorded` | Kanal persetujuan yang tersedia |
+| `onStart` | (mode: `recorded`·`manual_notes`) | Mode ditentukan engine dari status persetujuan |
+
+| State | Visual & perilaku |
+|---|---|
+| collecting | Ringkasan "5 dari 6 setuju · 1 menunggu". QR besar untuk tamu. Tombol "Persetujuan lisan" membuka skrip baca + perekam klip bukti 10 detik. |
+| all-granted | Tombol **Mulai rekam** aktif (`--mm-brand`) |
+| some-declined | Tombol berubah jadi **Mulai Catatan Manual**. Layar ruangan tidak menampilkan **siapa** yang menolak, detailnya hanya di perangkat notulis. |
+| late-joiner | Saat merekam: banner kecil "1 peserta baru", rekaman **otomatis dijeda** sampai statusnya ✓ |
+
+**A11y:** daftar peserta sebagai `<ul>` dengan status teks + ikon (`check`, `clock`, `x`). QR punya alternatif tautan pendek.
+**Do/Don't:** jangan pernah mengaktifkan tombol rekam dengan status `pending`. Jangan menampilkan nama penolak di layar bersama.
+
+ManualNotesMode memakai template MoM yang sama (agenda, keputusan, tugas, catatan) dan `MarkButtons` membuat entri teks bertimestamp. Badge "Tanpa rekaman" menggantikan indikator rekam.
+
+### 4.14 Komponen baru: MarkButtons (D-006)
+
+| Varian | Ikon | Efek |
+|---|---|---|
+| Keputusan | `gavel` | Bookmark `decision` + jendela ±30 detik masuk kandidat keputusan |
+| Tugas | `list-checks` | Bookmark `action` + kandidat tugas (PIC/tenggat dicari oleh aturan di sekitar tanda) |
+| Penting | `star` | Bookmark `important` |
+
+Interaksi: satu ketuk = tanda + haptic/flash 200ms + toast "Keputusan ditandai · 12:41 [Urungkan] [+ Catatan]". Shortcut keyboard (laptop): `K`, `T`, `P`.
+
+### 4.15 Komponen baru: CandidateCard (D-006)
+
+Kartu kandidat dari rule engine di template MoM. Selalu bergaya *saran* sampai dikonfirmasi.
+
+| Bagian | Isi |
+|---|---|
+| Teks | Kutipan segmen sumber (bisa diedit menjadi kalimat MoM) |
+| Atribut | PIC (sumber: pembicara / disebut namanya), tenggat (dari "paling lambat Jumat" → Jum 4 Des), asal (`Ditandai` / `Aturan`) |
+| **Alasan** | "Cocok: ‘nanti saya’ (komitmen) · ‘paling lambat Jumat’ (tenggat) · ditandai 00:12:41" |
+| Aksi | [Konfirmasi] [Edit] [Abaikan] · putar audio sumber |
+
+Kandidat dengan asal `Ditandai` tampil di atas dan sudah terbuka. Kandidat `Aturan` saja tampil ringkas.
+
+### 4.16 Komponen baru: AIUsageBadge (D-006)
+
+| Varian | Teks | Ikon | Token |
+|---|---|---|---|
+| default | Transkripsi lokal · Tanpa AI generatif | `server` | netral |
+| local-ai | Transkripsi lokal · Ringkasan AI lokal | `sparkles` | `--mm-ai` |
+| manual | Tanpa rekaman · Catatan manual | `notebook-pen` | netral |
+
+Klik membuka penjelasan: model apa yang dipakai, di mana berjalan (server internal, tanpa internet), dan apa yang dibaca (AI lokal: hanya bagian yang ditandai).
+
 ## 5. Pola
 
 | Pola | Aturan |
@@ -301,7 +381,11 @@ Mengonsumsi event `recording.quality` dari engine. Muncul **hanya** saat ada mas
 | **Layered notice** | Lapis 1: ≤2 kalimat. Lapis 2: tujuan, data, retensi, akses, hak, kontak DPO. Lapis 3: kebijakan lengkap. |
 | **Just-in-time consent** | Tanya saat fitur pertama dipakai, bukan saat daftar akun |
 | **Equal-weight choice** | Dua pilihan dengan bobot visual sama. Esc = opsi paling privat. |
-| **Suggestion styling** | Outline putus-putus + ikon `sparkles` + "Saran:" untuk semua output AI yang belum dikonfirmasi |
+| **Suggestion styling** | Outline putus-putus + "Saran:" + **alasan** (pola yang cocok) untuk semua keluaran aturan yang belum dikonfirmasi |
+| **AI provenance** | Ikon `sparkles` + warna `--mm-ai` + label "AI lokal" **dikunci** hanya untuk teks dari AI generatif lokal (opsional). Tidak boleh dipakai untuk keluaran aturan. |
+| **Mark, don't guess** (D-006) | Tombol Tandai saat rapat adalah sumber utama keputusan/tugas. Aturan hanya melengkapi. |
+| **Consent before capture** (D-003) | Tidak ada state "merekam" tanpa check-in lengkap. Fallback selalu tersedia: Catatan Manual. |
+| **Bilingual respect** (D-007) | Istilah Inggris ditampilkan apa adanya. Pencarian & glosarium mengenali kedua bahasa. |
 | **Honest unknown** | Tidak dikenal = state resmi, bukan error |
 | **Trace to source** | Setiap butir MoM punya tautan ke timestamp transkrip & audio |
 | **Undo over confirm** | Edit/rename/merge pakai undo 10 detik. Konfirmasi dialog hanya untuk penghapusan permanen (`DestructiveConfirm`: ketik "HAPUS"). |
@@ -317,25 +401,57 @@ Mengonsumsi event `recording.quality` dari engine. Muncul **hanya** saat ada mas
 - Indikator rekam: `role="status"`. Toast tidak menghilang <5 detik dan bisa dijeda.
 - Target sentuh ≥44px di recorder mobile. Mendukung zoom 200% tanpa scroll horizontal.
 
-## 7. Contoh kode (framework-agnostic)
+## 7. Contoh kode (React + TypeScript)
 
-```html
-<button class="mm-speaker-chip" data-source="llm_suggestion" aria-haspopup="menu"
-        aria-label="Saran: Budi S., ditebak dari konteks percakapan, perlu konfirmasi. Buka menu">
-  <svg aria-hidden="true"><!-- lucide: sparkles --></svg>
-  <span class="mm-speaker-chip__prefix">Saran:</span> Budi S.
-</button>
+```tsx
+// ui/src/components/SpeakerChip/SpeakerChip.tsx
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { AudioWaveform, AtSign, UserCheck, CircleHelp } from "lucide-react";
+import styles from "./SpeakerChip.module.css";
+
+type Source = "voiceprint" | "name_mention" | "manual" | "unknown";
+
+const META: Record<Source, { icon: typeof AtSign; hint: string; suggestion: boolean }> = {
+  voiceprint:   { icon: AudioWaveform, hint: "dikenali dari sidik suara", suggestion: false },
+  manual:       { icon: UserCheck,     hint: "dikonfirmasi manual",        suggestion: false },
+  name_mention: { icon: AtSign,        hint: "disebut namanya, perlu konfirmasi", suggestion: true },
+  unknown:      { icon: CircleHelp,    hint: "belum dikenali",             suggestion: true },
+};
+
+export function SpeakerChip({ name, source, colorIndex, onRename, onNotMe }: {
+  name: string; source: Source; colorIndex?: number;
+  onRename: () => void; onNotMe: () => void;
+}) {
+  const { icon: Icon, hint, suggestion } = META[source];
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        className={styles.chip}
+        data-source={source}
+        style={!suggestion && colorIndex !== undefined ? { ["--spk-color" as string]: `var(--mm-spk-${colorIndex})` } : undefined}
+        aria-label={`${suggestion && source !== "unknown" ? "Saran: " : ""}${name}, ${hint}. Buka menu`}
+      >
+        <Icon aria-hidden size={14} />
+        {source === "name_mention" && <span className={styles.prefix}>Saran:</span>}
+        {name}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content className={styles.menu}>
+        <DropdownMenu.Item onSelect={onRename}>Beri/ganti nama (semua ucapan)</DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={onNotMe}>Ini bukan saya</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  );
+}
 ```
 
 ```css
-.mm-speaker-chip{display:inline-flex;align-items:center;gap:var(--mm-space-1,4px);
-  font:500 14px/20px var(--mm-font);padding:2px 8px;border-radius:var(--mm-radius-sm);
-  border:1px solid transparent;color:#fff;background:var(--spk-color)}
-.mm-speaker-chip[data-source="llm_suggestion"],
-.mm-speaker-chip[data-source="unknown"]{background:transparent;border-style:dashed}
-.mm-speaker-chip[data-source="llm_suggestion"]{color:var(--mm-text);border-color:var(--mm-text-2);font-style:italic}
-.mm-speaker-chip[data-source="unknown"]{color:var(--mm-unknown);border-color:var(--mm-unknown)}
-.mm-speaker-chip:focus-visible{outline:2px solid var(--mm-brand);outline-offset:2px}
+/* SpeakerChip.module.css */
+.chip{display:inline-flex;align-items:center;gap:4px;font:500 14px/20px var(--mm-font);
+  padding:2px 8px;border-radius:var(--mm-radius-sm);border:1px solid transparent;color:#fff;background:var(--spk-color)}
+.chip[data-source="name_mention"],.chip[data-source="unknown"]{background:transparent;border-style:dashed}
+.chip[data-source="name_mention"]{color:var(--mm-text);border-color:var(--mm-text-2);font-style:italic}
+.chip[data-source="unknown"]{color:var(--mm-unknown);border-color:var(--mm-unknown)}
+.chip:focus-visible{outline:2px solid var(--mm-brand);outline-offset:2px}
 ```
 
 ## 8. Tata kelola
@@ -346,6 +462,8 @@ Mengonsumsi event `recording.quality` dari engine. Muncul **hanya** saat ada mas
 
 ## 9. Pertanyaan terbuka
 
-- Framework UI: React (ekosistem headless lebih kaya) atau Laravel + Blade/Livewire (selaras skill tim)?
-- Perlu varian kiosk/tablet khusus untuk ruang rapat?
-- Ambang tampilan confidence "sedang" diambil dari hasil PoC engine (lihat hasil eksperimen).
+Terjawab: framework = **React** (D-004). Varian kiosk ruang rapat = **ya, P0** (RoomRecorder, D-005).
+
+- Ambang tampilan keyakinan "sedang" diambil dari hasil PoC engine.
+- Ukuran tablet acuan ruang rapat (10" vs 13") dan dudukannya. Ini terkait O-001 anggaran perangkat.
+- Teks UI berbahasa Inggris (untuk tamu asing): perlu di fase 1 atau menyusul?
