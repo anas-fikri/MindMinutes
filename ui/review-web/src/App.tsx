@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AudioLines, LogOut } from "lucide-react";
-import { ApiError, createClient, readToken, USER_TOKEN_KEY, type AuthConfig, type ReviewClient } from "./api";
+import { ApiError, createClient, readToken, USER_TOKEN_KEY, type AuthConfig, type Me, type ReviewClient } from "./api";
 import { Toast } from "./components/common";
+import { NoAccess } from "./components/console";
+import { AdminConsole, type AdminSection } from "./screens/AdminConsole";
+import { AuthScreen } from "./screens/AuthScreen";
+import { DpoConsole } from "./screens/DpoConsole";
 import { PrivacyCenter } from "./screens/PrivacyCenter";
 import { ReviewScreen } from "./screens/ReviewScreen";
-import { LoginScreen, MeetingList, MinutesView } from "./screens/Screens";
+import { MeetingList, MinutesView } from "./screens/Screens";
 
-type Route = { view: "list" } | { view: "privacy" } | { view: "review"; id: string } | { view: "minutes"; id: string };
+type Route = { view: "list" } | { view: "privacy" } | { view: "review"; id: string } | { view: "minutes"; id: string }
+  | { view: "dpo"; section: "requests" | "audit" } | { view: "admin"; section: AdminSection };
+
+const ADMIN_PATHS: Record<string, AdminSection> = { "": "users", domain: "domains", perangkat: "devices", glosarium: "glossary", retensi: "retention" };
 
 function parseHash(): Route {
-  if (location.hash === "#/privasi") return { view: "privacy" };
-  const m = /^#\/(review|minutes)\/([\w-]+)$/.exec(location.hash);
+  const h = location.hash;
+  if (h === "#/privasi") return { view: "privacy" };
+  if (h === "#/dpo") return { view: "dpo", section: "requests" };
+  if (h === "#/dpo/audit") return { view: "dpo", section: "audit" };
+  const a = /^#\/admin(?:\/([a-z]+))?$/.exec(h);
+  if (a && (a[1] ?? "") in ADMIN_PATHS) return { view: "admin", section: ADMIN_PATHS[a[1] ?? ""]! };
+  const m = /^#\/(review|minutes)\/([\w-]+)$/.exec(h);
   return m ? { view: m[1] as "review" | "minutes", id: m[2]! } : { view: "list" };
 }
 
@@ -27,7 +39,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
   const { t } = useTranslation();
   const client = useMemo(() => injected ?? createClient(), [injected]);
   const [route, setRoute] = useState<Route>(parseHash);
-  const [me, setMe] = useState<{ displayName: string } | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [config, setConfig] = useState<AuthConfig | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
   const [loginError] = useState<string | null>(takeLoginError);
@@ -56,8 +68,11 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
     await auth();
   };
 
-  const go = (r: Route) => { location.hash = r.view === "list" ? "#/" : r.view === "privacy" ? "#/privasi" : `#/${r.view}/${r.id}`; };
-  const section = route.view === "privacy" ? "privacy" : "meetings";
+  const go = (r: Route) => {
+    location.hash = r.view === "list" ? "#/" : r.view === "privacy" ? "#/privasi" : r.view === "review" || r.view === "minutes" ? `#/${r.view}/${r.id}` : "#/";
+  };
+  const section = route.view === "privacy" ? "privacy" : route.view === "dpo" ? "dpo" : route.view === "admin" ? "admin" : "meetings";
+  const roles = me?.roles ?? [];
 
   return (
     <div className="app">
@@ -67,21 +82,27 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
           <nav aria-label={t("app.nav")} className="app__nav">
             <a href="#/" aria-current={section === "meetings" ? "page" : undefined}>{t("app.navMeetings")}</a>
             <a href="#/privasi" aria-current={section === "privacy" ? "page" : undefined}>{t("app.navPrivacy")}</a>
+            {roles.includes("dpo") && <a href="#/dpo" aria-current={section === "dpo" ? "page" : undefined}>{t("app.navDpo")}</a>}
+            {roles.includes("admin") && <a href="#/admin" aria-current={section === "admin" ? "page" : undefined}>{t("app.navAdmin")}</a>}
           </nav>
         )}
         <div className="mm-row">
           {client.mode === "mock" && <span className="mm-badge mm-badge--warning">{t("app.mock")}</span>}
           {me && <span className="mm-cap">{me.displayName}</span>}
-          {me && client.mode === "http" && (
+          {me && (
             <button type="button" className="mm-btn mm-btn--ghost" onClick={() => void logout()}><LogOut size={16} aria-hidden />{t("app.logout")}</button>
           )}
         </div>
       </header>
       <main className="app__main">
         {needLogin ? (
-          <LoginScreen config={config} loginError={loginError} tokenError={tokenErr}
+          <AuthScreen client={client} config={config} loginError={loginError} tokenError={tokenErr} onAuthed={() => void auth()}
             onToken={(tok) => { try { localStorage.setItem(USER_TOKEN_KEY, tok); } catch { /* */ } void auth(); }} />
-        ) : !me ? null : route.view === "review" ? (
+        ) : !me ? null : route.view === "dpo" ? (
+          roles.includes("dpo") ? <DpoConsole client={client} section={route.section} notify={setToast} /> : <NoAccess role="DPO" />
+        ) : route.view === "admin" ? (
+          roles.includes("admin") ? <AdminConsole client={client} section={route.section} notify={setToast} myId={me.personId} /> : <NoAccess role="Admin" />
+        ) : route.view === "review" ? (
           <ReviewScreen client={client} meetingId={route.id} notify={setToast} onBack={() => go({ view: "list" })} onPublished={() => go({ view: "minutes", id: route.id })} />
         ) : route.view === "minutes" ? (
           <MinutesView client={client} meetingId={route.id} onBack={() => go({ view: "list" })} />

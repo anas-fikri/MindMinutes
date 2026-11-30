@@ -24,7 +24,7 @@ export function ReviewQueue({ items, total, focusedKey, onSelect }: { items: Que
         <i style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
       </div>
       {items.length === 0 ? (
-        <p className="banner banner--ok" role="status"><CheckCircle2 size={18} aria-hidden />{t("queue.empty")}</p>
+        <p className="mm-banner mm-banner--ok" role="status"><CheckCircle2 size={18} aria-hidden />{t("queue.empty")}</p>
       ) : (
         <ul className="mm-queue" aria-label={t("queue.title")}>
           {items.slice(0, shown).map((it, i) => (

@@ -125,7 +125,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
         </div>
         <StatusBadges aiUsage={meeting.aiUsage} mode={meeting.mode} retentionDays={meeting.retentionDaysAudio} confidential={meeting.sensitivity === "confidential"} />
       </header>
-      {readOnly && <p className="banner banner--ok" role="status">{t("review.readOnly")}</p>}
+      {readOnly && <p className="mm-banner mm-banner--ok" role="status">{t("review.readOnly")}</p>}
       {audioSrc && <audio ref={audioRef} className="player" controls src={audioSrc} aria-label="Pemutar audio sumber" />}
 
       <div className={`review-grid${readOnly ? " review-grid--readonly" : ""}`}>

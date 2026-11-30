@@ -1,8 +1,8 @@
 # Pemisahan Engine dan UI/UX
 
 > Status: draf arsitektur v0.2, 30 Nov 2026. Dokumen ini menetapkan **batas tanggung jawab** dan **kontrak** antara Engine dan UI/UX, supaya keduanya bisa dikembangkan, diganti, dan diaudit secara terpisah.
-> **Status implementasi:** kerangka engine ada di `engine/src/mindminutes_engine/` (FastAPI, 78 tes) dan sudah diuji terintegrasi dengan `ui/room-recorder` (API perangkat) dan `ui/review-web` (API review `/v1/review`, hak subjek data `/v1/privacy`). Login pengguna: SSO/OIDC pola BFF dengan sesi cookie HttpOnly (D-008), diuji end-to-end dengan Keycloak 26.0.7 dan IdP tiruan; IdP perusahaan final belum dipilih (O-005).
-> Keputusan yang berlaku: D-001 tanpa biaya berulang, D-003 rekam berbasis persetujuan semua peserta, D-004 React, D-005 ruang rapat dulu, D-006 minimalisasi AI, D-007 campuran bahasa ID–EN, D-008 login SSO/OIDC pola BFF. Detailnya di `keputusan.md`.
+> **Status implementasi:** kerangka engine ada di `engine/src/mindminutes_engine/` (FastAPI, 110 tes) dan sudah diuji terintegrasi dengan `ui/room-recorder` (API perangkat) dan `ui/review-web` (review `/v1/review`, hak subjek data `/v1/privacy`, konsol `/v1/admin` & `/v1/dpo`). Masuk: email kantor + batasan domain (D-009, jalur utama) atau SSO/OIDC opsional (D-008, diuji dengan Keycloak 26.0.7); keduanya berakhir di sesi cookie HttpOnly yang sama. Peran admin/DPO ditegakkan engine (D-010).
+> Keputusan yang berlaku: D-001 tanpa biaya berulang, D-003 rekam berbasis persetujuan semua peserta, D-004 React, D-005 ruang rapat dulu, D-006 minimalisasi AI, D-007 campuran bahasa ID–EN, D-008 SSO/OIDC opsional pola BFF, D-009 masuk email + batas domain, D-010 menu sesuai peran. Detailnya di `keputusan.md`.
 
 ## 1. Prinsip pemisahan
 

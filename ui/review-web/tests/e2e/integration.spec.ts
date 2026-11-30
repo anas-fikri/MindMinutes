@@ -90,6 +90,7 @@ test("SSO → review & terbit (Rina) → Privasi Saya (Budi) → akun tak terdaf
   await budi.getByRole("button", { name: "Jeda identifikasi" }).click();
   await expect(budi.getByTestId("vp-status")).toHaveText(/^Dijeda/);
   await budi.getByRole("button", { name: "Hapus permanen" }).click();
+  await budi.getByRole("dialog").getByLabel("Ketik HAPUS untuk melanjutkan").fill("HAPUS");
   await budi.getByRole("dialog").getByRole("button", { name: "Hapus permanen" }).click();
   await expect(budi.getByTestId("vp-status")).toHaveText(/^Tidak aktif/);
 

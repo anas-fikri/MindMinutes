@@ -1,7 +1,8 @@
 import {
-  ApiError, type AccessEvent, type AuthConfig, type Candidate, type CandidatePatch, type Check, type ConsentPurpose, type DataRequest,
-  type DataRequestKind, type MeetingDetail, type MeetingSummary, type Minutes, type MySegment, type PrivacyOverview, type PublishCheck,
-  type PublishResult, type ReviewClient, type Segment,
+  ApiError, type AccessEvent, type AdminSettings, type AdminUser, type AuditPage, type AuditVerify, type AuthConfig, type Candidate,
+  type CandidatePatch, type Check, type ConsentPurpose, type DataRequest, type DataRequestKind, type DeviceInfo, type DpoSummary, type DsrItem,
+  type GlossaryItem, type Me, type MeetingDetail, type MeetingSummary, type Minutes, type MySegment, type PrivacyOverview, type PublishCheck,
+  type PublishResult, type RegistrationPolicy, type RetentionInfo, type ReviewClient, type Role, type Room, type Segment,
 } from "./types";
 
 /** Token PoC (hanya bila engine mengizinkan, mis. dev tanpa IdP). Produksi: sesi cookie dari SSO. */
@@ -29,9 +30,13 @@ export class HttpReviewClient implements ReviewClient {
       },
     });
     if (!res.ok && !ok.includes(res.status)) {
-      let msg = res.statusText;
-      try { msg = (await res.json()).detail ?? msg; } catch { /* bukan JSON */ }
-      throw new ApiError(res.status, String(msg));
+      let msg = res.statusText, reason: string | undefined;
+      try {
+        const b = await res.json();
+        reason = typeof b.reason === "string" ? b.reason : typeof b.detail === "string" ? b.detail : undefined;
+        msg = typeof b.detail === "string" ? b.detail : msg;
+      } catch { /* bukan JSON */ }
+      throw new ApiError(res.status, String(msg), reason);
     }
     if (res.status === 204) return { status: 204, body: undefined as T };
     const ct = res.headers.get("content-type") ?? "";
@@ -42,7 +47,7 @@ export class HttpReviewClient implements ReviewClient {
   private req<T>(path: string, init: RequestInit = {}, ok: number[] = []) { return this.call<T>(`/v1/review${path}`, init, ok); }
   private async priv<T>(path: string, init: RequestInit = {}) { return (await this.call<T>(`/v1/privacy${path}`, init)).body; }
 
-  async me() { return (await this.req<{ personId: string; displayName: string }>("/me")).body; }
+  async me() { return (await this.req<Me>("/me")).body; }
   async listMeetings() { return (await this.req<MeetingSummary[]>("/meetings")).body; }
   async getMeeting(id: string) { return (await this.req<MeetingDetail>(`/meetings/${id}`)).body; }
   async transcript(id: string) { return (await this.req<Segment[]>(`/meetings/${id}/transcript`)).body; }
@@ -88,4 +93,49 @@ export class HttpReviewClient implements ReviewClient {
   accessLog() { return this.priv<AccessEvent[]>("/access-log"); }
   exportData() { return this.priv<Blob>("/export"); }
   consentReceipt(id: string) { return this.priv<Blob>(`/consents/${encodeURIComponent(id)}/receipt`); }
+
+  private async post<T>(path: string, body?: unknown, method = "POST") {
+    return (await this.call<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })).body;
+  }
+  loginPassword(email: string, password: string) { return this.post<Me>("/auth/login", { email, password }); }
+  registerStart(email: string) { return this.post<{ message: string }>("/auth/register/start", { email }); }
+  registerComplete(body: { email: string; code: string; displayName: string; password: string }) { return this.post<Me>("/auth/register/complete", body); }
+  forgotPassword(email: string) { return this.post<{ message: string }>("/auth/password/forgot", { email }); }
+  async resetPassword(body: { email: string; code: string; password: string }) { await this.post("/auth/password/reset", body); }
+
+  private adm<T>(path: string, init: RequestInit = {}) { return this.call<T>(`/v1/admin${path}`, init).then((r) => r.body); }
+  adminUsers(q = "") { return this.adm<AdminUser[]>(`/users?q=${encodeURIComponent(q)}`); }
+  adminCreateUser(body: { displayName: string; email: string }) { return this.post<AdminUser>("/v1/admin/users", body); }
+  adminPatchUser(id: string, body: { active?: boolean; displayName?: string }) { return this.post<AdminUser>(`/v1/admin/users/${encodeURIComponent(id)}`, body, "PATCH"); }
+  adminSetRoles(id: string, roles: Role[]) { return this.post<AdminUser>(`/v1/admin/users/${encodeURIComponent(id)}/roles`, { roles }, "PUT"); }
+  adminRevokeSessions(id: string) { return this.post<{ revoked: number }>(`/v1/admin/users/${encodeURIComponent(id)}/revoke-sessions`); }
+  adminSettings() { return this.adm<AdminSettings>("/settings"); }
+  adminAddDomain(domain: string) { return this.post<{ domains: string[] }>("/v1/admin/domains", { domain }); }
+  adminRemoveDomain(domain: string) { return this.post<{ domains: string[] }>(`/v1/admin/domains/${encodeURIComponent(domain)}`, undefined, "DELETE"); }
+  adminSetRegistration(policy: RegistrationPolicy) { return this.post<{ registration: RegistrationPolicy }>("/v1/admin/settings/registration", { policy }, "PUT"); }
+  adminRooms() { return this.adm<Room[]>("/rooms"); }
+  adminDevices() { return this.adm<DeviceInfo[]>("/devices"); }
+  adminPairDevice(body: { roomId: string; label: string }) { return this.post<{ device: DeviceInfo; token: string }>("/v1/admin/devices", body); }
+  adminRevokeDevice(id: string) { return this.post<DeviceInfo>(`/v1/admin/devices/${encodeURIComponent(id)}/revoke`); }
+  adminGlossary() { return this.adm<GlossaryItem[]>("/glossary"); }
+  adminAddGlossary(body: { canonical: string; variants: string[]; lang: string; type?: string }) { return this.post<GlossaryItem>("/v1/admin/glossary", body); }
+  async adminDeleteGlossary(id: number) { await this.post(`/v1/admin/glossary/${id}`, undefined, "DELETE"); }
+  adminRetention() { return this.adm<RetentionInfo>("/retention"); }
+
+  private dpo<T>(path: string) { return this.call<T>(`/v1/dpo${path}`).then((r) => r.body); }
+  dpoSummary() { return this.dpo<DpoSummary>("/summary"); }
+  dpoRequests(status: "active" | "closed" | "all") { return this.dpo<DsrItem[]>(`/requests?status=${status}`); }
+  dpoUpdateRequest(id: string, body: { status: "in_progress" | "done" | "rejected"; resolution?: string }) {
+    return this.post<DsrItem>(`/v1/dpo/requests/${encodeURIComponent(id)}`, body, "PATCH");
+  }
+  dpoAudit(f: { action?: string; q?: string; before?: number | null; limit?: number }) {
+    const p = new URLSearchParams();
+    if (f.action) p.set("action", f.action);
+    if (f.q) p.set("q", f.q);
+    if (f.before) p.set("before", String(f.before));
+    p.set("limit", String(f.limit ?? 50));
+    return this.dpo<AuditPage>(`/audit?${p}`);
+  }
+  dpoAuditActions() { return this.dpo<string[]>("/audit/actions"); }
+  dpoAuditVerify() { return this.dpo<AuditVerify>("/audit/verify"); }
 }

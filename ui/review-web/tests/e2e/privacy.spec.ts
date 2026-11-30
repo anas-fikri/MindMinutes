@@ -102,6 +102,8 @@ test("Privasi Saya: jeda, tarik persetujuan, bukan saya, unduh, permintaan DPO, 
   await page.getByRole("button", { name: "Hapus permanen" }).click();
   const del = page.getByRole("dialog", { name: "Hapus sidik suara secara permanen?" });
   await bothThemes(page, "dialog hapus sidik suara");
+  await expect(del.getByRole("button", { name: "Hapus permanen" })).toBeDisabled(); // DestructiveConfirm: ketik HAPUS dulu
+  await del.getByLabel("Ketik HAPUS untuk melanjutkan").fill("hapus");
   await del.getByRole("button", { name: "Hapus permanen" }).click();
   await expect(vp).toHaveText(/^Tidak aktif/);
   await expect(page.locator('.consent-list li[data-purpose="voiceprint"] .mm-status')).toHaveText("Tidak setuju / ditarik");

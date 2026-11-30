@@ -6,7 +6,7 @@ Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia (dengan sisipan In
 - **Minim AI**: logika deterministik dulu, AI hanya lokal.
 - **Self-hosted tanpa biaya berulang**: hanya biaya server.
 
-> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **web review notulen + Privasi Saya** (`ui/review-web`), sudah terintegrasi dan diuji end-to-end: login SSO → rekam dengan persetujuan → proses → review → terbit → hak subjek data. Fokus fase 1: **rapat di ruang rapat**.
+> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **aplikasi web** (`ui/review-web`: review notulen, Privasi Saya, konsol Admin & DPO), sudah terintegrasi dan diuji end-to-end: masuk dengan email kantor (atau SSO) → rekam dengan persetujuan → proses → review → terbit → hak subjek data → DPO menjawab dalam tenggat. Fokus fase 1: **rapat di ruang rapat**.
 
 ## Keputusan utama
 
@@ -21,14 +21,16 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 | D-005 | Ruang rapat dulu |
 | D-006 | Minimalkan AI: rule engine + tombol Tandai + konfirmasi manusia. LLM lokal opsional, default OFF. |
 | D-007 | Dukung campuran Bahasa Indonesia–Inggris |
-| D-008 | Login SSO/OIDC pola BFF: cookie sesi HttpOnly, UI & API satu origin |
+| D-008 | SSO/OIDC (opsional) pola BFF: cookie sesi HttpOnly, UI & API satu origin |
+| D-009 | Masuk/daftar dengan email kantor + batasan domain (jalur utama) |
+| D-010 | Satu aplikasi web, menu sesuai peran; admin ≠ DPO (pemisahan tugas) |
 
 ## Struktur repo: Engine dan UI/UX dipisah
 
 | Folder | Isi | Pemilik |
 |---|---|---|
 | [`engine/`](engine/) | Layanan headless (FastAPI, kerangka v0.1): consent gate, ingest terenkripsi, pipeline ASR/diarization/identifikasi, rule engine, audit, retensi. Plus `experiments/` akurasi. | Tim engine |
-| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (review & terbit notulen + Privasi Saya, v0.2), konsol admin/DPO (belum), [`design-system/`](ui/design-system/) | Tim UI/UX |
+| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (aplikasi web v0.3: review, Privasi Saya, konsol Admin & DPO), [`design-system/`](ui/design-system/) (v0.3) | Tim UI/UX |
 | [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI, kebijakan AI, log keputusan | Bersama |
 | [`docs/engine/`](docs/engine/) | Riset akurasi, hasil eksperimen, campuran bahasa | Tim engine |
 | [`docs/ux/`](docs/ux/) | Kebutuhan UX + PDP, design system | Tim UI/UX |

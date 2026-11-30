@@ -1,11 +1,15 @@
-# ui/review-web — Web review notulen & Privasi Saya (React)
+# ui/review-web — Aplikasi web MindMinutes (React)
 
-> Status: **v0.2 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
-> - 13 unit test
-> - e2e mock + axe (terang & gelap, desktop & ponsel): review → terbit, Privasi Saya
+> Status: **v0.3 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
+> - 16 unit test
+> - e2e mock + axe (terang & gelap, desktop & ponsel): masuk/daftar, review → terbit, Privasi Saya, konsol Admin & DPO
+> - integrasi browser ↔ engine dengan **masuk email** (`tests/e2e/integration-email.spec.ts`): daftar dengan kode dari email, batas domain, konsol Admin & DPO, jawaban DSR sampai ke pemohon, reset sandi, pendaftaran ditutup
 > - integrasi browser ↔ engine ↔ IdP OIDC (`tests/e2e/integration.spec.ts`), dengan IdP tiruan **dan Keycloak 26.0.7**: login SSO, cookie sesi, CSRF, review, Privasi Saya, akun tak terdaftar/belum terverifikasi, logout yang mengakhiri sesi SSO
 
-Dua fungsi:
+Satu aplikasi, menu sesuai peran (D-010):
+- **Masuk/daftar dengan email kantor** (D-009), SSO perusahaan sebagai opsi.
+- **Konsol DPO** (peran `dpo`): permintaan hak subjek data dengan SLA, log audit + verifikasi integritas.
+- **Konsol Admin** (peran `admin`): pengguna & peran, domain & pendaftaran, perangkat ruangan (token sekali tampil), glosarium, retensi.
 - **Review notulen**: notulis memeriksa hasil engine lalu **menerbitkan** notulen. Kandidat keputusan/tugas berasal dari **rule engine** (D-006); layar ini menampilkan saran beserta alasannya, manusia yang memutuskan.
 - **Privasi Saya**: setiap karyawan melihat dan mengendalikan data pribadinya (UU PDP), sesuai design system §4.9.
 
@@ -21,9 +25,11 @@ Rapat saya → Buka review
 
 Keyboard: `J`/`K` pindah item, `Enter` aksi utama, `E` lompat ke item, `Spasi` putar 5 detik.
 
-## Masuk: SSO perusahaan (D-008)
+## Masuk: email kantor (D-009) atau SSO (D-008)
 
-Tombol "Masuk dengan SSO perusahaan" mengarah ke `/auth/login` engine. Setelah login di IdP, engine memasang **cookie sesi HttpOnly** (`__Host-mm_session`, SameSite=Strict) yang tidak bisa dibaca JavaScript, jadi tidak ada token di `localStorage`. Setiap request membawa `X-Requested-With: mindminutes` untuk cek CSRF engine.
+**Email:** tab Masuk/Daftar. Daftar = email → kode 6 digit dari email → nama + kata sandi. Domain di luar daftar admin ditolak sebelum kode dikirim. Pesan "kode dikirim" dan "email atau kata sandi salah" sengaja sama apa pun keadaan akun (anti-enumerasi). Mode demo: kodenya selalu `123456`.
+
+**SSO (opsional):** tombol "Masuk dengan SSO perusahaan" mengarah ke `/auth/login` engine. Setelah login di IdP, engine memasang **cookie sesi HttpOnly** (`__Host-mm_session`, SameSite=Strict) yang tidak bisa dibaca JavaScript, jadi tidak ada token di `localStorage`. Setiap request membawa `X-Requested-With: mindminutes` untuk cek CSRF engine.
 
 **UI dan API wajib satu origin.** Dev/preview: proxy Vite meneruskan `/v1` dan `/auth` ke `VITE_ENGINE_URL`. Produksi: reverse proxy (contoh Caddy di `engine/README.md`).
 
@@ -95,6 +101,7 @@ Buka http://localhost:5174, klik "Masuk dengan SSO perusahaan", pilih pengguna d
 | `npm test` | Unit test (Vitest): logika antrean, aturan mock = aturan server, `CandidateCard`, layar masuk |
 | `npm run e2e` | Playwright + axe dengan mock: review → terbit → notulen, Privasi Saya, tema terang/gelap, ponsel 390 px |
 | `MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off` | Integrasi browser ↔ engine ↔ dev IdP. Mengubah data: jalankan pada engine yang baru di-seed. Langkah lengkap ada di kepala file spec. |
+| `MM_E2E_EMAIL=1 MM_E2E_OUTBOX=$MM_DATA_DIR/outbox VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration-email --trace off` | Integrasi masuk email + konsol dengan engine sungguhan (kode dibaca dari outbox engine). Langkah lengkap di kepala file spec. |
 | tambah `MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD=…` | Sama, dengan form login **Keycloak sungguhan** (realm dari `engine/devtools/keycloak_dev_realm.py`). Termasuk cek bahwa setelah "Keluar", masuk lagi wajib isi sandi. |
 
 ## Konfigurasi
@@ -112,7 +119,8 @@ Mode token PoC (hanya dev tanpa IdP) menyimpan token di `localStorage['mm.userTo
 | `src/api/` | Kontrak `ReviewClient`, klien HTTP, mock (aturan sama dengan server) |
 | `src/review/queue.ts` | Antrean review: logika murni, tanpa AI |
 | `src/components/` | `Transcript`, `CandidateCard`, `ReviewQueue`/`PublishGate`, `SpeakerChip`, `RenameDialog`, `Modal`, `Toast` |
-| `src/screens/` | `ReviewScreen`, `MeetingList`, `MinutesView`, `LoginScreen`, `PrivacyCenter` |
+| `src/screens/` | `AuthScreen`, `ReviewScreen`, `MeetingList`, `MinutesView`, `PrivacyCenter`, `DpoConsole`, `AdminConsole` |
+| `src/components/console.tsx` | `SlaBadge`, `DestructiveConfirm`, `OneTimeSecret`, `SubNav` (design system §4.20–4.24) |
 | `src/i18n/id.json` | Semua teks UI (Bahasa Indonesia) |
 | `src/styles/app.css` | Tata letak. Komponen inti dari `ui/design-system` (token di-generate oleh `../design-system/build-tokens.mjs`). |
 

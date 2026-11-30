@@ -1,8 +1,18 @@
 import {
-  ApiError, type AccessEvent, type Candidate, type CandidatePatch, type Check, type ConsentItem, type ConsentPurpose, type DataRequest,
-  type DataRequestKind, type MeetingDetail, type Minutes, type PrivacyOverview, type PublishResult, type ReviewClient, type Segment,
-  type StandingState, type VoiceprintStatus,
+  ApiError, type AccessEvent, type AdminUser, type AuditRow, type Candidate, type CandidatePatch, type Check, type ConsentItem, type ConsentPurpose,
+  type DataRequest, type DataRequestKind, type DeviceInfo, type DsrItem, type GlossaryItem, type Me, type MeetingDetail, type Minutes,
+  type PrivacyOverview, type PublishResult, type RegistrationPolicy, type ReviewClient, type Role, type Segment, type SlaState, type StandingState,
+  type VoiceprintStatus,
 } from "./types";
+
+/** Kode verifikasi tetap di mode demo (tidak ada email sungguhan). */
+export const DEMO_CODE = "123456";
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+function slaOf(d: { status: string; dueAt: string }): SlaState {
+  if (d.status === "done" || d.status === "rejected") return "done";
+  const left = new Date(d.dueAt).getTime() - Date.now();
+  return left < 0 ? "overdue" : left <= 24 * 3600_000 ? "soon" : "ok";
+}
 
 /**
  * Engine tiruan untuk pengembangan & demo. Data fiktif, sama dengan `mm-engine seed-demo --review-sample`.
@@ -88,7 +98,10 @@ export class MockReviewClient implements ReviewClient {
     ];
   }
 
-  me() { return this.ok({ personId: "u-rina", displayName: "Rina Wulandari" }); }
+  me() {
+    if (!this.user) return Promise.reject(new ApiError(401, "perlu login"));
+    return this.ok(this.user);
+  }
   listMeetings() {
     const pending = this.meeting.status === "ready_for_review" ? this.checks().filter((c) => !c.ok && c.id !== "recipients").reduce((a, c) => a + c.count, 0) : 0;
     return this.ok([
@@ -195,15 +208,18 @@ export class MockReviewClient implements ReviewClient {
     { id: "c-rec-std", purpose: "recording", scope: "standing", meetingTitle: null, granted: true, channel: "app", noticeVersion: "v1.2",
       decidedAt: day(-200).toISOString(), withdrawnAt: null },
   ];
-  private reqs: DataRequest[] = [];
+  private get reqs(): DataRequest[] {
+    return this.dsrs.filter((d) => d.personId === "u-rina").map(({ id, kind, meetingId, meetingTitle, details, status, createdAt, dueAt, resolvedAt, resolution }) =>
+      ({ id, kind, meetingId, meetingTitle, details, status, createdAt, dueAt, resolvedAt, resolution }));
+  }
   private notMeCount = 0;
   private log: AccessEvent[] = [
     { at: day(-1, 11).toISOString(), actor: "Anda", action: "auth.login", meetingTitle: null, detail: { method: "oidc" } },
     { at: day(-6, 10).toISOString(), actor: "Anda", action: "minutes.published", meetingTitle: "Review SLA Pengiriman (minggu lalu)", detail: { version: 1 } },
   ];
 
-  authConfig() { return this.ok({ oidc: false, userTokens: false }); }
-  logout() { return this.ok(null); }
+  authConfig() { return this.ok({ oidc: false, userTokens: false, password: true, registration: this.policy, domains: [...this.domains] }); }
+  logout() { this.user = null; return this.ok(null); }
 
   private mine(s: Segment) { return s.displayName === this.me_ && s.identitySource !== "unknown"; }
   private overview(): PrivacyOverview {
@@ -266,8 +282,9 @@ export class MockReviewClient implements ReviewClient {
     const r: DataRequest = { id: `dsr-${++this.n}`, kind: body.kind, meetingId: body.meetingId ?? null,
       meetingTitle: body.meetingId === this.meeting.id ? this.meeting.title : body.meetingId ? "Review SLA Pengiriman (minggu lalu)" : null,
       details: body.details.trim(), status: "open", createdAt: now.toISOString(), dueAt: due.toISOString(), resolvedAt: null, resolution: "" };
-    this.reqs.unshift(r);
+    this.dsrs.unshift({ ...r, sla: "ok", personId: "u-rina", personName: this.me_, personEmail: "rina@mindminutes.example" });
     this.event("dsr.created", { kind: body.kind });
+    this.audit("dsr.created", `dsr:${r.id}`, { kind: body.kind });
     return this.ok(r);
   }
   accessLog() { return this.ok(this.log); }
@@ -285,4 +302,220 @@ export class MockReviewClient implements ReviewClient {
     return new Blob([JSON.stringify({ format: "mindminutes.consent-receipt.v1", receiptId: c.id, subject: { personId: "u-rina", displayName: this.me_ }, ...c }, null, 2)],
       { type: "application/json" });
   }
+
+  // --- Masuk/daftar email (mode demo: kode verifikasi selalu DEMO_CODE) ------------------------
+  private user: Me | null = { personId: "u-rina", displayName: "Rina Wulandari", email: "rina@mindminutes.example", roles: ["admin", "dpo"] };
+  private policy: RegistrationPolicy = "open";
+  private domains = new Set(["mindminutes.example"]);
+  private accounts = new Map<string, { pw: string; me: Me }>([
+    ["rina@mindminutes.example", { pw: "kopi-tubruk-rapat-pagi", me: { personId: "u-rina", displayName: "Rina Wulandari", email: "rina@mindminutes.example", roles: ["admin", "dpo"] } }],
+  ]);
+  private pending = new Map<string, "register" | "reset">();
+  private fail(reason: string, status = 400): never { throw new ApiError(status, reason, reason); }
+  private email(raw: string) {
+    const e = raw.trim().toLowerCase();
+    if (!/^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e)) this.fail("invalid_email", 422);
+    return e;
+  }
+  private pwCheck(pw: string, email: string) {
+    if (pw.length < 10) this.fail("password_too_short", 422);
+    if (["password123", "1234567890", "qwerty12345"].includes(pw.toLowerCase())) this.fail("password_too_common", 422);
+    const local = email.split("@")[0]!;
+    if (local.length >= 4 && pw.toLowerCase().includes(local)) this.fail("password_contains_email", 422);
+  }
+  private readonly sent = { message: `Jika email ini bisa dipakai, kode sudah dikirim. (Mode demo: kodenya ${DEMO_CODE}.)` };
+
+  async loginPassword(email: string, password: string) {
+    const acc = this.accounts.get(email.trim().toLowerCase());
+    if (!acc || acc.pw !== password) this.fail("bad_credentials", 401);
+    this.user = acc.me;
+    return this.ok(acc.me);
+  }
+  async registerStart(raw: string) {
+    const e = this.email(raw);
+    if (this.policy === "off") this.fail("registration_closed", 403);
+    if (!this.domains.has(e.split("@")[1]!)) this.fail("domain_not_allowed", 422);
+    if (!this.accounts.has(e)) this.pending.set(e, "register");
+    return this.ok(this.sent);
+  }
+  async registerComplete(b: { email: string; code: string; displayName: string; password: string }) {
+    const e = this.email(b.email);
+    this.pwCheck(b.password, e);
+    if (b.code.trim() !== DEMO_CODE || this.pending.get(e) !== "register") this.fail("code_invalid");
+    this.pending.delete(e);
+    const me: Me = { personId: `u-${++this.n}`, displayName: b.displayName.trim(), email: e, roles: [] };
+    this.accounts.set(e, { pw: b.password, me });
+    this.users.push({ id: me.personId, displayName: me.displayName, email: e, active: true, roles: [], hasPassword: true, sso: false, lastLoginAt: new Date().toISOString() });
+    this.user = me;
+    return this.ok(me);
+  }
+  async forgotPassword(raw: string) {
+    const e = this.email(raw);
+    if (this.accounts.has(e)) this.pending.set(e, "reset");
+    return this.ok(this.sent);
+  }
+  async resetPassword(b: { email: string; code: string; password: string }) {
+    const e = this.email(b.email);
+    this.pwCheck(b.password, e);
+    if (b.code.trim() !== DEMO_CODE || this.pending.get(e) !== "reset") this.fail("code_invalid");
+    this.pending.delete(e);
+    this.accounts.get(e)!.pw = b.password;
+    await this.ok(undefined);
+  }
+
+  // --- Konsol Admin ----------------------------------------------------------------------------
+  private users: AdminUser[] = [
+    ["u-rina", "Rina Wulandari", ["admin", "dpo"], true, -1], ["u-budi", "Budi Santoso", [], true, -2], ["u-andi", "Andi Pratama", [], false, null],
+    ["u-sari", "Sari Dewi", [], true, -3], ["u-yudi", "Yudi Hartono", [], false, null], ["u-dewi", "Dewi Lestari", [], true, -10],
+  ].map(([id, name, roles, pw, last]) => ({ id: id as string, displayName: name as string, email: `${(id as string).slice(2)}@mindminutes.example`, active: true,
+    roles: roles as Role[], hasPassword: pw as boolean, sso: false, lastLoginAt: last === null ? null : day(last as number).toISOString() }));
+  private devices: DeviceInfo[] = [{ id: "dev-merapi-1", roomId: "room-merapi-3", roomName: "Ruang Merapi · Lt. 3", label: "Tablet Merapi",
+    createdAt: day(-30).toISOString(), lastSeenAt: day(-1, 9).toISOString(), revokedAt: null }];
+  private glossary: GlossaryItem[] = ([["linehaul", ["lain hol", "lainhaul", "line hol"], "en"], ["follow up", ["folo ap", "follow ap", "folow up"], "en"],
+    ["deadline", ["dedlain", "ded line"], "en"], ["manifest", ["manifes"], "id"], ["POD", ["pi o di", "p o d"], "en"], ["AWB", ["a w b", "ei dabelyu bi"], "en"],
+    ["COD", ["si o di"], "en"], ["Rungkut", [], "id"], ["Surabaya", [], "id"]] as Array<[string, string[], string]>)
+    .map(([canonical, variants, lang], i) => ({ id: i + 1, canonical, variants, lang, type: "term" }));
+  private userOf(id: string) { const u = this.users.find((x) => x.id === id); if (!u) this.fail("pengguna tidak ada", 404); return u; }
+
+  adminUsers(q = "") {
+    const k = q.trim().toLowerCase();
+    return this.ok(this.users.filter((u) => !k || u.displayName.toLowerCase().includes(k) || (u.email ?? "").includes(k)));
+  }
+  async adminCreateUser(b: { displayName: string; email: string }) {
+    const e = this.email(b.email);
+    if (!this.domains.has(e.split("@")[1]!)) this.fail("domain_not_allowed", 422);
+    if (this.users.some((u) => u.email === e)) this.fail("email_exists", 409);
+    const u: AdminUser = { id: `u-${++this.n}`, displayName: b.displayName.trim(), email: e, active: true, roles: [], hasPassword: false, sso: false, lastLoginAt: null };
+    this.users.push(u);
+    this.audit("person.created", `person:${u.id}`);
+    return this.ok(u);
+  }
+  async adminPatchUser(id: string, b: { active?: boolean; displayName?: string }) {
+    const u = this.userOf(id);
+    if (b.active === false && id === this.user?.personId) this.fail("self", 409);
+    if (b.active !== undefined && b.active !== u.active) { u.active = b.active; this.audit(b.active ? "person.activated" : "person.deactivated", `person:${id}`); }
+    if (b.displayName) u.displayName = b.displayName;
+    return this.ok(u);
+  }
+  async adminSetRoles(id: string, roles: Role[]) {
+    const u = this.userOf(id);
+    if (u.roles.includes("admin") && !roles.includes("admin") && this.users.filter((x) => x.roles.includes("admin")).length <= 1) this.fail("last_admin", 409);
+    u.roles = [...roles].sort() as Role[];
+    if (id === this.user?.personId && this.user) this.user = { ...this.user, roles: u.roles };
+    this.audit("role.changed", `person:${id}`, { roles: u.roles });
+    return this.ok(u);
+  }
+  adminRevokeSessions(id: string) { this.userOf(id); this.audit("auth.sessions_revoked", `person:${id}`); return this.ok({ revoked: 1 }); }
+  adminSettings() { return this.ok({ registration: this.policy, domains: [...this.domains].sort(), oidc: false, sessionIdleMinutes: 60, sessionMaxHours: 10, mail: "demo" }); }
+  async adminAddDomain(raw: string) {
+    const d = raw.trim().toLowerCase().replace(/^@/, "");
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d)) this.fail("invalid_domain", 422);
+    if (!this.domains.has(d)) { this.domains.add(d); this.audit("domain.allowed", `domain:${d}`); }
+    return this.ok({ domains: [...this.domains].sort() });
+  }
+  async adminRemoveDomain(d: string) {
+    if (!this.domains.delete(d)) this.fail("domain tidak ada", 404);
+    this.audit("domain.removed", `domain:${d}`);
+    return this.ok({ domains: [...this.domains].sort() });
+  }
+  adminSetRegistration(policy: RegistrationPolicy) { this.policy = policy; this.audit("settings.registration", "settings:registration", { policy }); return this.ok({ registration: policy }); }
+  adminRooms() { return this.ok([{ id: "room-merapi-3", name: "Ruang Merapi · Lt. 3" }, { id: "room-bromo-2", name: "Ruang Bromo · Lt. 2" }]); }
+  adminDevices() { return this.ok(this.devices); }
+  async adminPairDevice(b: { roomId: string; label: string }) {
+    const roomName = b.roomId === "room-bromo-2" ? "Ruang Bromo · Lt. 2" : "Ruang Merapi · Lt. 3";
+    const d: DeviceInfo = { id: `dev-${++this.n}`, roomId: b.roomId, roomName, label: b.label, createdAt: new Date().toISOString(), lastSeenAt: null, revokedAt: null };
+    this.devices.unshift(d);
+    this.audit("device.paired", `device:${d.id}`, { room: b.roomId });
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
+    return this.ok({ device: d, token: `mmd_demo_${rnd}` });
+  }
+  async adminRevokeDevice(id: string) {
+    const d = this.devices.find((x) => x.id === id);
+    if (!d) this.fail("perangkat tidak ada", 404);
+    d.revokedAt ??= new Date().toISOString();
+    this.audit("device.revoked", `device:${id}`);
+    return this.ok(d);
+  }
+  adminGlossary() { return this.ok([...this.glossary].sort((a, b) => a.canonical.localeCompare(b.canonical))); }
+  async adminAddGlossary(b: { canonical: string; variants: string[]; lang: string; type?: string }) {
+    if (this.glossary.some((g) => g.canonical.toLowerCase() === b.canonical.trim().toLowerCase())) this.fail("istilah sudah ada", 409);
+    const g: GlossaryItem = { id: ++this.n + 100, canonical: b.canonical.trim(), variants: [...new Set(b.variants.map((v) => v.trim().toLowerCase()).filter(Boolean))].sort(),
+      lang: b.lang, type: b.type ?? "term" };
+    this.glossary.push(g);
+    this.audit("glossary.added", `glossary:${g.id}`, { canonical: g.canonical });
+    return this.ok(g);
+  }
+  async adminDeleteGlossary(id: number) { this.glossary = this.glossary.filter((g) => g.id !== id); this.audit("glossary.removed", `glossary:${id}`); await this.ok(undefined); }
+  adminRetention() {
+    return this.ok({ audioDaysDefault: 30, confidentialPurgeOnPublish: true, voiceprintIdleDays: 365, sessionIdleMinutes: 60, sessionMaxHours: 10, dsrSlaHours: 72,
+      recordingsWithAudio: 1, lastPurgeAt: day(-1, 3).toISOString() });
+  }
+
+  // --- Konsol DPO --------------------------------------------------------------------------------
+  private dsrs: DsrItem[] = [
+    { id: "dsr-a1", kind: "erasure", status: "open", personId: "u-budi", personName: "Budi Santoso", personEmail: "budi@mindminutes.example", meetingId: "m-ops-kemarin",
+      meetingTitle: "Rapat Operasional Hub Surabaya (kemarin)", details: "Mohon hapus ucapan saya di menit 13 dari rekaman.", createdAt: hoursFromNow(-77), dueAt: hoursFromNow(-5),
+      resolvedAt: null, resolution: "", sla: "overdue" },
+    { id: "dsr-a2", kind: "correction", status: "open", personId: "u-sari", personName: "Sari Dewi", personEmail: "sari@mindminutes.example", meetingId: null,
+      meetingTitle: null, details: "Nama saya tertulis salah di notulen rapat SLA minggu lalu.", createdAt: hoursFromNow(-54), dueAt: hoursFromNow(18), resolvedAt: null, resolution: "", sla: "soon" },
+    { id: "dsr-a3", kind: "restriction", status: "in_progress", personId: "u-andi", personName: "Andi Pratama", personEmail: "andi@mindminutes.example", meetingId: null,
+      meetingTitle: null, details: "Mohon jangan pakai suara saya untuk identifikasi otomatis.", createdAt: hoursFromNow(-12), dueAt: hoursFromNow(60), resolvedAt: null, resolution: "", sla: "ok" },
+    { id: "dsr-a4", kind: "objection", status: "done", personId: "u-yudi", personName: "Yudi Hartono", personEmail: "yudi@mindminutes.example", meetingId: null,
+      meetingTitle: null, details: "Keberatan atas rekaman rapat tanpa pemberitahuan.", createdAt: day(-5).toISOString(), dueAt: day(-2).toISOString(), resolvedAt: day(-3).toISOString(),
+      resolution: "Rapat tersebut memakai Catatan Manual; tidak ada rekaman. Bukti persetujuan terlampir.", sla: "done" },
+  ];
+  private auditLog: AuditRow[] = (() => {
+    const acts: Array<[string, string, string, Record<string, unknown>]> = [
+      ["person:u-rina", "auth.login", "session:ws-1", { method: "password" }], ["person:u-rina", "audio.played", "recording:rec-1", { start: 13, end: 17 }],
+      ["person:u-rina", "candidate.updated", "candidate:c1", { status: "confirmed" }], ["system:retention", "retention.audio_purged", "recording:rec-0", { retention_days: 30 }],
+      ["person:u-budi", "privacy.exported", "person:u-budi", {}], ["anonymous", "auth.login_failed", "email:3fa9c1d2e4b5a6f7", { reason: "bad_credentials" }],
+      ["person:u-sari", "dsr.created", "dsr:dsr-a2", { kind: "correction" }], ["person:u-rina", "minutes.published", "minutes:mom-sla-1", { version: 1 }],
+    ];
+    const names: Record<string, string> = { "person:u-rina": "Rina Wulandari", "person:u-budi": "Budi Santoso", "person:u-sari": "Sari Dewi",
+      "system:retention": "Sistem (retensi)", anonymous: "Tidak dikenal" };
+    return Array.from({ length: 64 }, (_, i) => {
+      const [a, action, resource, detail] = acts[i % acts.length]!;
+      return { id: 64 - i, at: new Date(Date.now() - (i + 1) * 47 * 60_000).toISOString(), actor: a, actorLabel: names[a] ?? a, action, resource, detail };
+    });
+  })();
+  private audit(action: string, resource: string, detail: Record<string, unknown> = {}) {
+    const id = (this.auditLog[0]?.id ?? 0) + 1;
+    this.auditLog.unshift({ id, at: new Date().toISOString(), actor: `person:${this.user?.personId ?? "u-rina"}`, actorLabel: this.user?.displayName ?? this.me_, action, resource, detail });
+  }
+
+  dpoSummary() {
+    const active = this.dsrs.filter((d) => d.status === "open" || d.status === "in_progress").map((d) => ({ ...d, sla: slaOf(d) }));
+    return this.ok({ overdue: active.filter((d) => d.sla === "overdue").length, dueSoon: active.filter((d) => d.sla === "soon").length,
+      open: active.filter((d) => d.status === "open").length, inProgress: active.filter((d) => d.status === "in_progress").length,
+      closed30d: this.dsrs.length - active.length, auditEvents24h: this.auditLog.filter((e) => Date.now() - new Date(e.at).getTime() < 86_400_000).length });
+  }
+  dpoRequests(status: "active" | "closed" | "all") {
+    const all = this.dsrs.map((d) => ({ ...d, sla: slaOf(d) }));
+    const act = (d: DsrItem) => d.status === "open" || d.status === "in_progress";
+    const list = status === "active" ? all.filter(act).sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+      : status === "closed" ? all.filter((d) => !act(d)) : all;
+    return this.ok(list);
+  }
+  async dpoUpdateRequest(id: string, b: { status: "in_progress" | "done" | "rejected"; resolution?: string }) {
+    const d = this.dsrs.find((x) => x.id === id);
+    if (!d) this.fail("permintaan tidak ada", 404);
+    if (d.status === "done" || d.status === "rejected") this.fail("permintaan sudah ditutup", 409);
+    if (b.status !== "in_progress" && (b.resolution ?? "").trim().length < 10) this.fail("resolution_required", 422);
+    d.status = b.status;
+    if (b.resolution?.trim()) d.resolution = b.resolution.trim();
+    if (b.status !== "in_progress") d.resolvedAt = new Date().toISOString();
+    this.audit("dsr.updated", `dsr:${id}`, { status: b.status });
+    return this.ok({ ...d, sla: slaOf(d) });
+  }
+  dpoAudit(f: { action?: string; q?: string; before?: number | null; limit?: number }) {
+    const lim = f.limit ?? 50;
+    let rows = this.auditLog.filter((e) => (!f.before || e.id < f.before)
+      && (!f.action || (f.action.endsWith(".") ? e.action.startsWith(f.action) : e.action === f.action))
+      && (!f.q || e.resource.includes(f.q) || e.actor.includes(f.q)));
+    const more = rows.length > lim;
+    rows = rows.slice(0, lim);
+    return this.ok({ items: rows, nextBefore: more ? rows[rows.length - 1]!.id : null });
+  }
+  dpoAuditActions() { return this.ok([...new Set(this.auditLog.map((e) => e.action))].sort()); }
+  dpoAuditVerify() { this.audit("audit.verified", "audit:chain", { ok: true }); return this.ok({ ok: true, brokenAt: null, count: this.auditLog.length - 1 }); }
 }

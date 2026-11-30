@@ -50,15 +50,17 @@ export function Toast({ message, onClose }: { message: string; onClose: () => vo
   );
 }
 
-export function Modal({ open, onOpenChange, title, description, icon, children }: {
+/** tone: privacy HANYA untuk persetujuan/biometrik/hak subjek data (token domain terkunci); danger untuk aksi permanen. */
+export function Modal({ open, onOpenChange, title, description, icon, children, tone = "neutral" }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; icon: ReactNode; children: ReactNode;
+  tone?: "neutral" | "privacy" | "danger";
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="mm-overlay" />
         <Dialog.Content className="mm-dialog mm-dialog--modal">
-          <span className="mm-dialog__icon">{icon}</span>
+          <span className={`mm-dialog__icon${tone === "neutral" ? "" : ` mm-dialog__icon--${tone}`}`}>{icon}</span>
           <Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
           <Dialog.Description asChild><p>{description}</p></Dialog.Description>
           {children}

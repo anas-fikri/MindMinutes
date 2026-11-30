@@ -45,7 +45,10 @@ export interface Minutes { id: string; version: number; publishedAt: string; sna
 export type PublishResult = { ok: true; minutes: Minutes } | { ok: false; checks: Check[] };
 
 // --- Login & Privasi Saya (engine: api/auth.py, api/privacy.py) ---
-export interface AuthConfig { oidc: boolean; userTokens: boolean }
+export type RegistrationPolicy = "open" | "directory" | "off";
+export interface AuthConfig { oidc: boolean; userTokens: boolean; password?: boolean; registration?: RegistrationPolicy; domains?: string[] }
+export type Role = "admin" | "dpo";
+export interface Me { personId: string; displayName: string; email?: string | null; roles?: Role[] }
 export type StandingState = "granted" | "not_granted" | "none";
 export type ConsentPurpose = "recording" | "voiceprint" | "local_ai_summary";
 
@@ -72,13 +75,38 @@ export interface PrivacyOverview {
   voiceprint: VoiceprintStatus; consents: ConsentItem[]; meetings: MyMeeting[]; requests: DataRequest[]; dsrSlaHours: number;
 }
 
+// --- Konsol Admin (engine: api/admin.py) ---
+export interface AdminUser {
+  id: string; displayName: string; email: string | null; active: boolean; roles: Role[]; hasPassword: boolean; sso: boolean; lastLoginAt: string | null;
+}
+export interface AdminSettings { registration: RegistrationPolicy; domains: string[]; oidc: boolean; sessionIdleMinutes: number; sessionMaxHours: number; mail: string }
+export interface Room { id: string; name: string }
+export interface DeviceInfo { id: string; roomId: string; roomName: string; label: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null }
+export interface GlossaryItem { id: number; canonical: string; variants: string[]; lang: string; type: string }
+export interface RetentionInfo {
+  audioDaysDefault: number; confidentialPurgeOnPublish: boolean; voiceprintIdleDays: number; sessionIdleMinutes: number; sessionMaxHours: number;
+  dsrSlaHours: number; recordingsWithAudio: number; lastPurgeAt: string | null;
+}
+
+// --- Konsol DPO (engine: api/dpo.py) ---
+export type SlaState = "overdue" | "soon" | "ok" | "done";
+export interface DsrItem {
+  id: string; kind: DataRequestKind; status: DataRequest["status"]; sla: SlaState; personId: string; personName: string; personEmail: string | null;
+  meetingId: string | null; meetingTitle: string | null; details: string; createdAt: string; dueAt: string; resolvedAt: string | null; resolution: string;
+}
+export interface DpoSummary { overdue: number; dueSoon: number; open: number; inProgress: number; closed30d: number; auditEvents24h: number }
+export interface AuditRow { id: number; at: string; actor: string; actorLabel: string; action: string; resource: string; detail: Record<string, unknown> }
+export interface AuditPage { items: AuditRow[]; nextBefore: number | null }
+export interface AuditVerify { ok: boolean; brokenAt: number | null; count: number }
+
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) { super(message); }
+  /** `reason` = kode mesin dari engine (mis. "domain_not_allowed"); UI memetakannya ke teks yang aman. */
+  constructor(public readonly status: number, message: string, public readonly reason?: string) { super(message); }
 }
 
 export interface ReviewClient {
   readonly mode: "http" | "mock";
-  me(): Promise<{ personId: string; displayName: string }>;
+  me(): Promise<Me>;
   listMeetings(): Promise<MeetingSummary[]>;
   getMeeting(id: string): Promise<MeetingDetail>;
   transcript(id: string): Promise<Segment[]>;
@@ -96,6 +124,11 @@ export interface ReviewClient {
 
   // Login
   authConfig(): Promise<AuthConfig>;
+  loginPassword(email: string, password: string): Promise<Me>;
+  registerStart(email: string): Promise<{ message: string }>;
+  registerComplete(body: { email: string; code: string; displayName: string; password: string }): Promise<Me>;
+  forgotPassword(email: string): Promise<{ message: string }>;
+  resetPassword(body: { email: string; code: string; password: string }): Promise<void>;
   /** Mengakhiri sesi; mengembalikan URL logout IdP (bila ada) untuk dinavigasi. */
   logout(): Promise<string | null>;
 
@@ -112,4 +145,31 @@ export interface ReviewClient {
   accessLog(): Promise<AccessEvent[]>;
   exportData(): Promise<Blob>;
   consentReceipt(consentId: string): Promise<Blob>;
+
+  // Konsol Admin (peran admin)
+  adminUsers(q?: string): Promise<AdminUser[]>;
+  adminCreateUser(body: { displayName: string; email: string }): Promise<AdminUser>;
+  adminPatchUser(id: string, body: { active?: boolean; displayName?: string }): Promise<AdminUser>;
+  adminSetRoles(id: string, roles: Role[]): Promise<AdminUser>;
+  adminRevokeSessions(id: string): Promise<{ revoked: number }>;
+  adminSettings(): Promise<AdminSettings>;
+  adminAddDomain(domain: string): Promise<{ domains: string[] }>;
+  adminRemoveDomain(domain: string): Promise<{ domains: string[] }>;
+  adminSetRegistration(policy: RegistrationPolicy): Promise<{ registration: RegistrationPolicy }>;
+  adminRooms(): Promise<Room[]>;
+  adminDevices(): Promise<DeviceInfo[]>;
+  adminPairDevice(body: { roomId: string; label: string }): Promise<{ device: DeviceInfo; token: string }>;
+  adminRevokeDevice(id: string): Promise<DeviceInfo>;
+  adminGlossary(): Promise<GlossaryItem[]>;
+  adminAddGlossary(body: { canonical: string; variants: string[]; lang: string; type?: string }): Promise<GlossaryItem>;
+  adminDeleteGlossary(id: number): Promise<void>;
+  adminRetention(): Promise<RetentionInfo>;
+
+  // Konsol DPO (peran dpo)
+  dpoSummary(): Promise<DpoSummary>;
+  dpoRequests(status: "active" | "closed" | "all"): Promise<DsrItem[]>;
+  dpoUpdateRequest(id: string, body: { status: "in_progress" | "done" | "rejected"; resolution?: string }): Promise<DsrItem>;
+  dpoAudit(f: { action?: string; q?: string; before?: number | null; limit?: number }): Promise<AuditPage>;
+  dpoAuditActions(): Promise<string[]>;
+  dpoAuditVerify(): Promise<AuditVerify>;
 }

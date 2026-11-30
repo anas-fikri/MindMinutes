@@ -5,6 +5,7 @@ import type {
   AccessEvent, ConsentPurpose, DataRequest, DataRequestKind, MySegment, PrivacyOverview, ReviewClient,
 } from "../api";
 import { Modal } from "../components/common";
+import { DestructiveConfirm } from "../components/console";
 import { formatTime } from "../review/queue";
 
 /** PrivacyCenter (design system §4.9): hak subjek data swalayan. Semua aturan ditegakkan engine; layar ini hanya memicu & menampilkan. */
@@ -134,7 +135,10 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
       {/* 6. Riwayat akses */}
       <AccessCard client={client} fail={fail} />
 
-      <Modal open={confirm !== null} onOpenChange={(v) => { if (!v) setConfirm(null); }}
+      <DestructiveConfirm open={confirm?.kind === "deleteVp"} busy={busy} title={t("privacy.vp.deleteTitle")} description={t("privacy.vp.deleteDesc")}
+        confirmLabel={t("privacy.vp.deleteConfirm")} onCancel={() => setConfirm(null)}
+        onConfirm={() => void run(() => client.deleteVoiceprint(), t("privacy.vp.deleted"))} />
+      <Modal tone="privacy" open={confirm?.kind === "withdraw"} onOpenChange={(v) => { if (!v) setConfirm(null); }}
         title={confirm?.kind === "deleteVp" ? t("privacy.vp.deleteTitle") : confirm ? t("privacy.consent.withdrawTitle", { purpose: t(`privacy.consent.purpose.${confirm.purpose}`).toLowerCase() }) : ""}
         description={confirm?.kind === "deleteVp" ? t("privacy.vp.deleteDesc") : confirm ? t(`privacy.consent.withdrawDesc.${confirm.purpose}`) : ""}
         icon={confirm?.kind === "deleteVp" ? <Trash2 size={20} aria-hidden /> : <ShieldCheck size={20} aria-hidden />}>
@@ -222,19 +226,21 @@ function RequestsCard({ client, overview, onCreated, notify, fail }: {
         } catch (er) { fail(er); } finally { setSending(false); }
       }}>
         <div className="req-grid">
-          <label className="mm-stack" style={{ gap: 4 }}><span className="mm-cap">{t("privacy.request.kind")}</span>
-            <select className="mm-select" value={kind} onChange={(e) => setKind(e.target.value as DataRequestKind)}>
+          <div className="mm-field"><label className="mm-field__label" htmlFor="req-kind">{t("privacy.request.kind")}</label>
+            <select id="req-kind" className="mm-select" value={kind} onChange={(e) => setKind(e.target.value as DataRequestKind)}>
               {KINDS.map((k) => <option key={k} value={k}>{t(`privacy.request.kinds.${k}`)}</option>)}
-            </select></label>
-          <label className="mm-stack" style={{ gap: 4 }}><span className="mm-cap">{t("privacy.request.meeting")}</span>
-            <select className="mm-select" value={meetingId} onChange={(e) => setMeetingId(e.target.value)}>
+            </select></div>
+          <div className="mm-field"><label className="mm-field__label" htmlFor="req-meeting">{t("privacy.request.meeting")}</label>
+            <select id="req-meeting" className="mm-select" value={meetingId} onChange={(e) => setMeetingId(e.target.value)}>
               <option value="">{t("privacy.request.noMeeting")}</option>
               {overview.meetings.map((m) => <option key={m.meetingId} value={m.meetingId}>{m.title}</option>)}
-            </select></label>
+            </select></div>
         </div>
-        <label className="mm-stack" style={{ gap: 4 }}><span className="mm-cap">{t("privacy.request.details")}</span>
-          <textarea className="mm-textarea" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} aria-describedby="req-hint" />
-          <span id="req-hint" className="mm-cap">{t("privacy.request.detailsHint")}</span></label>
+        <div className="mm-field">
+          <label className="mm-field__label" htmlFor="req-details">{t("privacy.request.details")}</label>
+          <textarea id="req-details" className="mm-textarea" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} aria-describedby="req-hint" />
+          <span id="req-hint" className="mm-field__hint">{t("privacy.request.detailsHint")}</span>
+        </div>
         <button type="submit" className="mm-btn mm-btn--primary" style={{ alignSelf: "flex-start" }} disabled={sending || details.trim().length < 10}>{t("privacy.request.submit")}</button>
       </form>
       <h3 className="sec-title">{t("privacy.request.list")}</h3>
