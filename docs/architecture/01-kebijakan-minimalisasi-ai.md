@@ -21,6 +21,7 @@
 | Diarization (siapa = orang yang sama) | P | pyannote community-1 / Nemotron 3 (lokal) | Audio saja |
 | Speaker embedding & pencocokan voiceprint | P + L | WeSpeaker (lokal) + cosine, threshold, margin (logika) | Audio saja |
 | Transkripsi (ASR) | P | Qwen3-ASR-1.7B / Whisper-turbo (lokal), glosarium sebagai `context`/hotwords | **Ya** (tak terhindarkan) |
+| Filter halusinasi ASR | **L** | Bahasa dipaksa `id` + daftar frasa halusinasi + ambang sinyal ASR (bagian 3.7) | Teks |
 | Koreksi glosarium & istilah Inggris | **L** | Kamus varian → kanonik + fuzzy match fonetik (bagian 3.1) | Teks |
 | Angka, mata uang, tanggal (ITN) | **L** | Tata bahasa angka ID/EN + `dateparser` (BSD-3) untuk tanggal absolut & ungkapan Inggris + **aturan relatif Bahasa Indonesia buatan sendiri** (bagian 3.5) | Teks |
 | Saran nama dari sebutan ("Pak Budi, silakan") | **L** | Regex sapaan + roster (bagian 3.4) | Teks |
@@ -105,6 +106,18 @@ Angka penting                     ← regex nominal/persen/no. dokumen di segmen
 Catatan tambahan                  ← input notulis
 [Opsional] Ringkasan naratif      ← kelas G, berlabel "AI lokal"
 ```
+
+### 3.7 Filter halusinasi ASR (aturan, diuji 30 Nov 2026)
+
+ASR lokal bisa "mengarang" teks pada potongan yang tidak jelas. Temuan probe pada percakapan nyata:
+- Whisper dengan bahasa dipaksa `id` menghasilkan **"Jangan lupa like, share, dan subscribe ya!"** di 3 dari 23 potongan, dan pada uji bising mengubah kalimat utuh jadi **"terima kasih"**.
+- Dengan deteksi bahasa otomatis, potongan Indonesia yang pendek/tidak jelas malah ditranskrip sebagai **bahasa Rusia/Spanyol**.
+
+Aturan (deterministik, berjalan sebelum rule engine lain):
+1. **Bahasa ASR dipaksa** ke `id` (Whisper) / `Indonesian` (Qwen3-ASR). Deteksi bahasa otomatis tidak dipakai.
+2. **Daftar frasa halusinasi** (dikelola admin, bisa ditambah dari koreksi notulis): `jangan lupa like|share|subscribe`, `terima kasih telah menonton`, `terima kasih sudah menonton`, `subtitle oleh|by`, `amara.org`, `like and subscribe`. Segmen yang **seluruhnya** cocok dibuang. Yang sebagian cocok ditandai `needs_review`.
+3. **Ambang sinyal ASR:** `no_speech_prob` tinggi + `avg_logprob` rendah, atau `compression_ratio` > 2.4 (teks berulang), → segmen ditandai berisiko, tidak masuk kandidat MoM, dan tampil dengan penanda di UI.
+4. Segmen 1 kata yang terisolasi ("terima kasih", "oke") di wilayah yang VAD-nya lemah → `needs_review`.
 
 ## 4. Aturan untuk komponen AI (kelas P dan G)
 

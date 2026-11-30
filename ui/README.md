@@ -8,7 +8,7 @@ Semua antarmuka pengguna tinggal di sini, dibangun dengan **React + TypeScript**
 | **Web review** | Notulis, peserta | Transkrip, template MoM + kandidat, review queue, publish, "Privasi Saya", "Tugas saya" |
 | **Admin & DPO console** | Admin TI, DPO | Perangkat ruangan, glosarium dwibahasa, retensi, DSR, audit |
 
-Stack (semua gratis, lihat `docs/ux/02-design-system.md` §2): Vite, Radix UI Primitives, lucide-react, CSS variables + CSS Modules, Storybook, axe-core + Playwright, react-i18next.
+Design system: `ui/design-system/` (token terang/gelap, CSS komponen, tipe props React, panduan & preview per komponen). Stack (semua gratis, lihat `docs/ux/02-design-system.md` §2): Vite, Radix UI Primitives, lucide-react, CSS variables + CSS Modules, Storybook, axe-core + Playwright, react-i18next.
 
 ## Aturan batas
 

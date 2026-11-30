@@ -30,10 +30,10 @@
 
 | Fakta terukur | Konsekuensi UX |
 |---|---|
-| 75% giliran bicara dalam percakapan Indonesia **<2 detik** (median 1.2 s) | Nama per ucapan pendek berasal dari cluster. UI menampilkan nama per **blok pembicara**, bukan per kalimat. |
+| 77% giliran bicara dalam percakapan Indonesia **<2 detik** (median 1.1 s) | Nama per ucapan pendek berasal dari cluster. UI menampilkan nama per **blok pembicara**, bukan per kalimat. |
 | Mic jauh: WER 4.8–4.9% → 7.7% (Qwen) / 12.6% (Whisper). Bising + bergema: **42–55%**, dengan kalimat hilang/palsu. | Audio quality coach saat rekam, panduan penempatan perangkat, setiap butir MoM bisa diputar dari sumber |
 | Threshold tetap → nama salah ≤0.7%, tapi di ruangan buruk **24–44% cluster tetap "tidak dikenal"** | "Tidak dikenal" adalah state normal. Rename sekali-klik per cluster harus sangat cepat. |
-| Ucapan **overlap** hanya 62% benar walau cuma 2 kandidat | Penanda "bicara bersamaan" + masuk review queue |
+| Ucapan **overlap** hanya 53% benar walau cuma 2 kandidat | Penanda "bicara bersamaan" + masuk review queue |
 | Suara mirip (cos 0.94) bisa lolos dan salah nama | Tombol "Ini bukan saya" untuk peserta setelah MoM terbit |
 
 ## 3. Persona & job-to-be-done

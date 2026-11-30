@@ -1,0 +1,16 @@
+<!-- @dsCard group="Rekam" height=168 subtitle="Status rekam yang selalu terlihat" -->
+<div class="mm-pad mm-stack">
+  <div class="mm-row">
+    <span class="mm-rec" data-state="armed" role="status"><span class="mm-rec__dot"></span>Siap merekam</span>
+    <span class="mm-rec" data-state="recording" role="status"><span class="mm-rec__dot"></span>Merekam <span class="mm-num">12:04</span></span>
+    <span class="mm-rec" data-state="paused" role="status"><span class="mm-rec__dot"></span>Dijeda</span>
+    <span class="mm-rec" data-state="processing" role="status"><i data-icon="timer"></i>Memproses…</span>
+    <span class="mm-rec" data-state="error" role="status"><i data-icon="triangle-alert"></i>Rekaman terputus</span>
+    <span class="mm-rec" data-state="manual" role="status"><i data-icon="notebook-pen"></i>Catatan manual · tanpa rekaman</span>
+  </div>
+  <div class="mm-row">
+    <span class="mm-rec mm-rec--lg" data-state="recording" role="status"><span class="mm-rec__dot"></span>Merekam <span class="mm-num">00:42:17</span></span>
+    <span class="mm-cap">Ukuran besar untuk perekam ruang rapat (terbaca dari 2 m)</span>
+  </div>
+</div>
+<script>MindMinutes.hydrate();</script>

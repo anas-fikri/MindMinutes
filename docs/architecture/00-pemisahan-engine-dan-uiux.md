@@ -132,10 +132,10 @@ flowchart LR
 
 | Aturan | Dasar |
 |---|---|
-| Identifikasi **per cluster**, bukan per segmen. Segmen <2 s mewarisi identitas cluster. | 75% giliran bicara <2 s. Cluster 3×2 s = 100% benar di audio bersih vs 65% untuk segmen 1 s. |
+| Identifikasi **per cluster**, bukan per segmen. Segmen <2 s mewarisi identitas cluster. | 77% giliran bicara Indonesia <2 s. Cluster 3×2 s = 100% benar di audio bersih vs 65% untuk segmen 1 s. |
 | Threshold tunggal yang dikalibrasi di audio bersih. Di bawahnya `unknown`. **Jangan** turunkan threshold demi mengurangi "tidak dikenal". | Threshold tetap membuat sistem gagal aman: nama salah ≤0.7% di semua kondisi. |
 | **Aturan margin:** nama hanya diberikan bila skor #1 − skor #2 ≥ margin. Kalau tidak, `needs_review`. | Suara mirip (cos 0.94) lolos threshold dan menghasilkan nama salah. |
-| Segmen overlap → `overlap=true`, confidence diturunkan, `needs_review`. | Atribusi segmen overlap cuma 62% walau hanya 2 kandidat. |
+| Segmen overlap → `overlap=true`, confidence diturunkan, `needs_review`. | Atribusi segmen overlap cuma 53% walau hanya 2 kandidat. |
 | **Filter halusinasi ASR** (no-speech prob, compression ratio, avg logprob) + tandai segmen berisiko. | Whisper mengarang kalimat lancar / "terima kasih" di audio bising. |
 | Kirim `recording.quality` real-time ke UI. | Mic jauh: WER 4.8% → 12.6% (bising + bergema: 54.9%). |
 | Glosarium dwibahasa disuntikkan ke ASR (`context`/`hotwords`), lalu koreksi deterministik pasca-ASR. Bahasa ASR dikonfigurasi sesuai hasil probe campuran bahasa. | D-007, `docs/engine/03-campuran-bahasa-id-en.md` |

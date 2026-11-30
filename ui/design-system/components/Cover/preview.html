@@ -1,0 +1,48 @@
+<!-- @dsCard height=288 -->
+<div class="cv">
+  <style>
+    .cv{position:relative;width:960px;height:288px;background:var(--bg);overflow:hidden;font-family:var(--font-sans)}
+    .cv svg{position:absolute;left:480px;top:0;width:480px;height:288px}
+    .cv .brand{fill:var(--brand)}
+    .cv .ink{fill:var(--text)}
+    .cv .privacy{fill:var(--privacy)}
+    .cv .relief{fill:var(--brand-tint)}
+    html[data-theme=dark] .cv .relief{fill:var(--border-strong)}
+    .cv .rec{fill:var(--recording)}
+    .cv .pill-on{fill:var(--on-accent)}
+    .cv .pill-brand{fill:var(--brand)}
+    .cv .pill-bg{fill:var(--bg)}
+    .cv .t{position:absolute;left:40px;bottom:40px;max-width:440px}
+    .cv h1{margin:0;font-weight:700;font-size:64px;line-height:.95;letter-spacing:-.02em;color:var(--text)}
+    .cv p{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--text-2)}
+  </style>
+  <svg viewBox="0 0 480 288" aria-hidden="true">
+    <!-- blocks: brand 288×192 (radius-lg 16), ink 176×120, privacy 176×152, relief brand-tint 288×80, recording disc r12 (radius-full)
+         arrangement: modular grid of unequal slabs, ink+privacy bleed off the right edge, relief bleeds off the bottom, gap space-4 (16)
+         pattern: pills = speech turns on a speaker timeline (diarization), the one picture that is specifically MindMinutes; README: "ketidakpastian kelas satu", pill radius-full
+         steps & radii: lanes every space-8/space-7 (48/32), pill height space-4 (16, rx 8), lengths 16·24·32·48·64·96 (space multiples), radius-lg 16 on slabs -->
+    <rect class="brand" x="0" y="0" width="288" height="192" rx="16"/>
+    <rect class="ink" x="304" y="-16" width="192" height="136" rx="16"/>
+    <rect class="privacy" x="304" y="136" width="192" height="168" rx="16"/>
+    <rect class="relief" x="0" y="208" width="288" height="96" rx="16"/>
+    <circle class="rec" cx="264" cy="24" r="12"/>
+    <rect class="pill-on" x="24" y="40" width="96" height="16" rx="8"/>
+    <rect class="pill-on" x="136" y="40" width="32" height="16" rx="8"/>
+    <rect class="pill-on" x="24" y="88" width="24" height="16" rx="8"/>
+    <rect class="pill-on" x="64" y="88" width="64" height="16" rx="8"/>
+    <rect class="pill-on" x="144" y="88" width="120" height="16" rx="8"/>
+    <rect class="pill-on" x="24" y="136" width="48" height="16" rx="8"/>
+    <rect class="pill-on" x="88" y="136" width="16" height="16" rx="8"/>
+    <rect class="pill-on" x="120" y="136" width="96" height="16" rx="8"/>
+    <rect class="pill-brand" x="24" y="232" width="64" height="16" rx="8"/>
+    <rect class="pill-brand" x="104" y="232" width="32" height="16" rx="8"/>
+    <rect class="pill-brand" x="152" y="232" width="112" height="16" rx="8"/>
+    <rect class="pill-bg" x="328" y="40" width="48" height="16" rx="8"/>
+    <rect class="pill-bg" x="328" y="72" width="96" height="16" rx="8"/>
+  </svg>
+  <div class="t">
+    <h1>MindMinutes</h1>
+    <p>Notulen rapat yang jujur, tenang, dan terkendali.</p>
+  </div>
+</div>
+<script>/* statis */</script>

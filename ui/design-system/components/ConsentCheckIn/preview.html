@@ -1,0 +1,44 @@
+<!-- @dsCard group="Rekam" height=470 subtitle="Persetujuan semua peserta sebelum rekam (D-003)" -->
+<div class="mm-pad" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--space-6)">
+  <section class="mm-stack" aria-labelledby="ci-title">
+    <div class="mm-row" style="justify-content:space-between">
+      <h3 id="ci-title" class="mm-h">Check-in peserta</h3>
+      <span class="mm-badge mm-badge--warning"><i data-icon="clock"></i>5 dari 6 setuju · 1 menunggu</span>
+    </div>
+    <ul class="mm-people">
+      <li><span class="mm-avatar" style="--spk:var(--spk-0)">RW</span><span>Rina Wulandari <span class="mm-cap">· notulis</span></span><span class="mm-status mm-status--granted"><i data-icon="check"></i>Setuju</span></li>
+      <li><span class="mm-avatar" style="--spk:var(--spk-2)">BS</span><span>Budi Santoso</span><span class="mm-status mm-status--granted"><i data-icon="check"></i>Setuju</span></li>
+      <li><span class="mm-avatar" style="--spk:var(--spk-3)">AP</span><span>Andi Pratama</span><span class="mm-status mm-status--granted"><i data-icon="check"></i>Setuju</span></li>
+      <li><span class="mm-avatar" style="--spk:var(--spk-5)">SD</span><span>Sari Dewi</span><span class="mm-status mm-status--granted"><i data-icon="check"></i>Setuju</span></li>
+      <li><span class="mm-avatar" style="--spk:var(--spk-7)">YH</span><span>Yudi Hartono</span><span class="mm-status mm-status--granted"><i data-icon="check"></i>Setuju</span></li>
+      <li><span class="mm-avatar mm-avatar--unknown">T1</span><span>Tamu 1 <span class="mm-cap">· vendor</span></span><span class="mm-status mm-status--pending"><i data-icon="clock"></i>Menunggu</span></li>
+    </ul>
+    <div class="mm-row">
+      <button class="mm-btn mm-btn--recording" disabled><i data-icon="mic"></i>Mulai rekam</button>
+      <button class="mm-btn mm-btn--secondary"><i data-icon="notebook-pen"></i>Catatan Manual</button>
+      <button class="mm-btn mm-btn--ghost"><i data-icon="user-plus"></i>Tambah tamu</button>
+    </div>
+    <p class="mm-cap" style="margin:0">Tombol rekam baru aktif saat semua yang hadir setuju. Bila ada yang tidak setuju, tombol berubah jadi “Mulai Catatan Manual”, dan nama penolak tidak ditampilkan di layar ruangan.</p>
+  </section>
+  <aside class="mm-stack" aria-label="Persetujuan tamu">
+    <span class="mm-badge mm-badge--privacy" style="align-self:flex-start"><i data-icon="shield"></i>Untuk tamu</span>
+    <div id="qr" class="mm-qr" role="img" aria-label="Kode QR halaman persetujuan (contoh)"></div>
+    <p class="mm-cap" style="margin:0">Pindai untuk setuju direkam, tanpa login. Tautan: <b>mm.local/s/7KQ2</b> (contoh)</p>
+    <button class="mm-btn mm-btn--secondary"><i data-icon="volume"></i>Persetujuan lisan terekam</button>
+    <p class="mm-cap" style="margin:0">Notulis membacakan teks singkat, tamu menyebut nama + “setuju”. Klip 10 detik disimpan sebagai bukti, terpisah dari rekaman rapat.</p>
+  </aside>
+</div>
+<script>
+{
+  MindMinutes.hydrate();
+  let s = 7, cells = '';
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const n = 21, u = 96 / n;
+  const finder = (x, y) => `<rect x="${x*u}" y="${y*u}" width="${7*u}" height="${7*u}" fill="none" stroke="var(--text)" stroke-width="${u}"/><rect x="${(x+2)*u}" y="${(y+2)*u}" width="${3*u}" height="${3*u}" fill="var(--text)"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const inF = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    if (!inF && rnd() > 0.52) cells += `<rect x="${x*u}" y="${y*u}" width="${u}" height="${u}" fill="var(--text)"/>`;
+  }
+  document.getElementById('qr').innerHTML = `<svg viewBox="0 0 96 96" width="96" height="96">${cells}${finder(0.5,0.5)}${finder(13.5,0.5)}${finder(0.5,13.5)}</svg>`;
+}
+</script>

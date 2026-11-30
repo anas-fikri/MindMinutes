@@ -3,6 +3,7 @@
 > Mode: `/design-system extend`. Repo masih greenfield, jadi belum ada yang bisa diaudit, dan sistem ini didesain dari nol.
 > Kebutuhan sumbernya ada di `01-kebutuhan-ux-pdp.md`. Semua aset **bebas biaya & lisensi terbuka** (D-001).
 > Keputusan yang berlaku: **D-003** rekam berbasis persetujuan, **D-004 React**, **D-005 ruang rapat dulu**, **D-006 minim AI**, **D-007 campuran bahasa**.
+> **Sumber implementasi:** `ui/design-system/` (tokens.json, bundle.css, tipe React `components/index.d.ts`, panduan & preview tiap komponen). Halaman preview interaktif (privat, bagikan lewat menu Share): https://claude.ai/artifact/EQU71PrVB53ppsWRPzGPuv
 
 ## 1. Prinsip sistem
 

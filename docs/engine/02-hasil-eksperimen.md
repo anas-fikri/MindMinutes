@@ -11,8 +11,8 @@
 | 2 | Model ASR mana untuk stack tanpa biaya? | **Qwen3-ASR-1.7B** (Apache-2.0) sebagai utama karena lebih tahan mic jauh. **Whisper-turbo** (MIT) sebagai jalur cepat/cadangan dan untuk timestamp kata. |
 | 3 | Bisa jalan tanpa GPU? | Bisa untuk batch. RTF 0.3 (Whisper) / 0.6 (Qwen) di 4 vCPU. GPU tetap disarankan untuk LLM MoM. |
 | 4 | Seberapa akurat voiceprint memberi nama? | Bersih: **65% (1 s) → 99.5% (4 s)** per segmen. **Per cluster 6 detik: 100%**. Mic jauh per cluster: **88%**. Berat: **76%**. Nama salah ≤0.7% karena threshold tetap: yang naik adalah "tidak dikenal". |
-| 5 | Seberapa pendek ucapan di percakapan nyata? | Median **1.2 detik**. **75%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **62%** benar atributnya walau cuma 2 kandidat. |
-| 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising (Whisper: kalimat jadi "terima kasih" atau karangan lancar). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. |
+| 5 | Seberapa pendek ucapan di percakapan nyata (Indonesia)? | Median **1.1 detik**. **77%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **53%** benar atributnya walau cuma 2 kandidat. |
+| 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising/tidak jelas (Whisper: "terima kasih", "Jangan lupa like, share, dan subscribe ya!", atau bahasa lain saat deteksi otomatis). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. (c) **Label dataset publik bisa salah** (sample "Indonesian" berisi Tagalog). |
 
 **Kesimpulan desain:** diarization → identifikasi **per cluster** dengan threshold + margin → ASR per segmen (Qwen3-ASR) → koreksi LLM → review manusia. Hardware rekam dan audio quality coach adalah tuas akurasi terbesar.
 
@@ -98,7 +98,7 @@ Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, ata
 
 ### B.4 Arti untuk produk
 
-1. **Durasi adalah segalanya.** Di audio bersih, nama benar per segmen naik dari 65% (1 s) ke 99.5% (4 s). Dikaitkan dengan bagian C (75% giliran bicara <2 s), identifikasi per segmen tidak cukup.
+1. **Durasi adalah segalanya.** Di audio bersih, nama benar per segmen naik dari 65% (1 s) ke 99.5% (4 s). Dikaitkan dengan bagian C (77% giliran bicara <2 s), identifikasi per segmen tidak cukup.
 2. **Identifikasi per cluster menang besar.** Cukup 6 detik suara gabungan (3×2 s) untuk 100% di audio bersih. Ini memvalidasi desain "diarization dulu, beri nama per cluster".
 3. **Mic jauh tidak membuat nama salah, tapi membuat banyak "tidak dikenal".** Dengan threshold tetap, sistem *gagal aman*: nama salah ≤0.7% di semua kondisi, tapi di kondisi berat 24–44% cluster tetap tak bernama. UI harus siap dengan banyak "Pembicara n" di ruangan buruk.
 4. **Jangan memaksa nama.** Kalau sistem dipaksa memilih nama (closed-set tanpa threshold), akurasinya terlihat tinggi di atas kertas (72–100%), tapi di kondisi berat 1 dari 4 ucapan 1-detik akan diberi nama yang salah.
@@ -106,37 +106,41 @@ Di kantor nyata, kasus serupa bisa muncul dari saudara kandung, suara mirip, ata
 
 ## C. Percakapan nyata Bahasa Indonesia — seberapa pendek giliran bicara?
 
-**Data:** DataHive Indonesian Conversations sample (CC BY 4.0). 11 percakapan telepon spontan, total ~3 jam, setiap peserta di channel terpisah. Ground truth "siapa bicara kapan" diambil dari VAD per channel (Silero, via faster-whisper).
+**Data:** DataHive Indonesian Conversations sample (CC BY 4.0): percakapan telepon spontan, setiap peserta di channel terpisah. Ground truth "siapa bicara kapan" diambil dari VAD per channel (Silero, via faster-whisper).
 
-| Metrik | Hasil |
+> **Koreksi data (30 Nov 2026):** sample berlabel "Indonesian" ini ternyata **tercampur**. Metadata negara dan deteksi bahasa menunjukkan 4 percakapan dari **Filipina (bahasa Tagalog)** dan 1 dari Nigeria. Angka di bawah memakai **6 percakapan dari Indonesia saja** (id_000003/4/6/8/9/10, ±55 menit). Angka campuran 11 percakapan (pola sama: median 1.19 s, 74.8% <2 s) disimpan di `conversation.json` sebagai jejak.
+
+| Metrik (6 percakapan Indonesia) | Hasil |
 |---|---|
-| Total giliran/segmen bicara | 3.842 |
-| **Median durasi segmen** | **1.19 detik** |
-| Segmen < 1 detik | **42.1%** |
-| Segmen < 2 detik | **74.8%** |
-| Porsi waktu bicara di segmen < 2 detik | **48.8%** |
-| Overlap (dua channel aktif bersamaan, VAD-based) | 1.0–11.2% per percakapan |
-
-Catatan: metadata DataHive sendiri melaporkan overlap 9–22% dengan definisi yang tidak dijelaskan. Angka VAD di atas adalah definisi kami (frame 10 ms, kedua channel aktif ÷ frame ada suara).
+| Total giliran/segmen bicara | 1.247 |
+| **Median durasi segmen** | **1.12 detik** |
+| Segmen < 1 detik | **44.6%** |
+| Segmen < 2 detik | **77.4%** |
+| Porsi waktu bicara di segmen < 2 detik | **51.3%** |
+| Overlap (dua channel aktif bersamaan, VAD-based) | 4.1–10.6% per percakapan |
 
 **Atribusi pada mono mix (simulasi 1 mic, 2 kandidat).** Voiceprint tiap peserta di-enroll 30 detik dari channel-nya sendiri (bersih). Lalu setiap segmen diambil dari campuran mono L+R dan dicocokkan ke **dua** kandidat saja (tebakan acak = 50%).
 
 | Durasi segmen | n | Akurasi |
 |---|---|---|
-| < 1 s | 1.312 | **72.6%** |
-| 1–2 s | 1.105 | 88.1% |
-| 2–4 s | 726 | 96.4% |
-| ≥ 4 s | 126 | 96.0% |
-| **Semua** | 3.269 | **84.1%** |
-| Segmen tanpa overlap | 2.415 | 91.8% |
-| **Segmen dengan overlap (>30% durasi)** | 854 | **62.2%** |
+| < 1 s | 403 | **65.3%** |
+| 1–2 s | 321 | 85.4% |
+| 2–4 s | 175 | 99.4% |
+| ≥ 4 s | 43 | 100% |
+| **Semua** | 942 | **80.0%** |
+| Segmen tanpa overlap | 664 | 91.3% |
+| **Segmen dengan overlap (>30% durasi)** | 278 | **53.2%** |
 
 **Arti untuk produk:**
 
-- Tiga perempat giliran bicara orang Indonesia dalam percakapan spontan **lebih pendek dari 2 detik**. Voiceprint per-segmen secara fisik tidak punya cukup sinyal untuk sebagian besar ucapan.
+- Lebih dari tiga perempat giliran bicara orang Indonesia dalam percakapan spontan **lebih pendek dari 2 detik**, dan itu separuh waktu bicara. Voiceprint per-segmen tidak punya cukup sinyal untuk sebagian besar ucapan.
 - Identitas ucapan pendek harus **diwariskan dari cluster diarization** (ucapan panjang orang yang sama), bukan ditebak sendiri-sendiri.
-- Bahkan dengan hanya 2 kandidat, ucapan yang **overlap** cuma benar 62%. Di rapat 6–8 orang angkanya akan lebih rendah. Inilah alasan UI wajib punya penanda "bicara bersamaan" dan review queue.
+- Ucapan yang **overlap** hanya benar 53%, nyaris acak walau cuma 2 kandidat. Di rapat 6–8 orang akan lebih rendah. Karena itu UI wajib punya penanda "bicara bersamaan" dan review queue.
 - Audio ini telepon, satu perangkat per orang. Ruang rapat dengan satu mic akan lebih berat lagi.
+
+## D. Campuran bahasa Indonesia–Inggris (probe kualitatif)
+
+{{PROBE_D}}
 
 ---
 

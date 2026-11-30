@@ -22,16 +22,17 @@ import numpy as np
 
 SR = 16000
 # Common English function words + workplace/logistics terms frequently code-switched in Indonesian offices.
+# Words that are also ordinary Indonesian words (data, sistem/system, i) are excluded to avoid false hits.
 EN_WORDS = set("""
 the and but so because anyway basically actually literally honestly seriously maybe sorry thanks thank you
 please okay ok yes yeah no not really very much what why how when where who which that this these those
 is are was were be been have has had do does did can could will would should must just only also even
 still already again about from with without for into onto over under after before between during
-i you we they he she it my your our their me him her us them mine
+you we they he she it my your our their me him her us them mine
 meeting deadline follow up update report review target timeline schedule plan planning project progress
 budget cost price invoice payment customer client vendor delivery pickup shipment tracking warehouse stock
-order system issue problem solution feedback approve approval submit request handle check confirm
-team leader manager staff training online offline email chat call share screen link file data
+order issue problem solution feedback approve approval submit request handle check confirm
+team leader manager staff training online offline email chat call share screen link file
 kpi sla eta pod cod awb hub linehaul manifest dashboard weekly monthly daily overtime
 """.split())
 TOKEN = re.compile(r"[a-zA-Z']+")

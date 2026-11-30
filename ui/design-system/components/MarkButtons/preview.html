@@ -1,0 +1,25 @@
+<!-- @dsCard group="Rekam" height=280 subtitle="Manusia menandai, aturan merapikan (D-006)" -->
+<div class="mm-pad mm-stack">
+  <div class="mm-marks" role="group" aria-label="Tandai momen rapat">
+    <button class="mm-mark" data-kind="Keputusan" aria-keyshortcuts="K"><i data-icon="gavel" data-cls="mm-icon--lg"></i>Tandai Keputusan</button>
+    <button class="mm-mark" data-kind="Tugas" aria-keyshortcuts="T"><i data-icon="list-checks" data-cls="mm-icon--lg"></i>Tandai Tugas</button>
+    <button class="mm-mark" data-kind="Penting" aria-keyshortcuts="P"><i data-icon="star" data-cls="mm-icon--lg"></i>Tandai Penting</button>
+  </div>
+  <div id="toast" class="mm-toast" role="status" aria-live="polite">
+    <span><b>Keputusan ditandai</b> · <span class="mm-num">00:12:41</span></span>
+    <button type="button">Urungkan</button><button type="button">+ Catatan</button>
+  </div>
+  <p class="mm-cap" style="margin:0">Ketuk sekali saat rapat. Engine mengambil ±30 detik di sekitar tanda sebagai kandidat. Pintasan di laptop: <span class="mm-kbd">K</span> <span class="mm-kbd">T</span> <span class="mm-kbd">P</span>.</p>
+</div>
+<script>
+{
+  MindMinutes.hydrate();
+  const toast = document.getElementById('toast');
+  let t = 761;
+  document.querySelectorAll('.mm-mark').forEach(b => b.addEventListener('click', () => {
+    b.dataset.flash = 'true'; setTimeout(() => { b.dataset.flash = 'false'; }, 400);
+    t += 37; const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+    toast.firstElementChild.innerHTML = `<b>${b.dataset.kind} ditandai</b> · <span class="mm-num">00:${mm}:${ss}</span>`;
+  }));
+}
+</script>
