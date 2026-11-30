@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ..config import get_settings
-from . import guest, recorder, review
+from . import guest, notulis, recorder, review
 
 
 def create_app() -> FastAPI:
@@ -13,7 +13,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="MindMinutes Engine", version="0.1.0",
                   description="Engine headless on-prem. Kontrak: docs/architecture/00-pemisahan-engine-dan-uiux.md")
     app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins), allow_credentials=False,
-                       allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 
     @app.middleware("http")
     async def security_headers(request, call_next):
@@ -24,6 +24,7 @@ def create_app() -> FastAPI:
 
     app.include_router(recorder.router)
     app.include_router(review.router)
+    app.include_router(notulis.router)
     app.include_router(guest.router)
 
     @app.get("/healthz")

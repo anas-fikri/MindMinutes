@@ -103,3 +103,91 @@ class MeetingStatusOut(Camel):
     recording_status: str | None
     chunks_received: int
     total_chunks: int | None
+
+
+# ---------- review (aplikasi notulis) ----------
+
+class ReviewMeetingSummary(Camel):
+    id: str
+    title: str
+    starts_at: datetime
+    room_name: str
+    status: str
+    mode: str | None
+    pending_items: int
+
+
+class ReviewParticipant(Camel):
+    id: str
+    person_id: str | None
+    display_name: str
+    kind: str
+
+
+class ReviewMeetingDetail(Camel):
+    id: str
+    title: str
+    starts_at: datetime
+    room_name: str
+    status: str
+    mode: str | None
+    sensitivity: str
+    ai_usage: str
+    retention_days_audio: int
+    agenda: str
+    review_notes: str
+    audio_available: bool
+    participants: list[ReviewParticipant]
+
+
+class ReviewCandidate(CandidateOutSchema):
+    owner_participant_id: str | None
+
+
+class CandidatePatch(Camel):
+    status: Literal["suggested", "confirmed", "dismissed"] | None = None
+    quote: str | None = Field(default=None, min_length=1, max_length=2000)
+    owner_participant_id: str | None = None
+    clear_owner: bool = False
+    due_date: date | None = None
+    clear_due: bool = False
+
+
+class CandidateCreate(Camel):
+    kind: Literal["decision", "action"]
+    quote: str = Field(min_length=1, max_length=2000)
+    owner_participant_id: str | None = None
+    due_date: date | None = None
+
+
+class ClusterIdentityIn(Camel):
+    participant_id: str | None = None
+    display_name: str | None = Field(default=None, max_length=200)
+
+
+class SegmentPatch(Camel):
+    text: str = Field(min_length=1, max_length=5000)
+
+
+class NotesIn(Camel):
+    notes: str = Field(default="", max_length=20_000)
+
+
+class CheckOut(Camel):
+    id: str
+    label: str
+    ok: bool
+    required: bool
+    count: int
+
+
+class PublishCheckOut(Camel):
+    ok: bool
+    checks: list[CheckOut]
+
+
+class MinutesOut(Camel):
+    id: str
+    version: int
+    published_at: datetime
+    snapshot: dict

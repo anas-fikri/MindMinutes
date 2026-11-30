@@ -103,3 +103,17 @@ def test_name_mention_suggestion():
     turns = [Turn("a", 0, 5, "Volume naik dua belas persen. Pak Andi, silakan update soal armada.", "u-rina", "Rina"),
              Turn("b", 5, 9, "Iya, armada kita tambah dua.", None, None)]
     assert name_mentions(turns, ROSTER)[1].person_id == "u-andi"
+
+
+def test_due_prefers_deadline_marker_over_start_date():
+    t = "Oke, kita sepakat tambah dua truk mulai Senin. Nanti saya follow up ke vendor, deadline-nya Jumat ya."
+    assert parse_due(t, MON)[0] == date(2026, 12, 4)
+    assert parse_due("armada tambahan mulai Senin", MON) is None
+    assert parse_due("kirim laporan sebelum tanggal 10", MON)[0] == date(2026, 12, 10)
+
+
+def test_one_bookmark_marks_one_turn():
+    turns = [Turn(f"t{i}", i * 6.0, i * 6.0 + 5, f"Kalimat ke-{i} soal armada.", None, None) for i in range(7)]
+    cands = find_candidates(turns, ROSTER, MON, [("decision", 10.0)])  # ditekan saat giliran t1 (6–11 dtk)
+    marked = [c for c in cands if "ditandai: Keputusan" in c.matched_rules]
+    assert [c.segment_ids for c in marked] == [["t1"]]

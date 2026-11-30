@@ -64,12 +64,26 @@ def _addressed(text: str, roster: list[RosterPerson]) -> RosterPerson | None:
     return None
 
 
-def _near(marks: list[tuple[str, float]], kind: str, t0: float, t1: float) -> bool:
-    return any(k == kind and t0 - BOOKMARK_WINDOW_S <= at <= t1 + BOOKMARK_WINDOW_S for k, at in marks)
+def _marked_turns(turns: list[Turn], marks: list[tuple[str, float]], kind: str) -> set[str]:
+    """Satu tanda → SATU giliran: yang sedang berlangsung/baru selesai saat tombol ditekan (notulis menekan setelah
+    mendengar keputusan). Jendela ±30 dtk lama menandai hampir semua giliran di rapat pendek (bug, 30 Nov 2026)."""
+    ids: set[str] = set()
+    for k, at in marks:
+        if k != kind:
+            continue
+        during = [t for t in turns if t.start <= at <= t.end + 1.0]
+        if during:
+            ids.add(max(during, key=lambda t: t.start).id)
+            continue
+        before = [t for t in turns if t.end <= at and at - t.end <= BOOKMARK_WINDOW_S]
+        if before:
+            ids.add(max(before, key=lambda t: t.end).id)
+    return ids
 
 
 def find_candidates(turns: list[Turn], roster: list[RosterPerson], meeting_date: date, bookmarks: list[tuple[str, float]]) -> list[CandidateOut]:
     out: list[CandidateOut] = []
+    marked_action, marked_decision = _marked_turns(turns, bookmarks, "action"), _marked_turns(turns, bookmarks, "decision")
     for tr in turns:
         txt = tr.text
         # --- tugas ---
@@ -83,7 +97,7 @@ def find_candidates(turns: list[Turn], roster: list[RosterPerson], meeting_date:
         due = parse_due(txt, meeting_date)
         if due:
             rules.append(f"tenggat: '{due[1]}'"); score += 2
-        marked = _near(bookmarks, "action", tr.start, tr.end)
+        marked = tr.id in marked_action
         if marked:
             rules.append("ditandai: Tugas"); score += 3
         if score >= ACTION_THRESHOLD:
@@ -99,7 +113,7 @@ def find_candidates(turns: list[Turn], roster: list[RosterPerson], meeting_date:
             out.append(c)
         # --- keputusan ---
         dm = DECISION.search(txt)
-        dmarked = _near(bookmarks, "decision", tr.start, tr.end)
+        dmarked = tr.id in marked_decision
         if dm or dmarked:
             r = ([f"leksikon: '{dm.group(0)}'"] if dm else []) + (["ditandai: Keputusan"] if dmarked else [])
             out.append(CandidateOut("decision", txt, [tr.id], "bookmark" if dmarked else "rule", 3 if dmarked else 1, r))

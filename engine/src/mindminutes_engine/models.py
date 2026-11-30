@@ -46,6 +46,8 @@ class Meeting(Base):
     mode: Mapped[str | None] = mapped_column(String(16), nullable=True)  # recorded | manual_notes
     status: Mapped[str] = mapped_column(String(24), default="scheduled")  # scheduled|recording|processing|ready_for_review|published|failed
     manual_notes: Mapped[str] = mapped_column(Text, default="")
+    review_notes: Mapped[str] = mapped_column(Text, default="")  # catatan tambahan notulis saat review
+    organizer_person_id: Mapped[str | None] = mapped_column(ForeignKey("people.id"), nullable=True)  # notulis: satu-satunya yang boleh review & terbitkan
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     room: Mapped[Room] = relationship()
     participants: Mapped[list[Participant]] = relationship(back_populates="meeting", order_by="Participant.sort_order", cascade="all, delete-orphan")
@@ -136,6 +138,7 @@ class Segment(Base):
     overlap: Mapped[bool] = mapped_column(Boolean, default=False)
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
     flags: Mapped[list] = mapped_column(JSON, default=list)  # mis. ["hallucination_suspect", "glossary_fixed"]
+    edited_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     corrections: Mapped[list] = mapped_column(JSON, default=list)  # [{"from": "lain hol", "to": "linehaul"}]
 
 
@@ -148,6 +151,7 @@ class Candidate(Base):
     quote: Mapped[str] = mapped_column(Text)
     segment_ids: Mapped[list] = mapped_column(JSON, default=list)
     owner_person_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    owner_participant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     owner_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     owner_source: Mapped[str | None] = mapped_column(String(16), nullable=True)  # speaker | mentioned
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -155,6 +159,31 @@ class Candidate(Base):
     score: Mapped[int] = mapped_column(Integer, default=0)
     origin: Mapped[str] = mapped_column(String(16))  # bookmark | rule | manual
     status: Mapped[str] = mapped_column(String(16), default="suggested")  # suggested | confirmed | dismissed
+    decided_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Minutes(Base):
+    """Snapshot MoM yang diterbitkan (keputusan manusia). Versi baru = koreksi setelah terbit."""
+    __tablename__ = "minutes"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("mom"))
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    published_by: Mapped[str] = mapped_column(String(64))
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UserToken(Base):
+    """Pengganti sementara SSO/OIDC untuk dev & PoC. Produksi: validasi token dari IdP perusahaan."""
+    __tablename__ = "user_tokens"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ut"))
+    person_id: Mapped[str] = mapped_column(ForeignKey("people.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    label: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class GlossaryEntry(Base):

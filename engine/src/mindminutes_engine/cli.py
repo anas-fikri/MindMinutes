@@ -13,7 +13,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="mm-engine", description="MindMinutes Engine — CLI admin")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init-db", help="buat skema (dev). Produksi: alembic upgrade head")
-    sub.add_parser("seed-demo", help="isi data demo fiktif (ruang Merapi, 2 rapat)")
+    p = sub.add_parser("seed-demo", help="isi data demo fiktif (ruang Merapi, 2 rapat)")
+    p.add_argument("--review-sample", action="store_true", help="tambah rapat kemarin yang sudah diproses (untuk aplikasi review)")
+    p = sub.add_parser("issue-user-token", help="token pengguna dev/PoC untuk aplikasi review (produksi: OIDC)")
+    p.add_argument("--person", required=True); p.add_argument("--label", default="dev")
     p = sub.add_parser("pair-device", help="pasangkan perangkat ruang rapat; token tampil SEKALI")
     p.add_argument("--room", required=True); p.add_argument("--label", default="Tablet ruang rapat")
     p = sub.add_parser("revoke-device"); p.add_argument("device_id")
@@ -34,8 +37,23 @@ def main(argv: list[str] | None = None) -> int:
         create_all(); print("skema dibuat"); return 0
     if a.cmd == "seed-demo":
         create_all()
+        from .seed import seed_demo, seed_review_sample
         with session_scope() as s:
-            print(json.dumps(__import__("mindminutes_engine.seed", fromlist=["seed_demo"]).seed_demo(s)))
+            out = seed_demo(s)
+            if a.review_sample:
+                out["review_sample"] = seed_review_sample(s)
+            print(json.dumps(out))
+        return 0
+    if a.cmd == "issue-user-token":
+        from .models import Person
+        from .security import issue_user_token
+        with session_scope() as s:
+            if not s.get(Person, a.person):
+                print(f"orang {a.person} tidak ada", file=sys.stderr); return 2
+            ut, token = issue_user_token(s, a.person, a.label)
+            audit.record(s, "admin:cli", "user_token.issued", f"person:{a.person}", token_id=ut.id)
+        print(json.dumps({"personId": a.person, "token": token}))
+        print("Token tampil sekali. Produksi: ganti dengan SSO/OIDC.", file=sys.stderr)
         return 0
     if a.cmd == "pair-device":
         from .models import Room

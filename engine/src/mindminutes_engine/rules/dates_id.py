@@ -49,8 +49,21 @@ def _add_months(d: date, n: int) -> date:
     return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
 
 
+DEADLINE_MARK = re.compile(r"\b(deadline(?:-?nya)?|paling lambat|selambat-?lambatnya|sebelum|tenggat(?:nya)?|batas(?: waktu)?(?:nya)?|due|by)\b", re.I)
+START_PHRASE = re.compile(r"\b(mulai|sejak|dari|from|starting)\s+(?:hari\s+|tanggal\s+)?[\w']+", re.I)
+
+
 def parse_due(text: str, base: date) -> tuple[date, str] | None:
-    """(tanggal, ungkapan yang cocok) atau None."""
+    """(tanggal, ungkapan) atau None. Tanggal setelah penanda tenggat diprioritaskan; "mulai Senin" bukan tenggat."""
+    m = DEADLINE_MARK.search(text)
+    if m:
+        after = text[m.start():] if m.group(1).lower() == "by" else text[m.end():]
+        if (r := _parse(after, base)):
+            return r
+    return _parse(START_PHRASE.sub(" ", text), base)
+
+
+def _parse(text: str, base: date) -> tuple[date, str] | None:
     t = " " + re.sub(r"\s+", " ", text.lower()) + " "
 
     if m := re.search(r"\b(?:tanggal|tgl\.?)\s*(\d{1,2})(?:\s+(" + "|".join(MONTHS) + r"))?\b", t):

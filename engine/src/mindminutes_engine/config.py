@@ -19,7 +19,7 @@ class Settings:
     # Vault biometrik: database TERPISAH (P3). Di produksi: instance/kredensial berbeda.
     vault_database_url: str = field(default_factory=lambda: _env("VAULT_DATABASE_URL", ""))
     public_base_url: str = field(default_factory=lambda: _env("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/"))
-    cors_origins: tuple[str, ...] = field(default_factory=lambda: tuple(o for o in _env("CORS_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",") if o))
+    cors_origins: tuple[str, ...] = field(default_factory=lambda: tuple(o for o in _env("CORS_ORIGINS", "http://localhost:5173,http://localhost:4173,http://localhost:5174,http://localhost:4174").split(",") if o))
     # Pipeline (semua lokal, D-001 & D-006)
     asr: str = field(default_factory=lambda: _env("ASR", "fake"))  # fake | whisper | qwen
     asr_model: str = field(default_factory=lambda: _env("ASR_MODEL", ""))

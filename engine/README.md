@@ -1,8 +1,8 @@
 # engine/ — MindMinutes Engine (headless, on-prem)
 
 > Status: **kerangka v0.1 jalan**. Hasil verifikasinya:
-> - 39 tes lolos
-> - terintegrasi dengan `ui/room-recorder`
+> - 46 tes lolos
+> - terintegrasi dengan `ui/room-recorder` dan `ui/review-web`
 > - smoke test dengan model lokal pada percakapan nyata: 2 pembicara terdeteksi, 86% segmen bernama benar, RTF 0,7 di CPU
 >
 > Kontrak ke UI: `docs/architecture/00-pemisahan-engine-dan-uiux.md`. Kebijakan AI: `docs/architecture/01-kebijakan-minimalisasi-ai.md`.
@@ -44,7 +44,19 @@ Token perangkat tampil **sekali**. Simpan di perangkat ruangan (`localStorage['m
 .venv/bin/mm-engine worker
 ```
 
-Perekam ke engine ini: build `ui/room-recorder` dengan `VITE_ENGINE_URL=http://localhost:8000`, dan set `MM_CORS_ORIGINS` ke origin perekam.
+Perekam ke engine ini: build `ui/room-recorder` dengan `VITE_ENGINE_URL=http://localhost:8000`. Origin dev perekam (5173/4173) dan web review (5174/4174) sudah ada di default `MM_CORS_ORIGINS`. Di luar itu, set `MM_CORS_ORIGINS` (dipisah koma).
+
+Web review (notulis), dengan data contoh rapat yang siap di-review:
+
+```bash
+.venv/bin/mm-engine seed-demo --review-sample
+```
+
+```bash
+.venv/bin/mm-engine issue-user-token --person u-rina
+```
+
+Token pengguna tampil **sekali**. Ini mode PoC; produksi memakai SSO/OIDC.
 
 Pipeline dengan model sungguhan (semua lokal/offline):
 
@@ -60,7 +72,8 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 
 | Perintah | Fungsi |
 |---|---|
-| `init-db` / `seed-demo` | Skema dev / data demo fiktif |
+| `init-db` / `seed-demo [--review-sample]` | Skema dev / data demo fiktif (+ rapat kemarin berstatus siap review) |
+| `issue-user-token --person P` | Token pengguna web review (PoC, disimpan sebagai SHA-256). Produksi: SSO/OIDC. |
 | `pair-device --room R` / `revoke-device ID` | Pairing & pencabutan token perangkat ruangan |
 | `enroll-voiceprint --person P --audio f.wav` | Voiceprint dari audio bersih. **Ditolak tanpa consent voiceprint aktif.** |
 | `delete-voiceprint --person P` | Hapus biometrik (hak subjek data) |
@@ -92,8 +105,28 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 | `POST /v1/recordings/{rid}/finish` | Selesai → job | Job menunggu sampai semua potongan lengkap |
 | `POST/DELETE …/bookmarks` | Tombol Tandai | Idempoten (UUID client) |
 | `PUT …/manual-notes` | Catatan Manual | Diproses aturan yang sama |
-| `GET …/status`, `…/transcript`, `…/candidates` | Hasil untuk review | TODO: autentikasi pengguna (OIDC) + ACL per rapat |
+| `GET …/status`, `…/transcript`, `…/candidates` | Status & hasil untuk perangkat ruangan | Perangkat hanya untuk ruangannya |
 | `GET/POST /s/{code}` (publik) | Halaman persetujuan tamu | Dua pilihan setara, CSP ketat, `no-store`, HTML di-escape |
+
+## Endpoint v1 review (pengguna, `Authorization: Bearer mmu_…`)
+
+Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bukan UI.
+
+| Metode & jalur | Fungsi | Aturan yang ditegakkan |
+|---|---|---|
+| `GET /me`, `GET /meetings` | Identitas & rapat yang saya organisir (+ jumlah hal perlu dicek) | Token dicabut/salah → 401 |
+| `GET /meetings/{id}`, `…/transcript`, `…/candidates` | Draf: rapat, peserta hadir, segmen, kandidat | **Hanya organizer** (403) |
+| `PATCH /candidates/{id}` | Konfirmasi/abaikan, ubah kutipan, PIC, tenggat | Tugas tanpa PIC tidak bisa dikonfirmasi; PIC harus peserta hadir (422) |
+| `POST /meetings/{id}/candidates` | Tambah keputusan/tugas manual | `origin = manual` |
+| `POST /meetings/{id}/clusters/{c}/identity` | Beri nama sekali untuk seluruh cluster | **Tidak membuat/mengubah voiceprint** |
+| `PATCH /segments/{id}` | Edit teks transkrip | Teks lama disimpan sebagai koreksi `manual` |
+| `PUT /meetings/{id}/notes` | Catatan notulis | — |
+| `GET …/publish-check`, `POST …/publish` | Cek & terbit | 409 `checks_failed`; snapshot berversi; rapat rahasia → audio dihapus saat terbit |
+| `GET /meetings/{id}/minutes` | Notulen terbit | Organizer atau peserta hadir |
+| `POST /segments/{id}/not-me` | Laporan "bukan saya" | Hanya orang yang diatribusikan |
+| `GET /meetings/{id}/audio?start&end` | Potongan WAV ≤60 dtk | Hanya organizer, 410 bila sudah dihapus, **dicatat di audit** (`audio.played`) |
+
+Semua endpoint yang mengubah draf mengembalikan 409 setelah rapat terbit.
 
 ## Keamanan & privasi yang sudah ada
 
@@ -117,6 +150,7 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 | `WESPEAKER_ONNX` | — | Path model embedding. Tanpa ini: semua "Pembicara n" (tidak menebak nama) |
 | `IDENTIFY_THRESHOLD` / `IDENTIFY_MARGIN` | 0.60 / 0.08 | Kalibrasi ulang di PoC |
 | `PUBLIC_BASE_URL` | `http://localhost:8000` | Untuk tautan QR tamu |
+| `CORS_ORIGINS` | origin dev 5173/4173/5174/4174 | Dipisah koma. Produksi: hanya origin UI resmi. |
 | `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini" |
 | `LLM` | `off` | Satu-satunya nilai yang diterima (D-006) |
 
@@ -138,8 +172,10 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 
 - [ ] **Consent hold di engine**: saat peserta baru belum setuju di tengah rekaman, tolak/abaikan audio sejak titik itu. Client sudah menjeda. Engine baru mencatat di audit.
 - [ ] Adapter diarization produksi (pyannote community-1 / Nemotron) + deteksi overlap. Baseline sekarang: embedding-cluster.
-- [ ] Autentikasi pengguna (OIDC/SSO) + ACL per rapat untuk endpoint review. API review/publish/konfirmasi kandidat.
+- [x] API review/publish/konfirmasi kandidat + ACL per rapat (`/v1/review`).
+- [ ] Autentikasi pengguna SSO/OIDC menggantikan token PoC `mmu_` (+ rate limit login).
 - [ ] Endpoint hak subjek data (akses, ekspor, koreksi, hapus, tarik persetujuan) + SLA.
-- [ ] Hapus audio rapat rahasia saat MoM terbit. Endpoint enrollment voiceprint lewat aplikasi pengguna.
+- [x] Hapus audio rapat rahasia saat MoM terbit.
+- [ ] Endpoint enrollment voiceprint lewat aplikasi pengguna.
 - [ ] Event real-time (WebSocket) untuk perekam. Metrik Prometheus.
 - [ ] Bobot model: unduh sekali + verifikasi checksum + `HF_HUB_OFFLINE=1` di produksi.
