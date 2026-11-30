@@ -11,6 +11,7 @@ Setiap keputusan arsitektur/produk dicatat di sini. Dokumen lain merujuk ID kepu
 | D-005 | 30 Nov 2026 | **Ruang rapat dulu**, rapat online fase berikutnya. | Prioritas pemakaian | Perekam tablet/laptop di ruangan, enrollment voiceprint lebih penting, tidak ada metadata platform |
 | D-006 | 30 Nov 2026 | **Minimalkan AI.** Logika deterministik dulu. AI hanya bila tidak ada alternatif, dan **wajib berjalan lokal** (on-prem, offline). AI generatif (LLM) **nonaktif secara default** dan hanya menerima potongan minimum. | Tidak semua isi rapat boleh "dibaca" AI. Minimisasi data. | `docs/architecture/01-kebijakan-minimalisasi-ai.md`. Ringkasan MoM berbasis template + aturan, bukan LLM. |
 | D-007 | 30 Nov 2026 | **Rapat bisa campuran Bahasa Indonesia–Inggris** (code-switching) dan harus didukung. | Kenyataan rapat kantor | Glosarium dwibahasa, aturan deteksi dwibahasa, konfigurasi bahasa ASR. Lihat `docs/engine/03-campuran-bahasa-id-en.md`. |
+| D-008 | 30 Nov 2026 | **Login pengguna = SSO/OIDC standar dengan pola BFF.** Engine menukar kode (Authorization Code + PKCE) di sisi server; browser hanya memegang **cookie sesi HttpOnly `__Host-`, SameSite=Strict**. UI & API **satu origin** lewat reverse proxy. Akun SSO hanya bisa masuk bila orangnya sudah ada di direktori (tanpa auto-provisioning). | Token IdP tidak pernah sampai ke browser, jadi tidak bisa dicuri lewat XSS (sesuai rekomendasi IETF *OAuth 2.0 for Browser-Based Apps* dan OWASP). Tidak terkunci ke vendor: IdP apa pun yang patuh OIDC. | `engine/…/api/auth.py`. Token `mmu_` PoC otomatis mati bila OIDC aktif. Produksi wajib reverse proxy satu origin. |
 
 ## Keputusan yang masih terbuka
 
@@ -20,3 +21,7 @@ Setiap keputusan arsitektur/produk dicatat di sini. Dokumen lain merujuk ID kepu
 | O-002 | Efek penarikan persetujuan rekaman terhadap rapat lampau | (a) hentikan pemrosesan ke depan saja, (b) + hapus audio rapat lampau yang masih tersimpan, (c) + redaksi ucapan di transkrip | Legal/DPO |
 | O-003 | Nilai retensi default | Audio 30 hari, transkrip ikut kebijakan arsip, voiceprint 12 bulan tidak aktif | Legal/DPO |
 | O-004 | Penunjukan DPO (Ps. 53) | — | Legal |
+| O-005 | IdP yang dipakai | (a) IdP perusahaan yang sudah ada (Entra ID / Google Workspace / LDAP via Keycloak), (b) Keycloak self-hosted baru. Engine mendukung keduanya tanpa perubahan kode. | TI |
+| O-006 | Ekspor data subjek: vektor sidik suara | Saat ini **tidak** disertakan (metadata saja, alasan keamanan P3). Pemohon tetap bisa menghapusnya kapan saja. Perlu konfirmasi bahwa ini memenuhi Ps. 7/13. | Legal/DPO |
+
+**Implementasi sementara O-002:** penarikan persetujuan rekaman berlaku ke depan (status kembali "pending", ditanya ulang per rapat). Penghapusan/redaksi rapat lampau lewat permintaan DPO di "Privasi Saya" (tenggat 3×24 jam), bukan otomatis.

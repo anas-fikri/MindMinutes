@@ -44,6 +44,34 @@ export interface Minutes { id: string; version: number; publishedAt: string; sna
 
 export type PublishResult = { ok: true; minutes: Minutes } | { ok: false; checks: Check[] };
 
+// --- Login & Privasi Saya (engine: api/auth.py, api/privacy.py) ---
+export interface AuthConfig { oidc: boolean; userTokens: boolean }
+export type StandingState = "granted" | "not_granted" | "none";
+export type ConsentPurpose = "recording" | "voiceprint" | "local_ai_summary";
+
+export interface ConsentItem {
+  id: string; purpose: string; scope: string; meetingTitle: string | null; granted: boolean; channel: string;
+  noticeVersion: string; decidedAt: string; withdrawnAt: string | null;
+}
+export interface VoiceprintStatus {
+  enrolled: boolean; createdAt: string | null; lastUsedAt: string | null; autoDeleteAt: string | null; paused: boolean; consent: StandingState;
+}
+export interface MyMeeting {
+  meetingId: string; title: string; startsAt: string; status: string; role: "organizer" | "participant";
+  mySegments: number; bySource: Record<string, number>; notMeReported: number;
+}
+export interface MySegment { id: string; start: number; end: number; text: string; identitySource: IdentitySource; confidence: number | null }
+export type DataRequestKind = "correction" | "erasure" | "restriction" | "objection" | "other";
+export interface DataRequest {
+  id: string; kind: DataRequestKind; meetingId: string | null; meetingTitle: string | null; details: string;
+  status: "open" | "in_progress" | "done" | "rejected"; createdAt: string; dueAt: string; resolvedAt: string | null; resolution: string;
+}
+export interface AccessEvent { at: string; actor: string; action: string; meetingTitle: string | null; detail: Record<string, unknown> }
+export interface PrivacyOverview {
+  personId: string; displayName: string; email: string | null; standing: Record<ConsentPurpose, StandingState>;
+  voiceprint: VoiceprintStatus; consents: ConsentItem[]; meetings: MyMeeting[]; requests: DataRequest[]; dsrSlaHours: number;
+}
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
 }
@@ -65,4 +93,23 @@ export interface ReviewClient {
   minutes(meetingId: string): Promise<Minutes>;
   /** URL objek (blob) untuk potongan audio ≤60 dtk; ApiError 410 bila audio sudah dihapus. */
   audioUrl(meetingId: string, start: number, end: number): Promise<string>;
+
+  // Login
+  authConfig(): Promise<AuthConfig>;
+  /** Mengakhiri sesi; mengembalikan URL logout IdP (bila ada) untuk dinavigasi. */
+  logout(): Promise<string | null>;
+
+  // Privasi Saya (hak subjek data)
+  privacy(): Promise<PrivacyOverview>;
+  mySegments(meetingId: string): Promise<MySegment[]>;
+  withdrawConsent(purpose: ConsentPurpose): Promise<PrivacyOverview>;
+  grantConsent(purpose: ConsentPurpose): Promise<PrivacyOverview>;
+  pauseVoiceprint(): Promise<PrivacyOverview>;
+  resumeVoiceprint(): Promise<PrivacyOverview>;
+  deleteVoiceprint(): Promise<PrivacyOverview>;
+  notMe(segmentId: string): Promise<void>;
+  createDataRequest(body: { kind: DataRequestKind; meetingId?: string; details: string }): Promise<DataRequest>;
+  accessLog(): Promise<AccessEvent[]>;
+  exportData(): Promise<Blob>;
+  consentReceipt(consentId: string): Promise<Blob>;
 }

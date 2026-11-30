@@ -1,4 +1,8 @@
-import { ApiError, type Candidate, type CandidatePatch, type Check, type MeetingDetail, type Minutes, type PublishResult, type ReviewClient, type Segment } from "./types";
+import {
+  ApiError, type AccessEvent, type Candidate, type CandidatePatch, type Check, type ConsentItem, type ConsentPurpose, type DataRequest,
+  type DataRequestKind, type MeetingDetail, type Minutes, type PrivacyOverview, type PublishResult, type ReviewClient, type Segment,
+  type StandingState, type VoiceprintStatus,
+} from "./types";
 
 /**
  * Engine tiruan untuk pengembangan & demo. Data fiktif, sama dengan `mm-engine seed-demo --review-sample`.
@@ -170,6 +174,115 @@ export class MockReviewClient implements ReviewClient {
     w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
     for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(0.15 * 32767 * Math.sin((2 * Math.PI * 330 * i) / sr)), true);
+    this.log.unshift({ at: new Date().toISOString(), actor: "Anda", action: "audio.played", meetingTitle: this.meeting.title,
+      detail: { start: Math.round(start * 100) / 100, end: Math.round(end * 100) / 100 } });
     return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+
+  // --- Login & Privasi Saya (mode demo: pengguna = Rina) ---------------------------------------
+  private me_ = "Rina Wulandari";
+  private standing: Record<ConsentPurpose, StandingState> = { recording: "granted", voiceprint: "granted", local_ai_summary: "none" };
+  private vp: VoiceprintStatus = (() => {
+    const last = day(-1);
+    const auto = new Date(last); auto.setDate(auto.getDate() + 365);
+    return { enrolled: true, createdAt: day(-120).toISOString(), lastUsedAt: last.toISOString(), autoDeleteAt: auto.toISOString(), paused: false, consent: "granted" };
+  })();
+  private consentLog: ConsentItem[] = [
+    { id: "c-rec-m", purpose: "recording", scope: "meeting:m-ops-kemarin", meetingTitle: "Rapat Operasional Hub Surabaya (kemarin)", granted: true,
+      channel: "app", noticeVersion: "v1.2", decidedAt: day(-1, 8).toISOString(), withdrawnAt: null },
+    { id: "c-vp-std", purpose: "voiceprint", scope: "standing", meetingTitle: null, granted: true, channel: "app", noticeVersion: "v1.2",
+      decidedAt: day(-120).toISOString(), withdrawnAt: null },
+    { id: "c-rec-std", purpose: "recording", scope: "standing", meetingTitle: null, granted: true, channel: "app", noticeVersion: "v1.2",
+      decidedAt: day(-200).toISOString(), withdrawnAt: null },
+  ];
+  private reqs: DataRequest[] = [];
+  private notMeCount = 0;
+  private log: AccessEvent[] = [
+    { at: day(-1, 11).toISOString(), actor: "Anda", action: "auth.login", meetingTitle: null, detail: { method: "oidc" } },
+    { at: day(-6, 10).toISOString(), actor: "Anda", action: "minutes.published", meetingTitle: "Review SLA Pengiriman (minggu lalu)", detail: { version: 1 } },
+  ];
+
+  authConfig() { return this.ok({ oidc: false, userTokens: false }); }
+  logout() { return this.ok(null); }
+
+  private mine(s: Segment) { return s.displayName === this.me_ && s.identitySource !== "unknown"; }
+  private overview(): PrivacyOverview {
+    const segs = this.segs.filter((x) => this.mine(x));
+    const by: Record<string, number> = {};
+    segs.forEach((x) => { by[x.identitySource] = (by[x.identitySource] ?? 0) + 1; });
+    return {
+      personId: "u-rina", displayName: this.me_, email: "rina@mindminutes.example", standing: { ...this.standing },
+      voiceprint: { ...this.vp, consent: this.standing.voiceprint }, consents: this.consentLog,
+      meetings: [
+        { meetingId: this.meeting.id, title: this.meeting.title, startsAt: this.meeting.startsAt, status: this.meeting.status, role: "organizer",
+          mySegments: segs.length, bySource: by, notMeReported: this.notMeCount },
+        { meetingId: "m-sla-lalu", title: "Review SLA Pengiriman (minggu lalu)", startsAt: day(-7, 13).toISOString(), status: "published", role: "organizer",
+          mySegments: 0, bySource: {}, notMeReported: 0 },
+      ],
+      requests: this.reqs, dsrSlaHours: 72,
+    };
+  }
+  private event(action: string, detail: Record<string, unknown> = {}) { this.log.unshift({ at: new Date().toISOString(), actor: "Anda", action, meetingTitle: null, detail }); }
+
+  privacy() { return this.ok(this.overview()); }
+  mySegments(mid: string) {
+    const list = mid === this.meeting.id ? this.segs.filter((x) => this.mine(x)) : [];
+    return this.ok(list.map(({ id, start, end, text, identitySource, confidence }) => ({ id, start, end, text, identitySource, confidence })));
+  }
+  withdrawConsent(p: ConsentPurpose) {
+    if (this.standing[p] === "granted") {
+      this.standing[p] = "not_granted";
+      const rec = this.consentLog.find((c) => c.purpose === p && c.scope === "standing" && c.granted && !c.withdrawnAt);
+      if (rec) rec.withdrawnAt = new Date().toISOString();
+      this.event("consent.withdrawn", { purpose: p });
+    }
+    if (p === "voiceprint" && this.vp.enrolled) { this.vp = { ...this.vp, enrolled: false, paused: false, createdAt: null, lastUsedAt: null, autoDeleteAt: null }; this.event("voiceprint.deleted"); }
+    return this.ok(this.overview());
+  }
+  async grantConsent(p: ConsentPurpose) {
+    if (p === "voiceprint") throw new ApiError(422, "persetujuan sidik suara hanya lewat wizard rekam suara (bukan sakelar)");
+    if (this.standing[p] !== "granted") {
+      this.standing[p] = "granted";
+      this.consentLog.unshift({ id: `c-${++this.n}`, purpose: p, scope: "standing", meetingTitle: null, granted: true, channel: "app", noticeVersion: "v1.2",
+        decidedAt: new Date().toISOString(), withdrawnAt: null });
+      this.event("consent.granted", { purpose: p });
+    }
+    return this.ok(this.overview());
+  }
+  pauseVoiceprint() { if (!this.vp.paused) { this.vp.paused = true; this.event("voiceprint.paused"); } return this.ok(this.overview()); }
+  resumeVoiceprint() { if (this.vp.paused) { this.vp.paused = false; this.event("voiceprint.resumed"); } return this.ok(this.overview()); }
+  deleteVoiceprint() { return this.withdrawConsent("voiceprint"); }
+  async notMe(sid: string) {
+    const sg = this.segs.find((x) => x.id === sid);
+    if (!sg) throw new ApiError(404, "segmen tidak ada");
+    if (!this.mine(sg)) throw new ApiError(403, "hanya orang yang namanya tercantum");
+    Object.assign(sg, { displayName: "Tidak dikenal", identitySource: "unknown", needsReview: true, confidence: null, flags: [...sg.flags, "not_me_reported"] });
+    this.notMeCount++;
+    await this.ok(undefined);
+  }
+  async createDataRequest(body: { kind: DataRequestKind; meetingId?: string; details: string }) {
+    if (body.details.trim().length < 10) throw new ApiError(422, "keterangan minimal 10 karakter");
+    const now = new Date(), due = new Date(now.getTime() + 72 * 3600_000);
+    const r: DataRequest = { id: `dsr-${++this.n}`, kind: body.kind, meetingId: body.meetingId ?? null,
+      meetingTitle: body.meetingId === this.meeting.id ? this.meeting.title : body.meetingId ? "Review SLA Pengiriman (minggu lalu)" : null,
+      details: body.details.trim(), status: "open", createdAt: now.toISOString(), dueAt: due.toISOString(), resolvedAt: null, resolution: "" };
+    this.reqs.unshift(r);
+    this.event("dsr.created", { kind: body.kind });
+    return this.ok(r);
+  }
+  accessLog() { return this.ok(this.log); }
+  async exportData() {
+    this.event("privacy.exported");
+    const o = this.overview();
+    const body = { format: "mindminutes.export.v1", generatedAt: new Date().toISOString(), subject: { personId: o.personId, displayName: o.displayName, email: o.email },
+      standingConsents: o.standing, consents: o.consents, voiceprint: { ...o.voiceprint, note: "Vektor biometrik tidak diekspor (keamanan)." },
+      meetings: [{ meetingId: this.meeting.id, title: this.meeting.title, mySegments: (await this.mySegments(this.meeting.id)) }], dataRequests: o.requests, accessLog: this.log };
+    return new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
+  }
+  async consentReceipt(id: string) {
+    const c = this.consentLog.find((x) => x.id === id);
+    if (!c) throw new ApiError(404, "tanda terima tidak ditemukan");
+    return new Blob([JSON.stringify({ format: "mindminutes.consent-receipt.v1", receiptId: c.id, subject: { personId: "u-rina", displayName: this.me_ }, ...c }, null, 2)],
+      { type: "application/json" });
   }
 }

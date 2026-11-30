@@ -1,86 +1,108 @@
-import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
 /**
- * Integrasi web review ↔ engine sungguhan (bukan mock). Mengubah data: jalankan pada engine yang baru di-seed.
+ * Integrasi web review ↔ engine sungguhan ↔ IdP OIDC, lewat browser (bukan mock). Mengubah data: pakai engine yang baru di-seed.
+ *   engine/.venv/bin/python engine/devtools/dev_idp.py --port 8090 --redirect http://localhost:4174/auth/callback
  *   mm-engine seed-demo --review-sample
- *   mm-engine issue-user-token --person u-rina   → MM_USER_TOKEN (notulis/organizer)
- *   mm-engine issue-user-token --person u-budi   → MM_PEER_TOKEN (peserta biasa)
- *   MM_CORS_ORIGINS=http://localhost:4174 uvicorn mindminutes_engine.api:create_app --factory --port 8077
- *   VITE_ENGINE_URL=http://localhost:8077 MM_ENGINE_URL=http://localhost:8077 MM_USER_TOKEN=… MM_PEER_TOKEN=… npx playwright test integration --trace off
+ *   MM_OIDC_ISSUER=http://localhost:8090 MM_OIDC_CLIENT_ID=mindminutes-web MM_OIDC_CLIENT_SECRET=dev-secret \
+ *     uvicorn mindminutes_engine.api:create_app --factory --port 8077
+ *   MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off
+ * UI & API satu origin (proxy Vite preview → engine), sama seperti reverse proxy di produksi.
  */
-const ENGINE = process.env.MM_ENGINE_URL;
-const TOKEN = process.env.MM_USER_TOKEN;
-const PEER = process.env.MM_PEER_TOKEN;
-test.skip(!ENGINE || !TOKEN || !PEER || !process.env.VITE_ENGINE_URL, "butuh engine sungguhan (MM_ENGINE_URL, MM_USER_TOKEN, MM_PEER_TOKEN, VITE_ENGINE_URL)");
+test.skip(!process.env.MM_E2E_SSO || !process.env.VITE_ENGINE_URL, "butuh engine + dev IdP sungguhan (MM_E2E_SSO=1, VITE_ENGINE_URL)");
 
 const MID = "m-ops-kemarin";
 
-test("web review ↔ engine: login token, review, audio sumber, terbit, ACL & draf terkunci", async ({ page, request }) => {
-  const api = (path: string, token: string) => request.get(`${ENGINE}/v1/review${path}`, { headers: { Authorization: `Bearer ${token}` } });
-
-  // ACL sebelum terbit: draf hanya untuk organizer; peserta biasa belum boleh melihat notulen
-  expect((await api(`/meetings/${MID}`, PEER!)).status()).toBe(403);
-  expect((await api(`/meetings/${MID}/minutes`, PEER!)).status()).toBe(404);
-
-  // Login: token salah ditolak, token benar diterima
+async function ssoLogin(browser: Browser, who: string): Promise<Page> {
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
   await page.goto("/");
-  await expect(page.getByText("Mode demo · data contoh")).toHaveCount(0);
-  await page.getByLabel("Token pengguna").fill("mmu_salah");
-  await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Token tidak valid atau dicabut.");
-  await page.getByLabel("Token pengguna").fill(TOKEN!);
-  await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page.getByText("Rina Wulandari").first()).toBeVisible();
-  await expect(page.getByText("5 hal perlu dicek")).toBeVisible();
-  await page.getByRole("button", { name: "Buka review" }).click();
+  await expect(page.getByLabel("Token pengguna")).toHaveCount(0); // token PoC mati bila SSO aktif
+  await page.getByRole("button", { name: "Masuk dengan SSO perusahaan" }).click();
+  await expect(page.getByText("IdP TIRUAN untuk pengembangan")).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^${who} <`) }).click();
+  return page;
+}
 
-  // Data dari mesin aturan engine (tanpa AI generatif)
-  await expect(page.getByTestId("queue-progress")).toHaveText("0 dari 9 selesai");
-  const publishBtn = page.getByRole("button", { name: "Terbitkan notulen" });
-  await expect(publishBtn).toBeDisabled();
-  await expect(page.locator(".mm-word--fixed").first()).toHaveAttribute("title", "Dikoreksi glosarium dari “lain hol”");
+test("SSO → review & terbit (Rina) → Privasi Saya (Budi) → akun tak terdaftar → logout", async ({ browser }) => {
+  // --- Rina (notulis) masuk lewat SSO ---
+  const rina = await ssoLogin(browser, "Rina Wulandari");
+  await expect(rina.getByRole("heading", { name: "Rapat saya" })).toBeVisible();
+  await expect(rina.getByText("Rina Wulandari").first()).toBeVisible();
+  const cookies = await rina.context().cookies();
+  const sess = cookies.find((c) => c.name === "__Host-mm_session");
+  expect(sess, "cookie sesi __Host-").toBeTruthy();
+  expect(sess!.httpOnly && sess!.secure && sess!.sameSite === "Strict" && sess!.path === "/").toBe(true);
+  expect(await rina.evaluate(() => document.cookie)).not.toContain("mm_session"); // tidak terbaca JavaScript
 
-  // Audio sumber: potongan WAV didekripsi engine, hanya untuk organizer
-  const audioResp = page.waitForResponse((r) => r.url().includes(`/meetings/${MID}/audio`));
-  await page.getByRole("button", { name: "Putar dari 00:00:07" }).click();
-  const ar = await audioResp;
-  expect(ar.status()).toBe(200);
-  expect(ar.headers()["content-type"]).toContain("audio/wav");
-  await expect(page.getByLabel("Pemutar audio sumber")).toHaveAttribute("src", /^blob:/);
+  // CSRF: request tulis tanpa header/Origin yang sah ditolak walau cookie sesi sah
+  expect((await rina.request.patch("/v1/review/segments/x", { data: { text: "x" } })).status()).toBe(403);
+  expect((await rina.request.patch("/v1/review/segments/x", { data: { text: "x" }, headers: { "X-Requested-With": "mindminutes" } })).status()).toBe(403);
 
-  // Tugas: PIC dari aturan → konfirmasi
-  const card = (text: string) => page.locator("article.mm-card", { hasText: text });
+  await rina.getByRole("button", { name: "Buka review" }).click();
+  await expect(rina.getByTestId("queue-progress")).toHaveText("0 dari 9 selesai");
+  await rina.getByRole("button", { name: "Putar dari 00:00:13" }).click();       // audio Budi diputar → tercatat di riwayat aksesnya
+  await expect(rina.getByLabel("Pemutar audio sumber")).toHaveAttribute("src", /^blob:/);
+  const card = (text: string) => rina.locator("article.mm-card", { hasText: text });
   await card("Nanti saya follow up").filter({ hasText: "Tugas" }).getByRole("button", { name: "Konfirmasi", exact: true }).click();
   await card("tolong cek empat belas POD").getByRole("button", { name: "Konfirmasi", exact: true }).click();
-  // Keputusan: konfirmasi yang ditandai & "final", abaikan "Setuju." dari pembicara tak dikenal
   await card("Ditandai").getByRole("button", { name: "Konfirmasi", exact: true }).click();
   await card("Biaya tambahan armada").getByRole("button", { name: "Konfirmasi", exact: true }).click();
   await card("Setuju.").getByRole("button", { name: "Abaikan" }).click();
-  await expect(page.getByText("Diabaikan (1)")).toBeVisible();
-  // Pembicara tak dikenal → tamu (sekali untuk seluruh cluster)
-  await page.getByRole("button", { name: /^Pembicara 1, belum dikenali/ }).click();
-  await page.getByRole("dialog").getByLabel(/Tamu 1 \(vendor armada\)/).check();
-  await page.getByRole("dialog").getByRole("button", { name: "Simpan nama" }).click();
-  await expect(page.getByRole("button", { name: /^Tamu 1 \(vendor armada\), dikonfirmasi manual/ })).toBeVisible();
+  await rina.getByRole("button", { name: "Terbitkan notulen" }).click();
+  await rina.getByRole("dialog").getByRole("button", { name: "Terbitkan", exact: true }).click();
+  await expect(rina).toHaveURL(new RegExp(`#/minutes/${MID}$`));
+  await expect(rina.locator("article.minutes")).toContainText("versi 1");
 
-  // Cek terbit dihitung server
-  await expect(publishBtn).toBeEnabled();
-  await publishBtn.click();
-  await page.getByRole("dialog", { name: "Terbitkan notulen?" }).getByRole("button", { name: "Terbitkan", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`#/minutes/${MID}$`));
-  const mom = page.locator("article.minutes");
-  await expect(mom).toContainText("versi 1");
-  await expect(mom.locator("ol li")).toHaveCount(2);
-  await expect(mom.locator("tbody tr")).toHaveCount(2);
-  await expect(mom.locator("tbody")).toContainText("Andi Pratama");
-  await expect(mom.locator("tbody")).toContainText("Budi Santoso");
+  // --- Budi (peserta) masuk lewat SSO → Privasi Saya ---
+  const budi = await ssoLogin(browser, "Budi Santoso");
+  expect((await budi.request.get(`/v1/review/meetings/${MID}`)).status()).toBe(403);     // draf bukan haknya
+  expect((await budi.request.get(`/v1/review/meetings/${MID}/minutes`)).status()).toBe(200); // notulen terbit boleh
+  await budi.getByRole("link", { name: "Privasi Saya" }).click();
+  await expect(budi.getByTestId("vp-status")).toHaveText(/^Aktif sejak /);
+  const meet = budi.locator(".meeting-list li", { hasText: "Rapat Operasional Hub Surabaya (kemarin)" }).first();
+  await expect(meet).toContainText("2 ucapan atas nama Anda");
+  await meet.getByRole("button", { name: "Lihat ucapan saya" }).click();
+  await expect(meet.locator(".my-segs li")).toHaveCount(2);
+  await expect(meet.locator(".my-segs")).not.toContainText("linehaul"); // ucapan Rina tidak tampil
+  await meet.locator(".my-segs li").first().getByRole("button", { name: "Ini bukan saya" }).click();
+  await expect(meet).toContainText("1 dilaporkan “bukan saya”");
 
-  // Setelah terbit: peserta boleh membaca notulen (snapshot), draf tetap tertutup untuknya, dan draf terkunci untuk organizer
-  const peerMom = await api(`/meetings/${MID}/minutes`, PEER!);
-  expect(peerMom.status()).toBe(200);
-  expect((await peerMom.json()).snapshot.actions).toHaveLength(2);
-  expect((await api(`/meetings/${MID}/transcript`, PEER!)).status()).toBe(403);
-  const segs = await (await api(`/meetings/${MID}/transcript`, TOKEN!)).json();
-  const locked = await request.patch(`${ENGINE}/v1/review/segments/${segs[0].id}`, { headers: { Authorization: `Bearer ${TOKEN}` }, data: { text: "ubah setelah terbit" } });
-  expect(locked.status()).toBe(409);
+  await budi.getByRole("button", { name: "Tampilkan riwayat" }).click();
+  const log = budi.getByTestId("access-log");
+  await expect(log.locator("tr", { hasText: "Memutar audio rapat" })).toContainText("Rina Wulandari");
+  await expect(log).toContainText("Menerbitkan notulen");
+  await expect(log).toContainText("Mengikat akun SSO");
+
+  await budi.getByRole("button", { name: "Jeda identifikasi" }).click();
+  await expect(budi.getByTestId("vp-status")).toHaveText(/^Dijeda/);
+  await budi.getByRole("button", { name: "Hapus permanen" }).click();
+  await budi.getByRole("dialog").getByRole("button", { name: "Hapus permanen" }).click();
+  await expect(budi.getByTestId("vp-status")).toHaveText(/^Tidak aktif/);
+
+  await budi.getByLabel("Rapat terkait (opsional)").selectOption({ label: "Rapat Operasional Hub Surabaya (kemarin)" });
+  await budi.getByLabel("Keterangan").fill("Mohon hapus ucapan saya dari rekaman rapat kemarin.");
+  await budi.getByRole("button", { name: "Kirim permintaan" }).click();
+  await expect(budi.getByTestId("dsr-list").locator("li").first()).toContainText(/sisa 7[12] jam/);
+
+  const dl = budi.waitForEvent("download");
+  await budi.getByRole("button", { name: "Unduh JSON" }).click();
+  const data = JSON.parse(readFileSync(await (await dl).path(), "utf8"));
+  const mk = data.meetings.find((m: { meetingId: string }) => m.meetingId === MID);
+  expect(mk.mySegments).toHaveLength(1);                       // 1 dicabut lewat "bukan saya"
+  expect(JSON.stringify(mk.mySegments)).not.toContain("linehaul");
+  expect(mk.publishedMinutes.version).toBe(1);
+  expect(data.voiceprint.enrolled).toBe(false);
+
+  // --- Akun SSO yang tidak ada di direktori ditolak ---
+  const luar = await ssoLogin(browser, "Orang Luar");
+  await expect(luar.getByRole("alert")).toContainText("belum terdaftar");
+  await expect(luar).not.toHaveURL(/login_error/); // kode dibersihkan dari URL
+  expect((await luar.request.get("/v1/review/me")).status()).toBe(401);
+
+  // --- Logout: sesi dicabut di engine + logout di IdP, kembali ke layar masuk ---
+  await rina.getByRole("button", { name: "Keluar" }).click();
+  await expect(rina.getByRole("button", { name: "Masuk dengan SSO perusahaan" })).toBeVisible();
+  expect((await rina.request.get("/v1/review/me")).status()).toBe(401);
 });

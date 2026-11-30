@@ -3,14 +3,32 @@
     "name": "MindMinutes",
     "sub": "Review notulen",
     "mock": "Mode demo · data contoh",
-    "logout": "Keluar"
+    "logout": "Keluar",
+    "navMeetings": "Rapat saya",
+    "navPrivacy": "Privasi Saya",
+    "nav": "Navigasi utama"
   },
   "login": {
-    "title": "Masuk sebagai notulis",
-    "desc": "Mode PoC memakai token pengguna dari admin (mm-engine issue-user-token). Produksi: masuk dengan SSO perusahaan.",
+    "title": "Masuk ke MindMinutes",
+    "desc": "Gunakan akun kantor Anda. MindMinutes tidak pernah melihat kata sandi Anda.",
+    "sso": "Masuk dengan SSO perusahaan",
+    "devTitle": "Mode pengembangan: token pengguna",
+    "desc_dev": "Token dari admin (mm-engine issue-user-token). Hanya untuk dev/PoC, nonaktif bila SSO dipasang.",
     "token": "Token pengguna",
-    "submit": "Masuk",
-    "invalid": "Token tidak valid atau dicabut."
+    "submit": "Masuk dengan token",
+    "invalid": "Token tidak valid atau dicabut.",
+    "none": "Belum ada cara masuk yang dikonfigurasi. Hubungi admin TI.",
+    "errors": {
+      "not_registered": "Akun Anda belum terdaftar di MindMinutes. Minta admin menambahkan email kantor Anda.",
+      "email_unverified": "Email akun Anda belum terverifikasi di SSO perusahaan.",
+      "account_inactive": "Akun Anda dinonaktifkan. Hubungi admin TI.",
+      "identity_conflict": "Data akun Anda bentrok dengan akun SSO lain. Hubungi admin TI.",
+      "state_mismatch": "Sesi masuk kedaluwarsa atau dibuka di tab lain. Silakan coba lagi.",
+      "expired": "Sesi masuk kedaluwarsa. Silakan coba lagi.",
+      "idp_error": "SSO perusahaan membatalkan proses masuk.",
+      "idp_unreachable": "SSO perusahaan tidak bisa dihubungi. Coba beberapa saat lagi.",
+      "default": "Gagal masuk. Silakan coba lagi atau hubungi admin TI."
+    }
   },
   "list": {
     "title": "Rapat saya",
@@ -128,5 +146,170 @@
   },
   "err": {
     "generic": "Terjadi kesalahan: {{msg}}"
+  },
+  "privacy": {
+    "title": "Privasi Saya",
+    "intro": "Data pribadi Anda di MindMinutes dan hak Anda atasnya (UU No. 27/2022). Perubahan di sini berlaku seketika dan tercatat.",
+    "loading": "Memuat data Anda…",
+    "processing": "Diproses di server internal perusahaan · tidak dikirim ke layanan luar",
+    "vp": {
+      "title": "Sidik suara",
+      "desc": "Dipakai agar nama Anda muncul otomatis di notulen. Data biometrik, disimpan terenkripsi terpisah.",
+      "active": "Aktif sejak {{date}}",
+      "paused": "Dijeda: nama Anda tidak dikenali otomatis sampai dilanjutkan",
+      "none": "Tidak aktif. Nama Anda di notulen hanya dari konfirmasi notulis.",
+      "autoDelete": "Dihapus otomatis {{date}} bila tidak dipakai",
+      "lastUsed": "Terakhir dipakai {{date}}",
+      "pause": "Jeda identifikasi",
+      "resume": "Lanjutkan identifikasi",
+      "delete": "Hapus permanen",
+      "deleteTitle": "Hapus sidik suara secara permanen?",
+      "deleteDesc": "Sidik suara dihapus sekarang dan persetujuannya ditarik. Notulen berikutnya tidak lagi mengenali suara Anda secara otomatis. Untuk mengaktifkan lagi, Anda perlu merekam ulang.",
+      "deleteConfirm": "Hapus permanen",
+      "enrollLater": "Merekam sidik suara lewat aplikasi belum tersedia. Hubungi admin bila ingin mendaftar.",
+      "deleted": "Sidik suara dihapus.",
+      "pausedToast": "Identifikasi suara dijeda.",
+      "resumedToast": "Identifikasi suara dilanjutkan."
+    },
+    "consent": {
+      "title": "Persetujuan saya",
+      "desc": "Menarik persetujuan semudah memberikannya.",
+      "purpose": {
+        "recording": "Rekaman rapat",
+        "voiceprint": "Sidik suara",
+        "local_ai_summary": "Ringkasan AI lokal"
+      },
+      "purposeDesc": {
+        "recording": "Persetujuan tetap untuk direkam di rapat yang Anda hadiri.",
+        "voiceprint": "Pengenalan suara otomatis.",
+        "local_ai_summary": "AI di server internal hanya membaca bagian yang ditandai."
+      },
+      "state": {
+        "granted": "Setuju",
+        "not_granted": "Tidak setuju / ditarik",
+        "none": "Belum memutuskan"
+      },
+      "withdraw": "Tarik persetujuan",
+      "grant": "Berikan persetujuan",
+      "vpGrantNote": "Diberikan saat merekam sidik suara",
+      "withdrawTitle": "Tarik persetujuan {{purpose}}?",
+      "withdrawDesc": {
+        "recording": "Rapat berikutnya yang Anda hadiri akan memakai Catatan Manual kecuali Anda setuju per rapat. Untuk rekaman lama, ajukan permintaan di bawah.",
+        "voiceprint": "Sidik suara Anda langsung dihapus. Notulen berikutnya tidak lagi mengenali suara Anda secara otomatis.",
+        "local_ai_summary": "Ringkasan AI lokal tidak akan dibuat untuk rapat yang Anda hadiri kecuali Anda setuju per rapat."
+      },
+      "withdrawConfirm": "Tarik persetujuan",
+      "cancel": "Batal",
+      "history": "Riwayat persetujuan",
+      "colPurpose": "Tujuan",
+      "colScope": "Cakupan",
+      "colDecision": "Keputusan",
+      "colChannel": "Kanal",
+      "colDate": "Tanggal",
+      "colReceipt": "Bukti",
+      "standing": "Tetap (semua rapat)",
+      "granted": "Setuju",
+      "declined": "Tidak setuju",
+      "withdrawnAt": "ditarik {{date}}",
+      "channel": {
+        "app": "Aplikasi",
+        "qr": "QR tamu",
+        "verbal_recorded": "Lisan terekam",
+        "admin_import": "Impor admin"
+      },
+      "receipt": "Tanda terima",
+      "withdrawn": "Persetujuan ditarik.",
+      "grantedToast": "Persetujuan diberikan."
+    },
+    "meetings": {
+      "title": "Rapat tempat saya teridentifikasi",
+      "desc": "Ucapan yang tercatat atas nama Anda. Salah orang? Pilih “Ini bukan saya”: nama langsung dicabut dan notulis diberi tahu.",
+      "count": "{{count}} ucapan atas nama Anda",
+      "count_zero": "Tidak ada ucapan atas nama Anda",
+      "role": {
+        "organizer": "Notulis",
+        "participant": "Peserta"
+      },
+      "source": {
+        "voiceprint": "sidik suara",
+        "manual": "dikonfirmasi notulis",
+        "name_mention": "saran sebutan nama"
+      },
+      "reported": "{{count}} dilaporkan “bukan saya”",
+      "show": "Lihat ucapan saya",
+      "hide": "Sembunyikan",
+      "notMe": "Ini bukan saya",
+      "notMeDone": "Terima kasih. Nama Anda dicabut dari ucapan itu.",
+      "empty": "Belum ada rapat."
+    },
+    "export": {
+      "title": "Unduh data saya",
+      "desc": "Salinan data Anda dalam format JSON: persetujuan, ucapan atas nama Anda, tugas, notulen rapat yang Anda hadiri, permintaan, dan riwayat akses. Vektor sidik suara tidak disertakan demi keamanan.",
+      "button": "Unduh JSON",
+      "done": "Salinan data diunduh."
+    },
+    "request": {
+      "title": "Permintaan lain",
+      "desc": "Untuk hal yang perlu keputusan petugas pelindungan data (DPO), mis. menghapus ucapan dari rekaman lama. Tenggat jawaban {{hours}} jam.",
+      "kind": "Jenis permintaan",
+      "kinds": {
+        "correction": "Koreksi data",
+        "erasure": "Hapus data rapat",
+        "restriction": "Batasi pemrosesan",
+        "objection": "Keberatan",
+        "other": "Lainnya"
+      },
+      "meeting": "Rapat terkait (opsional)",
+      "noMeeting": "— tidak terkait rapat tertentu —",
+      "details": "Keterangan",
+      "detailsHint": "Minimal 10 karakter. Jelaskan data mana dan apa yang Anda minta.",
+      "submit": "Kirim permintaan",
+      "sent": "Permintaan terkirim. Tenggat {{date}}.",
+      "list": "Permintaan saya",
+      "empty": "Belum ada permintaan.",
+      "status": {
+        "open": "Menunggu",
+        "in_progress": "Diproses",
+        "done": "Selesai",
+        "rejected": "Ditolak"
+      },
+      "due": "Tenggat {{date}}",
+      "left": "sisa {{hours}} jam",
+      "late": "melewati tenggat",
+      "answer": "Jawaban DPO"
+    },
+    "access": {
+      "title": "Riwayat akses data saya",
+      "desc": "Siapa melakukan apa terhadap data Anda, dari log audit berantai yang tidak bisa diubah diam-diam.",
+      "colWhen": "Waktu",
+      "colWho": "Oleh",
+      "colWhat": "Tindakan",
+      "colMeeting": "Rapat",
+      "empty": "Belum ada catatan.",
+      "load": "Tampilkan riwayat",
+      "actions": {
+        "audio.played": "Memutar audio rapat",
+        "speaker.renamed": "Memberi nama pembicara pada ucapan Anda",
+        "segment.edited": "Mengedit teks ucapan Anda",
+        "segment.not_me": "Melaporkan “bukan saya”",
+        "minutes.published": "Menerbitkan notulen",
+        "retention.audio_purged": "Menghapus audio rapat (retensi)",
+        "auth.login": "Masuk",
+        "auth.logout": "Keluar",
+        "auth.identity_bound": "Mengikat akun SSO",
+        "privacy.exported": "Mengunduh salinan data",
+        "dsr.created": "Mengajukan permintaan",
+        "consent.withdrawn": "Menarik persetujuan",
+        "consent.granted": "Memberi persetujuan",
+        "voiceprint.deleted": "Menghapus sidik suara",
+        "voiceprint.paused": "Menjeda identifikasi suara",
+        "voiceprint.resumed": "Melanjutkan identifikasi suara",
+        "retention.voiceprint_purged": "Menghapus sidik suara (tidak dipakai 12 bulan)",
+        "person.email_set": "Mengatur email direktori",
+        "auth.sessions_revoked": "Mencabut semua sesi",
+        "auth.identity_unbound": "Melepas ikatan akun SSO"
+      },
+      "seconds": "detik {{start}}–{{end}}"
+    }
   }
 }

@@ -1,22 +1,39 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Calendar, Gavel, KeyRound, ListChecks, User } from "lucide-react";
-import { ApiError, type MeetingSummary, type Minutes, type ReviewClient } from "../api";
+import { ArrowLeft, Calendar, Gavel, KeyRound, ListChecks, LogIn, User } from "lucide-react";
+import { ApiError, type AuthConfig, type MeetingSummary, type Minutes, type ReviewClient } from "../api";
 import { formatDate } from "../review/queue";
 
-export function LoginScreen({ onToken, error }: { onToken: (t: string) => void; error: boolean }) {
+/** Masuk: SSO perusahaan (produksi). Formulir token hanya bila engine mengizinkannya (dev/PoC tanpa IdP). */
+export function LoginScreen({ config, loginError, tokenError, onToken }: {
+  config: AuthConfig | null; loginError: string | null; tokenError: boolean; onToken: (t: string) => void;
+}) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
+  const errKey = loginError ? `login.errors.${loginError}` : null;
+  const sso = () => {
+    const ret = `/${location.hash || "#/"}`;
+    location.assign(`/auth/login?return_to=${encodeURIComponent(ret)}`);
+  };
   return (
     <section className="panel mm-stack" style={{ maxWidth: 520, margin: "var(--space-9) auto" }} aria-labelledby="login-title">
       <h1 id="login-title" className="mm-h page-title">{t("login.title")}</h1>
-      <p className="mm-muted" style={{ margin: 0 }}>{t("login.desc")}</p>
-      <form className="mm-stack" onSubmit={(e) => { e.preventDefault(); onToken(token.trim()); }}>
-        <label className="mm-stack" style={{ gap: 4 }}><span className="mm-cap">{t("login.token")}</span>
-          <input className="mm-input" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
-        {error && <p role="alert" className="banner banner--err">{t("login.invalid")}</p>}
-        <button type="submit" className="mm-btn mm-btn--primary" disabled={!token.trim()}><KeyRound size={16} aria-hidden />{t("login.submit")}</button>
-      </form>
+      {errKey && <p role="alert" className="banner banner--err">{t(errKey, { defaultValue: t("login.errors.default") })}</p>}
+      {config?.oidc && (<>
+        <p className="mm-muted" style={{ margin: 0 }}>{t("login.desc")}</p>
+        <button type="button" className="mm-btn mm-btn--primary" onClick={sso}><LogIn size={16} aria-hidden />{t("login.sso")}</button>
+      </>)}
+      {config?.userTokens && (
+        <form className="mm-stack" onSubmit={(e) => { e.preventDefault(); onToken(token.trim()); }} aria-labelledby="dev-title">
+          <h2 id="dev-title" className="sec-title"><KeyRound size={18} aria-hidden />{t("login.devTitle")}</h2>
+          <p className="mm-cap" style={{ margin: 0 }}>{t("login.desc_dev")}</p>
+          <label className="mm-stack" style={{ gap: 4 }}><span className="mm-cap">{t("login.token")}</span>
+            <input className="mm-input" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
+          {tokenError && <p role="alert" className="banner banner--err">{t("login.invalid")}</p>}
+          <button type="submit" className="mm-btn mm-btn--secondary" disabled={!token.trim()}>{t("login.submit")}</button>
+        </form>
+      )}
+      {config && !config.oidc && !config.userTokens && <p className="banner banner--err">{t("login.none")}</p>}
     </section>
   );
 }
@@ -82,7 +99,7 @@ export function MinutesView({ client, meetingId, onBack }: { client: ReviewClien
         {s.decisions.length ? <ol>{s.decisions.map((d, i) => <li key={i}>{d.text}</li>)}</ol> : <p className="mm-muted">{t("mom.noDecisions")}</p>}</section>
       <section><h2 className="sec-title"><ListChecks size={18} aria-hidden />{t("review.actions")}</h2>
         {s.actions.length ? (
-          <div className="table-wrap"><table className="mom-table">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("review.actions")}><table className="mom-table">
             <thead><tr><th scope="col">{t("mom.task")}</th><th scope="col">{t("mom.owner")}</th><th scope="col">{t("mom.due")}</th></tr></thead>
             <tbody>{s.actions.map((a, i) => <tr key={i}><td>{a.text}</td><td><User size={14} aria-hidden /> {a.owner ?? "—"}</td><td className="mm-num">{formatDate(a.due)}</td></tr>)}</tbody>
           </table></div>
