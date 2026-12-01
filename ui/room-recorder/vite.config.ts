@@ -31,7 +31,7 @@ export default defineConfig({
       }
     })
   ],
-  server: { port: 5173 },
+  server: { port: 5173, fs: { allow: [".", "../shared"] } },
   test: {
     environment: "jsdom",
     globals: true,

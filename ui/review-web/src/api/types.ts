@@ -58,7 +58,17 @@ export interface ConsentItem {
 }
 export interface VoiceprintStatus {
   enrolled: boolean; createdAt: string | null; lastUsedAt: string | null; autoDeleteAt: string | null; paused: boolean; consent: StandingState;
+  /** Server punya model embedding lokal → wizard bisa dipakai. */
+  enrollAvailable?: boolean;
+  /** Versi pemberitahuan yang disetujui di wizard (engine menolak versi lain). */
+  noticeVersion?: string;
 }
+/** Metrik kualitas rekaman sidik suara dari engine (angka saja; audio tidak disimpan). */
+export interface EnrollQuality {
+  duration_s?: number; speech_s?: number; level_db?: number; noise_db?: number; snr_db?: number; clip_ratio?: number;
+  consistency?: number | null; ambient_speech_s?: number | null; ambient_level_db?: number | null;
+}
+export interface EnrollResult { overview: PrivacyOverview; quality: EnrollQuality }
 export interface MyMeeting {
   meetingId: string; title: string; startsAt: string; status: string; role: "organizer" | "participant";
   mySegments: number; bySource: Record<string, number>; notMeReported: number;
@@ -101,7 +111,7 @@ export interface AuditVerify { ok: boolean; brokenAt: number | null; count: numb
 
 export class ApiError extends Error {
   /** `reason` = kode mesin dari engine (mis. "domain_not_allowed"); UI memetakannya ke teks yang aman. */
-  constructor(public readonly status: number, message: string, public readonly reason?: string) { super(message); }
+  constructor(public readonly status: number, message: string, public readonly reason?: string, public readonly data?: Record<string, unknown>) { super(message); }
 }
 
 export interface ReviewClient {
@@ -145,6 +155,8 @@ export interface ReviewClient {
   accessLog(): Promise<AccessEvent[]>;
   exportData(): Promise<Blob>;
   consentReceipt(consentId: string): Promise<Blob>;
+  /** Wizard sidik suara: rekaman membaca + sampel hening. ApiError.reason = alasan kualitas (mis. "too_noisy"). */
+  enrollVoiceprint(audio: Blob, ambient: Blob, noticeVersion: string): Promise<EnrollResult>;
 
   // Konsol Admin (peran admin)
   adminUsers(q?: string): Promise<AdminUser[]>;

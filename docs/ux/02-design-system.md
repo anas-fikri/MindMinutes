@@ -148,7 +148,7 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 | **ActionItemCard** + **PublishGate** | Domain | P0 | Baru (4.7) |
 | **RetentionBadge**, **ProcessingRegionBadge** | Privasi | P0 | Baru (4.8) |
 | **PrivacyCenter** (Privasi Saya), **ConsentReceipt**, **DataRequestForm** | Privasi | P0 | Baru (4.9) |
-| **VoiceEnrollment** (wizard + meter kualitas) | Privasi | P1 | Baru (4.10) |
+| **VoiceEnrollment** (wizard + meter kualitas) | Privasi | P1 | **v0.3.1 diimplementasikan** (4.10) |
 | **AudioQualityCoach** | Domain | P1 | Baru (4.11) |
 | **ParticipantRoster** | Domain | P1 | Baru |
 | **DestructiveConfirm** | Pola | P1 | Baru |
@@ -301,15 +301,27 @@ Kartu-kartu berurutan, semua memakai aksen `--mm-privacy`:
 5. **Permintaan lain**: formulir (koreksi/hapus/batasi/keberatan) + status & tenggat SLA
 6. **Riwayat akses data saya**: siapa membuka atribusi saya, kapan
 
-### 4.10 VoiceEnrollment (wizard)
+### 4.10 VoiceEnrollment (wizard) — diimplementasikan v0.3.1
 
-Langkah: Penjelasan → ConsentGate(voiceprint) → Rekam 30 detik (teks bacaan Indonesia) dengan **meter kualitas** (level, bising, diam) → Engine cek kualitas → Selesai + tanda terima.
+Route `#/privasi/sidik-suara` (tombol **Rekam sidik suara** / **Rekam ulang** di kartu Sidik suara, hanya bila server punya model lokal). 5 langkah dengan progres "Langkah n dari 5", fokus pindah ke judul tiap langkah:
 
-| State | Perilaku |
+1. **Penjelasan**: apa, kenapa, biometrik terenkripsi terpisah, **rekaman dibuang setelah diproses**, hapus otomatis 12 bulan tidak dipakai, tetap bisa rapat tanpa sidik suara.
+2. **Persetujuan** (ConsentGate lapis 2: tujuan, data, penyimpanan, masa simpan, akses, hak) + versi pemberitahuan. **Equal-weight choice**: "Tidak sekarang" dan "Setuju & lanjut" berbobot visual sama. Persetujuan dikirim bersama rekaman dan dicatat engine **sebelum** audio diproses; versi pemberitahuan yang tidak sama ditolak (409).
+3. **Cek mikrofon**: meter level (`role="meter"`) + pesan pelatih (AudioQualityCoach §4.11, logika dari `ui/shared/audio/quality.ts` yang juga dipakai perekam) + **ukur keheningan 3 detik**. Sampel hening ini dipakai engine untuk mendeteksi suara orang lain di sekitar.
+4. **Baca teks** (±75 kata, kalimat kantor dengan sisipan Inggris, D-007): rekam maks. 30 dtk, berhenti otomatis; **Selesai** aktif setelah 20 dtk; **Ulangi** membuang rekaman tanpa mengirim.
+5. **Hasil**: diterima → "Sidik suara aktif" + jumlah detik ucapan + unduh tanda terima persetujuan; ditolak → alasan spesifik + **Coba lagi** (kembali ke langkah 4, atau ke langkah 3 bila alasannya terkait keheningan/derau).
+
+| Alasan engine | Pesan (ringkas) |
 |---|---|
-| too-quiet / too-noisy | Pesan spesifik ("Ruangan terlalu bising, coba pindah atau dekatkan mikrofon") |
-| rejected | Engine menolak (mis. terdeteksi >1 suara) dan meminta ulang |
-| skipped | "Tidak sekarang" selalu tersedia di setiap langkah, tanpa pengingat agresif (maks. 1 pengingat per 90 hari) |
+| `too_short` / `too_little_speech` | Baca teks sampai selesai / tanpa jeda panjang |
+| `too_quiet` / `clipping` | Dekatkan / jauhkan mikrofon |
+| `too_noisy` | Ruangan terlalu bising |
+| `background_voices` | Ada suara orang lain di sekitar → ukur keheningan ulang |
+| `multiple_voices` | Lebih dari satu suara atau ruangan bergema |
+| `similar_to_other` | Rekaman tidak bisa dipakai (tidak menyebut siapa yang mirip) |
+| `too_many_attempts` | Maks. 5 percobaan per jam |
+
+Mikrofon memakai constraint yang sama dengan perekam ruang rapat (tanpa echo cancellation/noise suppression/AGC) dan ditutup saat keluar dari wizard. **Tidak ada pengingat**: wizard hanya dibuka atas inisiatif pengguna (lebih ketat dari rencana awal "maks. 1 pengingat per 90 hari").
 
 ### 4.11 AudioQualityCoach
 

@@ -168,10 +168,12 @@
       "deleteTitle": "Hapus sidik suara secara permanen?",
       "deleteDesc": "Sidik suara dihapus sekarang dan persetujuannya ditarik. Notulen berikutnya tidak lagi mengenali suara Anda secara otomatis. Untuk mengaktifkan lagi, Anda perlu merekam ulang.",
       "deleteConfirm": "Hapus permanen",
-      "enrollLater": "Merekam sidik suara lewat aplikasi belum tersedia. Hubungi admin bila ingin mendaftar.",
+      "enrollLater": "Pendaftaran sidik suara lewat aplikasi belum tersedia di server ini. Hubungi admin bila ingin mendaftar.",
       "deleted": "Sidik suara dihapus.",
       "pausedToast": "Identifikasi suara dijeda.",
-      "resumedToast": "Identifikasi suara dilanjutkan."
+      "resumedToast": "Identifikasi suara dilanjutkan.",
+      "enroll": "Rekam sidik suara",
+      "rerecord": "Rekam ulang"
     },
     "consent": {
       "title": "Persetujuan saya",
@@ -333,7 +335,9 @@
         "audit.verified": "Memeriksa integritas log audit",
         "recording.started": "Mulai merekam",
         "consent.recorded": "Mencatat persetujuan",
-        "meeting.manual_notes": "Memakai Catatan Manual"
+        "meeting.manual_notes": "Memakai Catatan Manual",
+        "voiceprint.enrolled": "Membuat sidik suara",
+        "voiceprint.rejected": "Rekaman sidik suara ditolak (kualitas)"
       },
       "seconds": "detik {{start}}–{{end}}"
     }
@@ -556,6 +560,121 @@
       "dsrV": "{{hours}} jam",
       "stored": "Rekaman dengan audio tersimpan",
       "last": "Retensi terakhir berjalan"
+    }
+  },
+  "voice": {
+    "title": "Kenali suara saya",
+    "step": "Langkah {{n}} dari {{total}}",
+    "notNow": "Tidak sekarang",
+    "next": "Lanjut",
+    "back": "Kembali",
+    "intro": {
+      "heading": "Kenali suara saya (opsional)",
+      "lead": "Kami membuat “sidik suara” dari rekaman 30 detik agar nama Anda muncul otomatis di notulen.",
+      "points": [
+        "Sidik suara adalah data biometrik. Disimpan terenkripsi di server perusahaan, terpisah dari rekaman rapat, dan tidak dibagikan.",
+        "Rekaman 30 detik hanya dipakai untuk membuatnya, lalu dibuang. Rekamannya tidak disimpan.",
+        "Dihapus otomatis bila 12 bulan tidak dipakai, atau kapan pun Anda minta di Privasi Saya.",
+        "Tanpa sidik suara pun Anda tetap bisa ikut rapat; nama Anda diberikan notulis."
+      ],
+      "need": "Yang Anda perlukan: ruangan tenang, mikrofon, dan sekitar 2 menit."
+    },
+    "consent": {
+      "heading": "Persetujuan sidik suara",
+      "lead": "Dengan setuju, Anda mengizinkan MindMinutes membuat sidik suara dari rekaman Anda untuk mengenali suara Anda di rapat yang Anda hadiri.",
+      "detail": "Rincian",
+      "rows": {
+        "purpose": [
+          "Tujuan",
+          "Menandai ucapan Anda di transkrip rapat yang Anda hadiri. Tidak untuk penilaian kinerja atau tujuan lain."
+        ],
+        "data": [
+          "Data",
+          "Sidik suara (vektor angka) dari rekaman 30 detik. Rekamannya dibuang setelah diproses."
+        ],
+        "storage": [
+          "Penyimpanan",
+          "Terenkripsi di server internal, database terpisah. Tidak dikirim ke layanan luar."
+        ],
+        "retention": [
+          "Masa simpan",
+          "Dihapus otomatis bila 12 bulan tidak dipakai."
+        ],
+        "access": [
+          "Akses",
+          "Hanya mesin pencocok di server. Tidak ada orang yang bisa melihat atau mengunduhnya."
+        ],
+        "rights": [
+          "Hak Anda",
+          "Jeda, hapus, atau tarik persetujuan kapan saja di Privasi Saya. Berlaku seketika."
+        ]
+      },
+      "version": "Pemberitahuan versi {{v}}",
+      "agree": "Setuju & lanjut"
+    },
+    "mic": {
+      "heading": "Cek mikrofon",
+      "lead": "Izinkan akses mikrofon, lalu diam sebentar 3 detik supaya kami bisa memastikan tidak ada suara orang lain di sekitar Anda.",
+      "allow": "Izinkan mikrofon",
+      "level": "Level mikrofon",
+      "measure": "Ukur keheningan (3 detik)",
+      "measuring": "Diam sebentar… {{s}}",
+      "quietOk": "Ruangan cukup tenang.",
+      "quietWarn": "Terdengar suara di sekitar Anda. Bila ada orang lain berbicara, pindah ke ruangan yang lebih tenang lalu ukur ulang.",
+      "remeasure": "Ukur ulang",
+      "errors": {
+        "unsupported": "Browser ini tidak mendukung perekaman. Coba Chrome, Edge, atau Firefox terbaru.",
+        "denied": "Akses mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan browser, lalu coba lagi.",
+        "no_device": "Mikrofon tidak ditemukan. Sambungkan mikrofon lalu coba lagi.",
+        "failed": "Mikrofon tidak bisa dibuka. Tutup aplikasi lain yang memakai mikrofon lalu coba lagi."
+      }
+    },
+    "coach": {
+      "ok": "Suara jelas",
+      "silent": "Belum terdengar suara",
+      "too_quiet": "Terlalu pelan. Dekatkan mikrofon atau bicara sedikit lebih keras.",
+      "clipping": "Terlalu keras. Jauhkan sedikit mikrofon.",
+      "noisy": "Ruangan bising. Coba pindah ke tempat yang lebih tenang."
+    },
+    "record": {
+      "heading": "Baca teks berikut",
+      "lead": "Bacalah dengan suara dan kecepatan seperti saat rapat. Tidak perlu sempurna; salah baca tidak masalah.",
+      "text": "Selamat pagi. Saya sedang merekam sidik suara untuk notulen rapat. Hari ini kami membahas jadwal pengiriman ke Surabaya, Medan, dan Makassar. Tim gudang akan menyiapkan manifest sebelum pukul sembilan, lalu kurir berangkat setelah semua paket diperiksa. Kalau ada kendala, kita follow up lewat grup dan catat di laporan harian. Angka minggu lalu cukup baik: sembilan puluh tujuh persen paket tiba tepat waktu. Terima kasih atas kerja keras semuanya, dan sampai jumpa di rapat berikutnya.",
+      "start": "Mulai membaca",
+      "finish": "Selesai",
+      "restart": "Ulangi",
+      "elapsed": "{{s}} dari {{max}} detik",
+      "minHint": "Tombol Selesai aktif setelah {{min}} detik."
+    },
+    "processing": "Memeriksa rekaman… Rekaman dibuang setelah sidik suara dibuat.",
+    "reject": {
+      "heading": "Rekaman belum bisa dipakai",
+      "retry": "Coba lagi",
+      "reasons": {
+        "too_short": "Rekaman terlalu singkat. Baca teks sampai selesai (minimal 20 detik).",
+        "too_long": "Rekaman terlalu panjang. Cukup baca teks satu kali.",
+        "too_quiet": "Suara terlalu pelan. Dekatkan mikrofon atau bicara sedikit lebih keras.",
+        "clipping": "Suara terlalu keras sehingga pecah. Jauhkan sedikit mikrofon.",
+        "too_little_speech": "Terlalu sedikit ucapan yang terdengar. Baca teks tanpa jeda panjang.",
+        "too_noisy": "Ruangan terlalu bising. Coba di ruangan yang lebih tenang, jauh dari AC atau kipas.",
+        "background_voices": "Terdengar suara orang lain di sekitar Anda. Pindah ke ruangan tenang lalu ukur keheningan ulang.",
+        "multiple_voices": "Terdengar lebih dari satu suara, atau ruangan terlalu bergema. Pastikan hanya Anda yang berbicara.",
+        "similar_to_other": "Rekaman ini tidak bisa dipakai. Pastikan Anda merekam suara Anda sendiri, lalu coba lagi. Bila tetap gagal, hubungi admin.",
+        "ambient_missing": "Ukur keheningan dulu sebelum membaca.",
+        "undecodable": "Rekaman tidak terbaca. Coba lagi atau gunakan browser lain.",
+        "too_many_attempts": "Terlalu banyak percobaan. Coba lagi dalam 1 jam.",
+        "voiceprint_unavailable": "Pendaftaran sidik suara belum tersedia di server ini. Hubungi admin.",
+        "notice_outdated": "Pemberitahuan sudah diperbarui. Muat ulang halaman dan baca pemberitahuan terbaru.",
+        "too_large": "Rekaman terlalu besar. Coba lagi.",
+        "default": "Terjadi kesalahan. Coba lagi."
+      }
+    },
+    "done": {
+      "heading": "Sidik suara aktif",
+      "lead": "Mulai rapat berikutnya, nama Anda bisa muncul otomatis di notulen. Rekaman tadi sudah dibuang.",
+      "speech": "{{s}} detik ucapan dipakai",
+      "receipt": "Unduh tanda terima persetujuan",
+      "back": "Kembali ke Privasi Saya"
     }
   }
 }

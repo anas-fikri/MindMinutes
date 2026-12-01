@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, FileJson, Fingerprint, History, Inbox, Pause, Play, Server, ShieldCheck, Trash2, UserX, Users } from "lucide-react";
+import { Download, FileJson, Fingerprint, History, Inbox, Mic, Pause, Play, Server, ShieldCheck, Trash2, UserX, Users } from "lucide-react";
 import type {
   AccessEvent, ConsentPurpose, DataRequest, DataRequestKind, MySegment, PrivacyOverview, ReviewClient,
 } from "../api";
@@ -61,9 +61,12 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
             {vp.paused
               ? <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.resumeVoiceprint(), t("privacy.vp.resumedToast"))}><Play size={16} aria-hidden />{t("privacy.vp.resume")}</button>
               : <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.pauseVoiceprint(), t("privacy.vp.pausedToast"))}><Pause size={16} aria-hidden />{t("privacy.vp.pause")}</button>}
+            {vp.enrollAvailable && <a className="mm-btn mm-btn--secondary" href="#/privasi/sidik-suara"><Mic size={16} aria-hidden />{t("privacy.vp.rerecord")}</a>}
             <button type="button" className="mm-btn mm-btn--danger" disabled={busy} onClick={() => setConfirm({ kind: "deleteVp" })}><Trash2 size={16} aria-hidden />{t("privacy.vp.delete")}</button>
           </div>
-        ) : <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.vp.enrollLater")}</p>}
+        ) : vp.enrollAvailable
+          ? <a className="mm-btn mm-btn--primary" style={{ alignSelf: "flex-start" }} href="#/privasi/sidik-suara"><Mic size={16} aria-hidden />{t("privacy.vp.enroll")}</a>
+          : <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.vp.enrollLater")}</p>}
       </section>
 
       {/* 2. Persetujuan saya */}

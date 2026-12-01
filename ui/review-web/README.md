@@ -1,7 +1,7 @@
 # ui/review-web — Aplikasi web MindMinutes (React)
 
-> Status: **v0.3 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
-> - 16 unit test
+> Status: **v0.3.1 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
+> - 16 unit test; e2e wizard sidik suara memakai mikrofon tiruan Chromium (file WAV sebagai input)
 > - e2e mock + axe (terang & gelap, desktop & ponsel): masuk/daftar, review → terbit, Privasi Saya, konsol Admin & DPO
 > - integrasi browser ↔ engine dengan **masuk email** (`tests/e2e/integration-email.spec.ts`): daftar dengan kode dari email, batas domain, konsol Admin & DPO, jawaban DSR sampai ke pemohon, reset sandi, pendaftaran ditutup
 > - integrasi browser ↔ engine ↔ IdP OIDC (`tests/e2e/integration.spec.ts`), dengan IdP tiruan **dan Keycloak 26.0.7**: login SSO, cookie sesi, CSRF, review, Privasi Saya, akun tak terdaftar/belum terverifikasi, logout yang mengakhiri sesi SSO
@@ -39,7 +39,7 @@ Formulir token hanya muncul bila engine mengizinkan token PoC (dev tanpa IdP). P
 
 | Kartu | Isi | Efek di engine |
 |---|---|---|
-| Sidik suara | Status, terakhir dipakai, tanggal hapus otomatis; **Jeda** / **Lanjutkan**; **Hapus permanen** (konfirmasi) | Jeda: dikecualikan dari identifikasi. Hapus: vektor dihapus + persetujuan ditarik. |
+| Sidik suara | Status, terakhir dipakai, tanggal hapus otomatis; **Rekam sidik suara** / **Rekam ulang** (wizard 5 langkah, `#/privasi/sidik-suara`); **Jeda** / **Lanjutkan**; **Hapus permanen** (ketik HAPUS) | Jeda: dikecualikan dari identifikasi. Hapus: vektor dihapus + persetujuan ditarik. |
 | Persetujuan saya | Rekaman, sidik suara, AI lokal: tarik/beri semudah satu klik (dengan konfirmasi yang menjelaskan akibat); riwayat + **tanda terima** JSON | Append-only, tercatat di audit |
 | Rapat tempat saya teridentifikasi | Jumlah ucapan atas nama saya per sumber; lihat ucapan **saya saja**; **Ini bukan saya** | Atribusi langsung dicabut, notulis diberi tanda |
 | Unduh data saya | JSON | Tanpa vektor biometrik |
@@ -102,6 +102,7 @@ Buka http://localhost:5174, klik "Masuk dengan SSO perusahaan", pilih pengguna d
 | `npm run e2e` | Playwright + axe dengan mock: review → terbit → notulen, Privasi Saya, tema terang/gelap, ponsel 390 px |
 | `MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off` | Integrasi browser ↔ engine ↔ dev IdP. Mengubah data: jalankan pada engine yang baru di-seed. Langkah lengkap ada di kepala file spec. |
 | `MM_E2E_EMAIL=1 MM_E2E_OUTBOX=$MM_DATA_DIR/outbox VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration-email --trace off` | Integrasi masuk email + konsol dengan engine sungguhan (kode dibaca dari outbox engine). Langkah lengkap di kepala file spec. |
+| `MM_E2E_VOICE=1 MM_E2E_VOICE_WAV=…/one_reader.wav MM_E2E_VOICE_EXPECT=ok MM_E2E_OUTBOX=… VITE_ENGINE_URL=… npx playwright test integration-voice --trace off` | Wizard dengan **suara manusia** (WAV diputar sebagai mikrofon Chromium) ke engine dengan model WeSpeaker. `MM_E2E_VOICE_EXPECT=multiple_voices` untuk file dua pembaca. |
 | tambah `MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD=…` | Sama, dengan form login **Keycloak sungguhan** (realm dari `engine/devtools/keycloak_dev_realm.py`). Termasuk cek bahwa setelah "Keluar", masuk lagi wajib isi sandi. |
 
 ## Konfigurasi
@@ -128,7 +129,7 @@ Mode token PoC (hanya dev tanpa IdP) menyimpan token di `localStorage['mm.userTo
 
 - [x] SSO/OIDC (BFF + cookie HttpOnly), tanpa token di browser.
 - [x] "Privasi Saya": 6 kartu sesuai design system §4.9.
-- [ ] Wizard rekam sidik suara (VoiceEnrollment §4.10) + meter kualitas. Sekarang: lewat admin/CLI.
+- [x] Wizard rekam sidik suara (VoiceEnrollment §4.10) + meter kualitas (dipakai bersama perekam lewat `ui/shared/audio/quality.ts`).
 - [ ] Unduh data dalam DOCX/PDF (sekarang JSON).
 - [ ] Peringatan sesi akan habis (idle 60 menit) sebelum draf yang sedang diketik hilang.
 - [ ] "Tugas saya" lintas rapat + pengingat tenggat.

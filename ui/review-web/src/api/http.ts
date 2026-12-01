@@ -2,7 +2,7 @@ import {
   ApiError, type AccessEvent, type AdminSettings, type AdminUser, type AuditPage, type AuditVerify, type AuthConfig, type Candidate,
   type CandidatePatch, type Check, type ConsentPurpose, type DataRequest, type DataRequestKind, type DeviceInfo, type DpoSummary, type DsrItem,
   type GlossaryItem, type Me, type MeetingDetail, type MeetingSummary, type Minutes, type MySegment, type PrivacyOverview, type PublishCheck,
-  type PublishResult, type RegistrationPolicy, type RetentionInfo, type ReviewClient, type Role, type Room, type Segment,
+  type PublishResult, type RegistrationPolicy, type RetentionInfo, type ReviewClient, type Role, type Room, type Segment, type EnrollResult,
 } from "./types";
 
 /** Token PoC (hanya bila engine mengizinkan, mis. dev tanpa IdP). Produksi: sesi cookie dari SSO. */
@@ -24,19 +24,21 @@ export class HttpReviewClient implements ReviewClient {
       credentials: "same-origin",
       headers: {
         "X-Requested-With": "mindminutes",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        // JSON hanya untuk body string; FormData (unggah audio) menentukan boundary multipart sendiri.
+        ...(typeof init.body === "string" ? { "Content-Type": "application/json" } : {}),
         ...(t ? { Authorization: `Bearer ${t}` } : {}),
         ...init.headers,
       },
     });
     if (!res.ok && !ok.includes(res.status)) {
-      let msg = res.statusText, reason: string | undefined;
+      let msg = res.statusText, reason: string | undefined, data: Record<string, unknown> | undefined;
       try {
         const b = await res.json();
+        data = b;
         reason = typeof b.reason === "string" ? b.reason : typeof b.detail === "string" ? b.detail : undefined;
         msg = typeof b.detail === "string" ? b.detail : msg;
       } catch { /* bukan JSON */ }
-      throw new ApiError(res.status, String(msg), reason);
+      throw new ApiError(res.status, String(msg), reason, data);
     }
     if (res.status === 204) return { status: 204, body: undefined as T };
     const ct = res.headers.get("content-type") ?? "";
@@ -93,6 +95,14 @@ export class HttpReviewClient implements ReviewClient {
   accessLog() { return this.priv<AccessEvent[]>("/access-log"); }
   exportData() { return this.priv<Blob>("/export"); }
   consentReceipt(id: string) { return this.priv<Blob>(`/consents/${encodeURIComponent(id)}/receipt`); }
+  enrollVoiceprint(audio: Blob, ambient: Blob, noticeVersion: string) {
+    const fd = new FormData();
+    fd.append("audio", audio, "rekaman.webm");
+    fd.append("ambient", ambient, "hening.webm");
+    fd.append("consent", "granted");
+    fd.append("noticeVersion", noticeVersion);
+    return this.priv<EnrollResult>("/voiceprint/enroll", { method: "POST", body: fd });
+  }
 
   private async post<T>(path: string, body?: unknown, method = "POST") {
     return (await this.call<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })).body;

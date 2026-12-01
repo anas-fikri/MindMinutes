@@ -198,7 +198,8 @@ export class MockReviewClient implements ReviewClient {
   private vp: VoiceprintStatus = (() => {
     const last = day(-1);
     const auto = new Date(last); auto.setDate(auto.getDate() + 365);
-    return { enrolled: true, createdAt: day(-120).toISOString(), lastUsedAt: last.toISOString(), autoDeleteAt: auto.toISOString(), paused: false, consent: "granted" };
+    return { enrolled: true, createdAt: day(-120).toISOString(), lastUsedAt: last.toISOString(), autoDeleteAt: auto.toISOString(), paused: false, consent: "granted",
+      enrollAvailable: true, noticeVersion: "v1.2" };
   })();
   private consentLog: ConsentItem[] = [
     { id: "c-rec-m", purpose: "recording", scope: "meeting:m-ops-kemarin", meetingTitle: "Rapat Operasional Hub Surabaya (kemarin)", granted: true,
@@ -296,6 +297,24 @@ export class MockReviewClient implements ReviewClient {
       meetings: [{ meetingId: this.meeting.id, title: this.meeting.title, mySegments: (await this.mySegments(this.meeting.id)) }], dataRequests: o.requests, accessLog: this.log };
     return new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
   }
+  /** Mode demo: tidak ada model; rekaman diperiksa sederhana dari ukurannya lalu dibuang. */
+  async enrollVoiceprint(audio: Blob, ambient: Blob, noticeVersion: string) {
+    if (noticeVersion !== "v1.2") this.fail("notice_outdated", 409);
+    if (ambient.size === 0) this.fail("ambient_missing", 422);
+    if (audio.size < 4000) throw new ApiError(422, "too_short", "too_short", { quality: { duration_s: 3 } });
+    if (this.standing.voiceprint !== "granted") {
+      this.standing.voiceprint = "granted";
+      this.consentLog.unshift({ id: `c-${++this.n}`, purpose: "voiceprint", scope: "standing", meetingTitle: null, granted: true, channel: "app",
+        noticeVersion, decidedAt: new Date().toISOString(), withdrawnAt: null });
+      this.event("consent.granted", { purpose: "voiceprint" });
+    }
+    const now = new Date(), auto = new Date(now); auto.setDate(auto.getDate() + 365);
+    this.vp = { ...this.vp, enrolled: true, paused: false, createdAt: now.toISOString(), lastUsedAt: null, autoDeleteAt: auto.toISOString() };
+    this.event("voiceprint.enrolled");
+    await this.ok(undefined);
+    return { overview: this.overview(), quality: { duration_s: 24, speech_s: 21.4, snr_db: 31.2, consistency: 0.88, ambient_speech_s: 0 } };
+  }
+
   async consentReceipt(id: string) {
     const c = this.consentLog.find((x) => x.id === id);
     if (!c) throw new ApiError(404, "tanda terima tidak ditemukan");

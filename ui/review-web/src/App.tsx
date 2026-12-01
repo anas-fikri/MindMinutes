@@ -9,9 +9,10 @@ import { AuthScreen } from "./screens/AuthScreen";
 import { DpoConsole } from "./screens/DpoConsole";
 import { PrivacyCenter } from "./screens/PrivacyCenter";
 import { ReviewScreen } from "./screens/ReviewScreen";
+import { VoiceEnrollment } from "./screens/VoiceEnrollment";
 import { MeetingList, MinutesView } from "./screens/Screens";
 
-type Route = { view: "list" } | { view: "privacy" } | { view: "review"; id: string } | { view: "minutes"; id: string }
+type Route = { view: "list" } | { view: "privacy" } | { view: "voice" } | { view: "review"; id: string } | { view: "minutes"; id: string }
   | { view: "dpo"; section: "requests" | "audit" } | { view: "admin"; section: AdminSection };
 
 const ADMIN_PATHS: Record<string, AdminSection> = { "": "users", domain: "domains", perangkat: "devices", glosarium: "glossary", retensi: "retention" };
@@ -19,6 +20,7 @@ const ADMIN_PATHS: Record<string, AdminSection> = { "": "users", domain: "domain
 function parseHash(): Route {
   const h = location.hash;
   if (h === "#/privasi") return { view: "privacy" };
+  if (h === "#/privasi/sidik-suara") return { view: "voice" };
   if (h === "#/dpo") return { view: "dpo", section: "requests" };
   if (h === "#/dpo/audit") return { view: "dpo", section: "audit" };
   const a = /^#\/admin(?:\/([a-z]+))?$/.exec(h);
@@ -71,7 +73,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
   const go = (r: Route) => {
     location.hash = r.view === "list" ? "#/" : r.view === "privacy" ? "#/privasi" : r.view === "review" || r.view === "minutes" ? `#/${r.view}/${r.id}` : "#/";
   };
-  const section = route.view === "privacy" ? "privacy" : route.view === "dpo" ? "dpo" : route.view === "admin" ? "admin" : "meetings";
+  const section = route.view === "privacy" || route.view === "voice" ? "privacy" : route.view === "dpo" ? "dpo" : route.view === "admin" ? "admin" : "meetings";
   const roles = me?.roles ?? [];
 
   return (
@@ -106,6 +108,8 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
           <ReviewScreen client={client} meetingId={route.id} notify={setToast} onBack={() => go({ view: "list" })} onPublished={() => go({ view: "minutes", id: route.id })} />
         ) : route.view === "minutes" ? (
           <MinutesView client={client} meetingId={route.id} onBack={() => go({ view: "list" })} />
+        ) : route.view === "voice" ? (
+          <VoiceEnrollment client={client} notify={setToast} onExit={() => { location.hash = "#/privasi"; }} />
         ) : route.view === "privacy" ? (
           <PrivacyCenter client={client} notify={setToast} />
         ) : (

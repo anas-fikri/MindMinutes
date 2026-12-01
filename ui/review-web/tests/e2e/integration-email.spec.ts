@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { codeFor, mailCount, OUTBOX, register } from "./outbox";
 
 /**
  * Integrasi browser ↔ engine sungguhan dengan masuk/daftar EMAIL (D-009) + konsol Admin & DPO (D-010). Tanpa SSO.
@@ -11,42 +10,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  *   uvicorn mindminutes_engine.api:create_app --factory --port 8077
  *   MM_E2E_EMAIL=1 MM_E2E_OUTBOX=$MM_DATA_DIR/outbox VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration-email --trace off
  */
-const OUTBOX = process.env.MM_E2E_OUTBOX ?? "";
 test.skip(!process.env.MM_E2E_EMAIL || !OUTBOX || !process.env.VITE_ENGINE_URL, "butuh engine sungguhan (MM_E2E_EMAIL=1, MM_E2E_OUTBOX, VITE_ENGINE_URL)");
-
-/** Kode 6 digit terbaru untuk alamat ini dari outbox engine (seperti membuka email). */
-function latestCode(to: string): string | null {
-  let files: string[] = [];
-  try { files = readdirSync(OUTBOX).filter((f) => f.endsWith(".eml")).sort().reverse(); } catch { return null; }
-  for (const f of files) {
-    const raw = readFileSync(join(OUTBOX, f), "utf8");
-    if (raw.split(/\r?\n/).includes(`To: ${to}`)) return /^Subject: .*?(\d{6})\r?$/m.exec(raw)?.[1] ?? null;
-  }
-  return null;
-}
-const mailCount = () => { try { return readdirSync(OUTBOX).filter((f) => f.endsWith(".eml")).length; } catch { return 0; } };
-
-async function codeFor(to: string, before: number) {
-  let code: string | null = null;
-  await expect.poll(() => (code = mailCount() > before ? latestCode(to) : null), { timeout: 10_000 }).not.toBeNull();
-  return code!;
-}
-
-async function register(browser: Browser, email: string, name: string, password: string): Promise<Page> {
-  const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
-  await page.goto("/");
-  await page.getByRole("tab", { name: "Daftar" }).click();
-  await page.getByLabel("Email kantor", { exact: true }).fill(email);
-  const before = mailCount();
-  await page.getByRole("button", { name: "Kirim kode" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Masukkan kode dari email" })).toBeVisible();
-  await page.getByLabel("Kode dari email", { exact: true }).fill(await codeFor(email, before));
-  await page.getByLabel("Nama lengkap", { exact: true }).fill(name);
-  await page.getByLabel("Kata sandi", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Buat akun" }).click();
-  await expect(page.getByRole("heading", { name: "Rapat saya" })).toBeVisible();
-  return page;
-}
 
 test("email: daftar (domain + kode) → Admin → DSR → DPO → jawaban → reset sandi → pendaftaran ditutup", async ({ browser }) => {
   // --- Rina (ada di direktori, peran admin) daftar → terikat ke data direktori ---

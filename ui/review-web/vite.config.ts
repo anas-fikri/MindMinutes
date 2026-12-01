@@ -9,7 +9,7 @@ const proxy = engine ? Object.fromEntries(["/v1", "/auth"].map((p) => [p, { targ
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy },
+  server: { proxy, fs: { allow: [".", "../shared"] } },
   preview: { proxy },
   test: { environment: "jsdom", globals: true, setupFiles: ["./tests/unit/setup.ts"], include: ["tests/unit/**/*.test.{ts,tsx}"] },
 });

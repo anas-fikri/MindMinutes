@@ -6,7 +6,7 @@ Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia (dengan sisipan In
 - **Minim AI**: logika deterministik dulu, AI hanya lokal.
 - **Self-hosted tanpa biaya berulang**: hanya biaya server.
 
-> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **aplikasi web** (`ui/review-web`: review notulen, Privasi Saya, konsol Admin & DPO), sudah terintegrasi dan diuji end-to-end: masuk dengan email kantor (atau SSO) → rekam dengan persetujuan → proses → review → terbit → hak subjek data → DPO menjawab dalam tenggat. Fokus fase 1: **rapat di ruang rapat**.
+> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **aplikasi web** (`ui/review-web`: review notulen, Privasi Saya, konsol Admin & DPO), sudah terintegrasi dan diuji end-to-end: masuk dengan email kantor (atau SSO) → rekam dengan persetujuan → proses → review → terbit → hak subjek data → DPO menjawab dalam tenggat. Sidik suara bisa didaftarkan sendiri lewat wizard di aplikasi web. Fokus fase 1: **rapat di ruang rapat**.
 
 ## Keputusan utama
 

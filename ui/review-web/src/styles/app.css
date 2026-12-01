@@ -95,3 +95,20 @@ input[type="radio"] { width: 18px; height: 18px; accent-color: var(--brand); }
 .kv dd { margin: 0; font: 400 15px/22px var(--font-sans); }
 @media (max-width: 600px) { .kv { grid-template-columns: minmax(0, 1fr); } .kv dd { margin-bottom: var(--space-2); } }
 .mm-auth .mm-segmented { align-self: flex-start; }
+
+/* Wizard sidik suara (design system §4.10–4.11) */
+.voice .voice-points { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
+.voice .consent-kv { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.voice-choices .mm-btn { flex: 1; }
+.vu { height: 12px; border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.vu > i { display: block; height: 100%; background: var(--success); transition: width 120ms linear; }
+.vu > i[data-issue="too_quiet"], .vu > i[data-issue="noisy"] { background: var(--warning); }
+.vu > i[data-issue="clipping"] { background: var(--danger); }
+.coach { min-height: 18px; }
+.coach--too_quiet, .coach--noisy { color: var(--warning); font-weight: 600; }
+.coach--clipping { color: var(--danger); font-weight: 600; }
+.reading { margin: 0; padding: var(--space-4) var(--space-5); border-left: 4px solid var(--brand); background: var(--surface); border-radius: var(--radius-md);
+  font: 400 20px/32px var(--font-sans); color: var(--text); }
+.timer { font: 600 18px/24px var(--font-sans); margin: 0; }
+.ok-icon { color: var(--success); vertical-align: -3px; }
+@media (prefers-reduced-motion: reduce) { .vu > i { transition: none; } }

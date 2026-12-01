@@ -1,5 +1,6 @@
 /**
- * Meter kualitas audio, logika DSP murni (kelas L, D-006: tanpa AI).
+ * Meter kualitas audio, logika DSP murni (kelas L, D-006: tanpa AI). Dipakai bersama oleh perekam ruang rapat
+ * dan wizard sidik suara di aplikasi web (satu sumber: ui/shared/audio/quality.ts).
  * Ambang di bawah adalah titik awal, kalibrasi dengan rekaman ruang rapat nyata saat PoC.
  */
 export type QualityIssue = "ok" | "silent" | "too_quiet" | "clipping" | "noisy";
