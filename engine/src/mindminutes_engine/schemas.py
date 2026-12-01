@@ -213,6 +213,8 @@ class VoiceprintStatus(Camel):
     auto_delete_at: datetime | None = None
     paused: bool
     consent: Literal["granted", "not_granted", "none"]
+    enroll_available: bool = False   # server punya model embedding lokal → wizard bisa dipakai
+    notice_version: str = ""         # versi pemberitahuan yang harus disetujui di wizard
 
 
 class MyMeeting(Camel):

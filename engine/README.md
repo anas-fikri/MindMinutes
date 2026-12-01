@@ -1,7 +1,7 @@
 # engine/ — MindMinutes Engine (headless, on-prem)
 
 > Status: **kerangka v0.1 jalan**. Hasil verifikasinya:
-> - 110 tes lolos
+> - 126 tes lolos
 > - terintegrasi dengan `ui/room-recorder` dan `ui/review-web` (masuk email, SSO, konsol Admin & DPO, lewat browser)
 > - login SSO diuji end-to-end dengan **Keycloak 26.0.7** sungguhan dan IdP tiruan
 > - smoke test dengan model lokal pada percakapan nyata: 2 pembicara terdeteksi, 86% segmen bernama benar, RTF 0,7 di CPU
@@ -239,6 +239,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `GET /consents/{id}/receipt` | Tanda terima persetujuan (JSON) | Hanya milik sendiri (404) |
 | `GET /export` | Salinan data saya (JSON) | Tanpa vektor biometrik (O-006). Dicatat di audit. |
 | `POST /requests` | Permintaan ke DPO: koreksi/hapus/batasi/keberatan/lainnya | Tenggat = dibuat + `MM_DSR_SLA_HOURS` (default 72) |
+| `POST /voiceprint/enroll` (multipart: `audio`, `ambient`, `consent=granted`, `noticeVersion`) | Wizard sidik suara | Persetujuan dicatat **sebelum** audio diproses; versi notice harus terkini (409). Audio diproses di memori lalu dibuang. Pemeriksa kualitas (`voiceprint_quality.py`, dikalibrasi di `docs/engine/02` bagian F) → 422 dengan alasan + metrik. Tolak suara yang mirip sidik suara orang lain (≥0,75) tanpa menyebut siapa. Maks 5 percobaan/jam. 503 bila `MM_WESPEAKER_ONNX` tidak ada. |
 | `GET /access-log` | Riwayat akses data saya dari audit | Audio rapat yang saya hadiri, nama/edit ucapan saya, login, perubahan persetujuan |
 
 ## Endpoint v1 konsol Admin & DPO (D-010)
@@ -273,7 +274,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `ASR` | `fake` | `whisper` / `qwen` |
 | `VAD` | `auto` | `silero` / `energy` |
 | `ASR_GLOSSARY_HINT` | `0` | **Jangan diaktifkan tanpa uji**: hotwords glosarium terbukti memicu halusinasi istilah |
-| `WESPEAKER_ONNX` | — | Path model embedding. Tanpa ini: semua "Pembicara n" (tidak menebak nama) |
+| `WESPEAKER_ONNX` | — | Path model embedding. Tanpa ini: semua "Pembicara n" (tidak menebak nama) dan wizard sidik suara tidak tersedia (UI menyembunyikan tombolnya) |
 | `IDENTIFY_THRESHOLD` / `IDENTIFY_MARGIN` | 0.60 / 0.08 | Kalibrasi ulang di PoC |
 | `PUBLIC_BASE_URL` | `http://localhost:8000` | Untuk tautan QR tamu |
 | `CORS_ORIGINS` | origin dev 5173/4173/5174/4174 | Dipisah koma. Untuk perekam (token perangkat). Web review tidak butuh CORS (satu origin). |
@@ -323,6 +324,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 - [ ] Ganti kata sandi saat sudah masuk; MFA (TOTP) untuk peran admin & DPO.
 - [ ] Rate limit per-IP untuk `/auth/*` di reverse proxy (kunci per-akun sudah ada).
 - [x] Hapus audio rapat rahasia saat MoM terbit.
-- [ ] Endpoint enrollment voiceprint lewat aplikasi pengguna.
+- [x] Pendaftaran sidik suara lewat aplikasi (wizard + pemeriksa kualitas terkalibrasi).
+- [ ] Kalibrasi ulang ambang kualitas enrollment dengan rekaman kantor sungguhan (laptop, headset, ruang rapat).
 - [ ] Event real-time (WebSocket) untuk perekam. Metrik Prometheus.
 - [ ] Bobot model: unduh sekali + verifikasi checksum + `HF_HUB_OFFLINE=1` di produksi.

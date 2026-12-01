@@ -14,6 +14,7 @@
 | 5 | Seberapa pendek ucapan di percakapan nyata (Indonesia)? | Median **1.1 detik**. **77%** giliran <2 detik, dan ini separuh waktu bicara. Ucapan overlap hanya **53%** benar atributnya walau cuma 2 kandidat. |
 | 6 | Risiko tersembunyi? | (a) **Halusinasi ASR** di audio bising/tidak jelas (Whisper: "terima kasih", "Jangan lupa like, share, dan subscribe ya!", atau bahasa lain saat deteksi otomatis). (b) **Suara mirip** (cos 0.94) lolos threshold dan salah nama. (c) **Label dataset publik bisa salah** (sample "Indonesian" berisi Tagalog). |
 | 7 | Campuran bahasa Indonesia–Inggris? | Paksa bahasa Indonesia: kata/kalimat Inggris tetap tertulis Inggris. Deteksi otomatis **gagal** (Indonesia dikira Melayu/Spanyol). Whisper meng-Inggris-kan kata Indonesia ('bor' → 'board'), Qwen tidak. Frekuensi di rapat kantor diukur di PoC. |
+| 9 | Bisakah pendaftaran sidik suara lewat aplikasi menolak rekaman buruk tanpa AI generatif? | Ya, dengan logika DSP + embedding lokal. Pada 8 pembaca dan 10 kondisi: **semua rekaman layak lolos** (bersih, bergema, bising 20 dB), **semua yang buruk ditolak dengan alasan tepat**: pelan, clipping, bising ≤10 dB, **dua orang bergantian 28/28**, **suara orang lain di latar −12 dB 28/28** (lewat sampel hening 3 dtk). Lewat browser sungguhan (opus): sidik suara mengenali orangnya di ucapan lain dengan **skor 0,90**. Lihat F. |
 | 8 | Engine end-to-end dengan model sungguhan? | 2 pembicara terdeteksi benar, **86% segmen diberi nama benar** pada percakapan nyata 150 dtk, RTF 0,7 di CPU. Hotwords glosarium terbukti memicu halusinasi → dimatikan. |
 
 **Kesimpulan desain:** diarization → identifikasi **per cluster** dengan threshold + margin → ASR per segmen (Qwen3-ASR) → koreksi LLM → review manusia. Hardware rekam dan audio quality coach adalah tuas akurasi terbesar.
@@ -181,7 +182,46 @@ Catatan lain:
 
 ---
 
+## F. Pemeriksa kualitas pendaftaran sidik suara (wizard)
+
+**Tujuan:** menolak rekaman yang akan menghasilkan sidik suara buruk atau salah orang, dengan pesan spesifik, tanpa AI generatif (D-006). Modul: `engine/src/mindminutes_engine/voiceprint_quality.py`. Skrip: `engine/experiments/enrollment_quality.py`, hasil mentah `engine/experiments/results/enrollment_quality.json`.
+
+**Data:** LibriVox-Indonesia, 8 pembaca berbeda (pembaca 2792 dikecualikan karena suaranya identik dengan 3232, lihat B.3). Tiap pembaca: dua rekaman ~30 dtk dari ucapan berbeda. Derau dasar mikrofon −60 dBFS ditambahkan, karena jeda nol digital membuat SNR tak terhingga (bias yang ditemukan di putaran pertama kalibrasi).
+
+**Cek (urut):** durasi 15–75 dtk → clipping >0,5% → level p90 < −40 dBFS → ucapan <10 dtk → SNR (p90−p10 frame) <15 dB → **suara latar** (VAD pada sampel hening 3 dtk; tolak bila ucapan ≥0,5 dtk dan levelnya <18 dB di bawah pendaftar) → **konsistensi** (cos minimum antar-sepertiga ucapan <0,60) → ok. Lalu di endpoint: tolak bila cos ke sidik suara orang lain ≥0,75.
+
+| Kondisi | n | Hasil |
+|---|---|---|
+| Bersih | 8 | 8 lolos (konsistensi 0,78–0,92) |
+| Bising SNR 20 dB | 8 | 8 lolos |
+| Bergema (RT60 ~0,5 dtk) | 8 | 8 lolos (konsistensi 0,66–0,85) |
+| Pelan (−40 dB) | 8 | 8 ditolak `too_quiet` |
+| Clipping (×10) | 8 | 8 ditolak `clipping` |
+| Bising SNR 10 / 5 dB | 8 / 8 | ditolak `too_noisy` |
+| **Dua orang bergantian** (15+15 dtk) | 28 pasang | **28 ditolak** `multiple_voices` (konsistensi 0,06–0,49) |
+| **Suara orang lain di latar −12 dB** | 28 | **28 ditolak** `background_voices` |
+| Suara orang lain di latar −20 dB | 28 | 28 lolos (pencemaran setara kemiripan alami) |
+| Sidik suara orang sama, dua rekaman | 8 | cos 0,86–0,98 |
+| Antar orang berbeda | 28 pasang | cos 0,09–0,57 |
+
+**Temuan penting selama kalibrasi:**
+1. **Pembagian 3 bagian paling baik** untuk deteksi dua suara (margin 0,11); 4–6 bagian memperburuk karena potongan pendek lebih bervariasi.
+2. **SNR tidak bisa mendeteksi suara latar** (rentangnya tumpang tindih dengan rekaman bergema). Suara latar −12 dB lolos konsistensi, padahal mencemari sidik suara: cos ke orang di latar naik sampai **0,67**, di atas ambang identifikasi 0,60. Solusinya sampel hening 3 dtk: Silero VAD mendeteksi ucapan latar 16/16 bahkan pada −35 dB, tanpa salah deteksi di ruangan hening (0/16). Ambang dipilih dari kurva pencemaran (−12 dB: +0,10 di atas kemiripan alami; −20 dB: ≈0).
+3. **Batas model:** dua orang berbeda bisa punya kemiripan alami sampai 0,57 (impostor maks), jadi ambang konsistensi 0,60 punya margin tipis untuk suara yang sangat mirip. Ini pengaman, bukan jaminan; dilengkapi cek kemiripan ke sidik suara orang lain dan koreksi "Ini bukan saya".
+
+**Uji ujung-ke-ujung lewat browser** (Chromium, file WAV LibriVox sebagai mikrofon → MediaRecorder opus 64 kbps → engine → WeSpeaker):
+
+| Skenario | Hasil |
+|---|---|
+| Satu pembaca, 30 dtk | **Diterima**. Ucapan 24,9 dtk, SNR 43 dB, sampel hening bersih, konsistensi **0,71** (lebih rendah dari offline 0,78–0,92 karena kompresi opus; masih di atas 0,60) |
+| Sidik suara itu dipakai di rekaman rapat (ucapan lain pembaca yang sama + 1 orang tak terdaftar) | Pembaca dikenali di 2 segmen dengan skor **0,901**; orang tak terdaftar tetap "Pembicara 1" |
+| Dua pembaca bergantian | **Ditolak** `multiple_voices`, konsistensi **0,111**; tidak ada yang disimpan di vault |
+
+Audio tidak pernah ditulis ke disk engine (diverifikasi: tidak ada file audio baru di direktori data setelah pendaftaran).
+
 ## Keterbatasan
+
+- **Kalibrasi wizard (F)** memakai ucapan baca buku audio dan kondisi buatan (gema, derau, suara latar). Ulangi dengan rekaman kantor sungguhan (laptop, headset, ruang rapat) saat PoC dan sesuaikan ambang `voiceprint_quality.Thresholds`.
 
 | Keterbatasan | Dampak terhadap angka |
 |---|---|

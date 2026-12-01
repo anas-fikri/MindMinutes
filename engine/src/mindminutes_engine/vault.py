@@ -64,6 +64,16 @@ class Vault:
             self.s.flush()
         return vp is not None
 
+    def nearest(self, vector: np.ndarray, exclude: str) -> tuple[str | None, float]:
+        """Sidik suara orang LAIN yang paling mirip (untuk menolak pendaftaran dengan suara orang yang sudah terdaftar)."""
+        q = vector / (np.linalg.norm(vector) + 1e-12)
+        best: tuple[str | None, float] = (None, -1.0)
+        for vp in self.s.scalars(select(Voiceprint).where(Voiceprint.person_id != exclude)):
+            sc = float(q @ self._dec(vp))
+            if sc > best[1]:
+                best = (vp.person_id, sc)
+        return best
+
     def has(self, person_id: str) -> bool:
         return self.s.get(Voiceprint, person_id) is not None
 

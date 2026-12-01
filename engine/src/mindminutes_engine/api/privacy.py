@@ -7,6 +7,7 @@
 | Tarik persetujuan (Ps. 9) | POST /consents/{purpose}/withdraw | Berlaku seketika; voiceprint langsung dihapus |
 | Menunda/membatasi (Ps. 11) | POST /voiceprint/pause, /resume | Identifikasi suara dijeda, vektor tetap ada |
 | Hapus biometrik (Ps. 8) | DELETE /voiceprint | Instan, tercatat di audit |
+| Pendaftaran sidik suara (Ps. 20–22, data spesifik Ps. 4) | POST /voiceprint/enroll | Persetujuan eksplisit + versi notice; audio diproses di memori lalu dibuang |
 | Koreksi (Ps. 6) | POST /v1/review/segments/{id}/not-me | Atribusi dicabut seketika |
 | Lainnya (hapus data rapat, keberatan, …) | POST /requests | Antrean DPO dengan tenggat SLA (default 3×24 jam) |
 | Riwayat akses (Ps. 31) | GET /access-log | Dari audit berantai hash |
@@ -16,13 +17,17 @@ from __future__ import annotations
 import json
 from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .. import audit
 from ..config import get_settings
-from ..consent import LOCAL_AI, RECORDING, STANDING_PURPOSES, VOICEPRINT, grant_standing, standing_state, withdraw_standing
+from ..consent import CURRENT_NOTICE, LOCAL_AI, RECORDING, STANDING_PURPOSES, VOICEPRINT, grant_standing, standing_state, withdraw_standing
+from ..pipeline.audio import decode_any
+from ..pipeline.providers import EmbeddingProvider, make_embedder
+from ..voiceprint_quality import DEFAULT as QUALITY, assess
 from ..models import AuditEvent, Candidate, ConsentRecord, DataRequest, Meeting, Participant, Person, Segment, utcnow
 from ..review import latest_minutes
 from ..schemas import (
@@ -49,13 +54,32 @@ def _my_meetings(s: Session, u: Person) -> list[tuple[Meeting, str]]:
     return [(m, "organizer" if m.organizer_person_id == u.id else "participant") for m in s.scalars(q)]
 
 
+_UNSET = object()
+_embedder: object = _UNSET
+
+
+def enrollment_embedder() -> EmbeddingProvider | None:
+    """Model embedding lokal (WeSpeaker, MM_WESPEAKER_ONNX). None → pendaftaran lewat aplikasi tidak tersedia."""
+    global _embedder
+    if _embedder is _UNSET:
+        _embedder = make_embedder(get_settings().wespeaker_onnx)
+    return _embedder  # type: ignore[return-value]
+
+
+def set_enrollment_embedder(e: EmbeddingProvider | None | object) -> None:
+    """Untuk tes: suntikkan embedder (mis. ToneEmbedder) atau kembalikan ke default dengan _UNSET."""
+    global _embedder
+    _embedder = e
+
+
 def _voiceprint(s: Session, vs: Session, u: Person) -> VoiceprintStatus:
     vp = vs.get(Voiceprint, u.id)
     auto = None
     if vp:
         auto = _aware(vp.last_used_at or vp.created_at) + timedelta(days=get_settings().voiceprint_idle_days)
     return VoiceprintStatus(enrolled=vp is not None, created_at=vp.created_at if vp else None, last_used_at=vp.last_used_at if vp else None,
-                            auto_delete_at=auto, paused=u.voiceprint_paused_at is not None, consent=standing_state(s, u.id, VOICEPRINT))
+                            auto_delete_at=auto, paused=u.voiceprint_paused_at is not None, consent=standing_state(s, u.id, VOICEPRINT),
+                            enroll_available=enrollment_embedder() is not None, notice_version=CURRENT_NOTICE)
 
 
 def _consents(s: Session, u: Person) -> list[ConsentItem]:
@@ -207,6 +231,70 @@ def delete_voiceprint(u: Person = Depends(current_user), s: Session = Depends(ge
         audit.record(s, actor(u), "consent.withdrawn", f"person:{u.id}", purpose=VOICEPRINT, consent=rec.id)
     _delete_voiceprint(s, vs, u, reason="subject_request")
     return _overview(s, vs, u)
+
+
+MAX_AUDIO_BYTES = 4 * 1024 * 1024
+MAX_AMBIENT_BYTES = 1024 * 1024
+MAX_ATTEMPTS_PER_HOUR = 5
+
+
+def _reject(reason: str, status: int = 422, quality: dict | None = None) -> JSONResponse:
+    return JSONResponse({"reason": reason, "detail": reason, "quality": quality or {}}, status_code=status)
+
+
+def _read(f: UploadFile, limit: int) -> bytes | None:
+    data = f.file.read(limit + 1)
+    return None if len(data) > limit else data
+
+
+@router.post("/voiceprint/enroll")
+def enroll_voiceprint(audio: UploadFile = File(...), ambient: UploadFile = File(...), consent: str = Form(""),
+                      notice_version: str = Form("", alias="noticeVersion"), u: Person = Depends(current_user),
+                      s: Session = Depends(get_db), vs: Session = Depends(get_vault_db)):
+    """Wizard sidik suara (design system §4.10). Persetujuan dicatat SEBELUM audio diproses.
+
+    Audio dibaca ke memori, diperiksa (voiceprint_quality.assess), lalu dibuang: tidak pernah ditulis ke disk/penyimpanan.
+    Yang disimpan hanya vektor terenkripsi di vault + metrik kualitas (angka) di audit.
+    """
+    if consent != "granted":
+        return _reject("consent_required")
+    if notice_version != CURRENT_NOTICE:
+        return _reject("notice_outdated", 409)  # pengguna harus melihat pemberitahuan versi terkini
+    since = utcnow() - timedelta(hours=1)
+    tries = len(list(s.scalars(select(AuditEvent.id).where(AuditEvent.actor == actor(u), AuditEvent.at >= since,
+                                                          AuditEvent.action.in_(("voiceprint.enrolled", "voiceprint.rejected"))))))
+    if tries >= MAX_ATTEMPTS_PER_HOUR:
+        return _reject("too_many_attempts", 429)
+    emb = enrollment_embedder()
+    if emb is None:
+        return _reject("voiceprint_unavailable", 503)
+    raw, amb_raw = _read(audio, MAX_AUDIO_BYTES), _read(ambient, MAX_AMBIENT_BYTES)
+    if raw is None or amb_raw is None:
+        return _reject("too_large", 413)
+    if standing_state(s, u.id, VOICEPRINT) != "granted":
+        rec = grant_standing(s, u.id, VOICEPRINT)
+        audit.record(s, actor(u), "consent.granted", f"person:{u.id}", purpose=VOICEPRINT, consent=rec.id, via="enrollment")
+    try:
+        x, amb = decode_any(raw), decode_any(amb_raw)
+    except Exception:  # noqa: BLE001 - format apa pun yang tidak bisa dibaca
+        return _reject("undecodable")
+    finally:
+        del raw, amb_raw
+    q, vec = assess(x, emb, ambient=amb, prefer_silero=get_settings().vad != "energy")
+    del x, amb
+    if not q.ok or vec is None:
+        audit.record(s, actor(u), "voiceprint.rejected", f"person:{u.id}", reason=q.reason, **q.metrics())
+        return _reject(q.reason or "rejected", quality=q.metrics())
+    vault = Vault(vs)
+    _, score = vault.nearest(vec, exclude=u.id)
+    if score >= QUALITY.max_similarity_other:  # suara orang yang sudah terdaftar; siapa orangnya tidak diungkap
+        audit.record(s, actor(u), "voiceprint.rejected", f"person:{u.id}", reason="similar_to_other", similarity=round(score, 3))
+        return _reject("similar_to_other", quality=q.metrics())
+    replaced = vault.has(u.id)
+    vault.enroll(u.id, vec, emb.name)
+    u.voiceprint_paused_at = None
+    audit.record(s, actor(u), "voiceprint.enrolled", f"person:{u.id}", model=emb.name, replaced=replaced, **q.metrics())
+    return {"overview": _overview(s, vs, u).model_dump(mode="json", by_alias=True), "quality": q.metrics()}
 
 
 @router.get("/consents/{consent_id}/receipt")
