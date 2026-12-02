@@ -20,8 +20,8 @@ from .deps import get_db
 router = APIRouter()
 
 STYLE = """
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#14171f;--muted:#4a5160;--line:#7e8592;--tint:#eeeafb;--brand:#0f6e66}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--ink:#eceef2;--muted:#a9b0bd;--line:#6b7383;--tint:#231d3d;--brand:#3cc7b6}}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#14171f;--muted:#4a5160;--line:#7e8592;--tint:#eeeafb;--brand:#1c2533}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--ink:#eceef2;--muted:#a9b0bd;--line:#6b7383;--tint:#231d3d;--brand:#dde3ec}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:520px;margin:0 auto;padding:24px 16px}h1{font-size:24px;line-height:1.25;margin:0 0 8px}
 .card{background:var(--tint);border-radius:12px;padding:16px;margin:16px 0}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0}

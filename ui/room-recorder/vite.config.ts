@@ -2,6 +2,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import tokens from "../design-system/tokens.json" with { type: "json" };
+
+// Warna manifest diambil dari token (satu sumber): nilai yang ditulis tangan sempat tertinggal teal v0.3 (T-ngs2).
+const light = (name: string) => {
+  const t = tokens.color.tokens.find((x) => x.name === name);
+  if (!t || typeof t.value === "string") throw new Error(`token ${name} tidak punya nilai per tema`);
+  return t.value.light;
+};
 
 export default defineConfig({
   plugins: [
@@ -16,8 +24,8 @@ export default defineConfig({
         lang: "id",
         display: "fullscreen",
         orientation: "landscape",
-        background_color: "#f6f7f9",
-        theme_color: "#0f6e66",
+        background_color: light("bg"),
+        theme_color: light("brand"),
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
