@@ -6,7 +6,8 @@ export function registerFlush(fn: () => Promise<unknown>): () => void {
   return () => { pending.delete(fn); };
 }
 
-/** Jalankan semua; satu yang gagal tidak menghentikan yang lain. */
-export async function flushPending(): Promise<void> {
-  await Promise.allSettled([...pending].map((fn) => fn()));
+/** Jalankan semua; satu yang gagal tidak menghentikan yang lain. Hasil: true bila ada yang gagal tersimpan. */
+export async function flushPending(): Promise<boolean> {
+  const results = await Promise.allSettled([...pending].map((fn) => fn()));
+  return results.some((r) => r.status === "rejected");
 }

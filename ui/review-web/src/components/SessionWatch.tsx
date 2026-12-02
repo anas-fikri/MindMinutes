@@ -28,6 +28,7 @@ export function SessionWatch({ client, onExpired, onLogout }: { client: ReviewCl
   const [err, setErr] = useState(false);
   const [dismissed, setDismissed] = useState(false); // dialog batas absolut ditutup; hitung mundur & flush tetap jalan
   const retry = useRef<number | undefined>(undefined);
+  const mounted = useRef(true); // respons yang tiba setelah dilepas (mis. setelah keluar) tidak boleh menjadwalkan ulang
 
   const apply = useCallback((s: SessionStatus) => {
     const at = Date.now() + Math.min(s.idleRemainingS, s.absoluteRemainingS) * 1000;
@@ -35,8 +36,9 @@ export function SessionWatch({ client, onExpired, onLogout }: { client: ReviewCl
   }, []);
   const refresh = useCallback(async () => {
     clearTimeout(retry.current);
-    try { apply(await client.sessionStatus()); }
+    try { const s = await client.sessionStatus(); if (mounted.current) apply(s); }
     catch (e) {
+      if (!mounted.current) return;
       if (!(e instanceof ApiError) || e.status !== 401) { retry.current = window.setTimeout(() => void refresh(), RETRY_MS); return; }
       if (e.reason !== "session_expired") { setDeadline(null); return; } // no_session: mode token PoC
       // Cookie basi tapi masih masuk lewat token PoC? me() memutuskan; 401 di sana juga memicu "sesi berakhir".
@@ -44,7 +46,11 @@ export function SessionWatch({ client, onExpired, onLogout }: { client: ReviewCl
     }
   }, [client, apply, onExpired]);
 
-  useEffect(() => { void refresh(); return () => clearTimeout(retry.current); }, [refresh]);
+  useEffect(() => {
+    mounted.current = true;
+    void refresh();
+    return () => { mounted.current = false; clearTimeout(retry.current); };
+  }, [refresh]);
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); }; // laptop bangun dari tidur
     document.addEventListener("visibilitychange", onVisible);

@@ -63,7 +63,7 @@ def test_expired_session_reports_reason(web):
     _age(61)
     r = c.get("/auth/session")
     assert r.status_code == 401 and r.json()["reason"] == "session_expired"
-    assert "max-age=0" in r.headers["set-cookie"].lower()  # cookie basi dihapus
+    assert "set-cookie" not in r.headers  # tidak menghapus cookie: bisa milik login baru di tab lain
     assert c.post("/auth/session/extend", headers=H).status_code == 401
 
 

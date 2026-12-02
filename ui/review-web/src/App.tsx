@@ -75,7 +75,8 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
 
   const logout = async () => {
     let url: string | null = null;
-    await flushPending(); // ketikan dalam jeda simpan otomatis dikirim sebelum sesi dicabut
+    meRef.current = null; // keluar disengaja: 401 dari flush di bawah bukan "sesi berakhir"
+    if (await flushPending()) setToast(t("session.unsaved")); // ketikan dalam jeda simpan otomatis dikirim sebelum sesi dicabut
     try { url = await client.logout(); } catch { /* sesi mungkin sudah habis */ }
     try { localStorage.removeItem(USER_TOKEN_KEY); } catch { /* */ }
     setMe(null);

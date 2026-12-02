@@ -161,12 +161,10 @@ def _session_status(cfg: Settings, ws) -> dict:
             "idleRemainingS": max(0, int((idle - now).total_seconds())), "absoluteRemainingS": max(0, int((absolute - now).total_seconds()))}
 
 
-def _no_session(cfg: Settings, sid: str | None) -> JSONResponse:
+def _no_session(sid: str | None) -> JSONResponse:
+    # Cookie basi sengaja TIDAK dihapus di sini: respons yang terlambat bisa menghapus cookie baru dari login di tab lain.
     reason = "session_expired" if sid else "no_session"
-    resp = JSONResponse({"reason": reason, "detail": reason}, status_code=401)
-    if sid:
-        _clear_session_cookie(resp, cfg)  # cookie basi dibuang: berikutnya "no_session" (mis. mode token PoC tidak ikut "habis")
-    return resp
+    return JSONResponse({"reason": reason, "detail": reason}, status_code=401)
 
 
 @router.get("/auth/session")
@@ -176,7 +174,7 @@ def session_status(request: Request, s: Session = Depends(get_db)):
     sid = request.cookies.get(cfg.session_cookie)
     found = authenticate_session(s, cfg, sid, touch=False)
     if not found:
-        return _no_session(cfg, sid)
+        return _no_session(sid)
     return _session_status(cfg, found[1])
 
 
@@ -187,7 +185,7 @@ def session_extend(request: Request, s: Session = Depends(get_db)):
     sid = request.cookies.get(cfg.session_cookie)
     found = authenticate_session(s, cfg, sid, touch=False)
     if not found:
-        return _no_session(cfg, sid)
+        return _no_session(sid)
     if not _csrf_ok(cfg, request):
         raise HTTPException(403, "permintaan ditolak (CSRF)")
     found[1].last_seen_at = utcnow()
