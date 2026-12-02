@@ -7,7 +7,7 @@ tags:
   - bug
   - design
 created: "2026-12-02T14:56:57Z"
-updated: "2026-12-02T19:09:43Z"
+updated: "2026-12-02T19:12:38Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -20,11 +20,16 @@ review:
       at: "2026-12-02T19:09:43Z"
       findings: 4
       tree: d37b8306339e5ea11b54e2baa1efd10dc8a5d9c3cb546fb8d2a1086a2bde38b4
+    - "n": 2
+      by: claude-code
+      at: "2026-12-02T19:12:38Z"
+      findings: 4
+      tree: df69abdf67d97f11cf292ae98249360db8f9ca1cf832740a48763ac220835de1
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 26891
+    duration_ms: 26314
     summary: |-
       ........................................................................ [ 57%]
       ......................................................                   [100%]
@@ -42,8 +47,8 @@ evidence:
 
        Test Files  3 passed (3)
             Tests  16 passed (16)
-         Start at  19:09:39
-         Duration  889ms (transform 283ms, setup 151ms, import 593ms, tests 341ms, environment 795ms)
+         Start at  19:12:34
+         Duration  946ms (transform 348ms, setup 168ms, import 666ms, tests 353ms, environment 819ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -53,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  19:09:42
-         Duration  851ms (transform 175ms, setup 219ms, import 259ms, tests 140ms, environment 1.06s)
-    at: "2026-12-02T19:09:43Z"
-    tree: d37b8306339e5ea11b54e2baa1efd10dc8a5d9c3cb546fb8d2a1086a2bde38b4
+         Start at  19:12:37
+         Duration  884ms (transform 176ms, setup 234ms, import 247ms, tests 134ms, environment 1.08s)
+    at: "2026-12-02T19:12:38Z"
+    tree: df69abdf67d97f11cf292ae98249360db8f9ca1cf832740a48763ac220835de1
 ---
 
 ## Objective

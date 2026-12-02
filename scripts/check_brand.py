@@ -2,12 +2,14 @@
 """Gate warna brand (T-ngs2): tokens.json adalah satu-satunya sumber.
 
 1. Hex brand lama (teal v0.3) tidak boleh muncul lagi di kode/aset.
-2. Tempat yang belum bisa membaca token (ikon SVG, halaman tamu di engine) harus sama dengan tokens.json.
+2. Tempat yang belum bisa membaca token (ikon SVG/PNG, halaman tamu di engine) harus sama dengan tokens.json.
 Path yang hilang = gagal, bukan dilewati.
 """
 import json
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,11 +18,59 @@ SCAN = ["ui/review-web/src", "ui/review-web/public", "ui/review-web/tests", "ui/
         "ui/room-recorder/src", "ui/room-recorder/public", "ui/room-recorder/tests", "ui/room-recorder/index.html",
         "ui/room-recorder/vite.config.ts", "ui/shared", "ui/design-system/components", "engine/src"]
 SKIP_DIRS = {"generated", "node_modules", "__pycache__", "dist"}
-TEXT = {".ts", ".tsx", ".css", ".html", ".svg", ".json", ".py", ".js", ".mjs", ".webmanifest"}
-
-tokens = json.loads((ROOT / "ui/design-system/tokens.json").read_text())["color"]["tokens"]
-brand = next(t["value"] for t in tokens if t["name"] == "brand")
+TEXT = {".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".css", ".scss", ".html", ".svg", ".json", ".py", ".md", ".webmanifest"}
 errors: list[str] = []
+
+
+def fail(msg: str) -> None:
+    print(f"check_brand: gagal\n  {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def read(f: Path) -> str | None:
+    try:
+        return f.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        errors.append(f"{f.relative_to(ROOT)}: bukan UTF-8, tidak bisa diperiksa")
+        return None
+
+
+def png_pixel(path: Path, x: int, y: int) -> tuple[int, int, int]:
+    """Piksel RGB dari PNG 8-bit RGB/RGBA tanpa interlace (cukup untuk ikon yang kita render sendiri)."""
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("bukan PNG")
+    pos, idat, ihdr = 8, b"", None
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + n
+    if not ihdr or ihdr[2] != 8 or ihdr[3] not in (2, 6) or ihdr[6] != 0:
+        raise ValueError(f"format PNG tidak didukung: {ihdr}")
+    width, bpp = ihdr[0], 3 if ihdr[3] == 2 else 4
+    raw, stride, prev = zlib.decompress(idat), width * bpp, bytearray(width * bpp)
+    for row in range(y + 1):
+        ftype, line = raw[row * (stride + 1)], bytearray(raw[row * (stride + 1) + 1:(row + 1) * (stride + 1)])
+        for i in range(stride):
+            a, b, c = (line[i - bpp] if i >= bpp else 0), prev[i], (prev[i - bpp] if i >= bpp else 0)
+            pred = (0, a, b, (a + b) // 2, a + b - c)[ftype]
+            if ftype == 4:
+                pa, pb, pc = abs(pred - a), abs(pred - b), abs(pred - c)
+                pred = a if pa <= pb and pa <= pc else b if pb <= pc else c
+            line[i] = (line[i] + pred) & 0xFF
+        prev = line
+    return tuple(prev[x * bpp:x * bpp + 3])  # type: ignore[return-value]
+
+
+tokens = {t["name"]: t["value"] for t in json.loads((ROOT / "ui/design-system/tokens.json").read_text())["color"]["tokens"]}
+brand = tokens.get("brand")
+if not isinstance(brand, dict) or not {"light", "dark"} <= brand.keys():
+    fail("tokens.json: token 'brand' harus ada dengan nilai light dan dark")
+light, dark = brand["light"].lower(), brand["dark"].lower()
 
 for rel in SCAN:
     base = ROOT / rel
@@ -29,21 +79,37 @@ for rel in SCAN:
         continue
     files = [base] if base.is_file() else [p for p in base.rglob("*") if p.is_file() and not SKIP_DIRS & set(p.relative_to(ROOT).parts)]
     for f in files:
-        if f.suffix not in TEXT:
+        if f.suffix.lower() not in TEXT or (text := read(f)) is None:
             continue
-        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+        for n, line in enumerate(text.splitlines(), 1):
             if RETIRED.search(line):
                 errors.append(f"{f.relative_to(ROOT)}:{n}: warna brand lama: {line.strip()[:120]}")
 
-expected = {
-    "ui/review-web/public/icon.svg": [f'fill="{brand["light"]}"'],
-    "ui/room-recorder/public/icon.svg": [f'fill="{brand["light"]}"'],
-    "engine/src/mindminutes_engine/api/guest.py": [f"--brand:{brand['light']}", f"--brand:{brand['dark']}"],
-}
-for rel, needles in expected.items():
-    text = (ROOT / rel).read_text(encoding="utf-8").lower()
-    errors += [f"{rel}: tidak sama dengan tokens.json (cari {s})" for s in needles if s.lower() not in text]
+# Nilai per tempat, diikat ke bloknya: rect latar ikon; :root terang vs media gelap di halaman tamu.
+BG_RECT = re.compile(r'<rect width="512" height="512"[^>]*fill="(#[0-9a-f]{6})"', re.I)
+for app in ("review-web", "room-recorder"):
+    rel = f"ui/{app}/public/icon.svg"
+    m = BG_RECT.search((ROOT / rel).read_text(encoding="utf-8"))
+    if not m or m.group(1).lower() != light:
+        errors.append(f"{rel}: latar ikon {m.group(1) if m else '(tidak ditemukan)'}, harus {light}")
+guest = (ROOT / "engine/src/mindminutes_engine/api/guest.py").read_text(encoding="utf-8").lower()
+g_light = re.search(r"\n:root\{[^}]*--brand:(#[0-9a-f]{6})", guest)
+g_dark = re.search(r"@media \(prefers-color-scheme:dark\)\{:root\{[^}]*--brand:(#[0-9a-f]{6})", guest)
+for label, m, want in (("terang", g_light, light), ("gelap", g_dark, dark)):
+    if not m or m.group(1) != want:
+        errors.append(f"engine/.../guest.py: --brand tema {label} {m.group(1) if m else '(tidak ditemukan)'}, harus {want}")
+
+# PNG di-render dari SVG; titik tengah atas berada di latar (jauh dari sudut membulat).
+want_rgb = tuple(int(light[i:i + 2], 16) for i in (1, 3, 5))
+for size in (192, 512):
+    rel = f"ui/room-recorder/public/icon-{size}.png"
+    try:
+        px = png_pixel(ROOT / rel, size // 2, round(size * 0.04))
+    except (ValueError, zlib.error, struct.error, IndexError) as e:
+        errors.append(f"{rel}: tidak bisa dibaca ({e})")
+        continue
+    if any(abs(p - w) > 2 for p, w in zip(px, want_rgb)):
+        errors.append(f"{rel}: latar rgb{px}, harus rgb{want_rgb} ({light}); render ulang dari icon.svg")
 
 if errors:
-    print("check_brand: " + "\n  ".join(["gagal"] + errors), file=sys.stderr)
-    sys.exit(1)
+    fail("\n  ".join(errors))
