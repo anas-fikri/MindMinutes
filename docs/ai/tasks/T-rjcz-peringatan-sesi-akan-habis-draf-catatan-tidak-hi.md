@@ -4,7 +4,7 @@ title: Peringatan sesi akan habis + draf catatan tidak hilang
 status: in_progress
 profile: standard
 created: "2026-12-02T19:33:33Z"
-updated: "2026-12-02T19:40:10Z"
+updated: "2026-12-02T19:41:17Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -51,6 +51,13 @@ evidence:
          Duration  1.04s (transform 208ms, setup 261ms, import 318ms, tests 119ms, environment 1.46s)
     at: "2026-12-02T19:40:10Z"
     tree: c94305bf5c8e9eacfe181a6e36e8f324ef7b8926c9b31fdd57eb6d3aae277ad0
+  audit:
+    at: "2026-12-02T19:41:16Z"
+    passed: true
+    tree: 53cca136d56a5754dbca71f3257492466d8afcb787910ae991cdbec24c0e6d77
+    results:
+      - name: aitk secret scan (tracked files)
+        exit_code: 0
 ---
 
 ## Objective
@@ -66,3 +73,20 @@ evidence:
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)
 
 ## Notes
+
+## Security checklist (OWASP ASVS 4.0.3)
+<!-- Check each item when verified, or write "N/A: <reason>" after the text and check it. -->
+- [ ] V1 Architecture: trust boundaries and the components handling sensitive data are identified for this change
+- [ ] V2 Authentication: credentials are verified server-side; no default, hard-coded, or weak secrets
+- [ ] V3 Session management: session tokens are random, protected, invalidated on logout and expiry
+- [ ] V4 Access control: every endpoint/action checks authorization server-side, deny by default (no IDOR)
+- [ ] V5 Validation, sanitization and encoding: all input validated; output encoded; no injection (SQL, OS, template)
+- [ ] V6 Stored cryptography: sensitive data at rest uses approved algorithms; keys are not in the code
+- [ ] V7 Error handling and logging: errors reveal no internals; security events are logged without secrets
+- [ ] V8 Data protection: personal/sensitive data is minimized, not cached or logged, and removable
+- [ ] V9 Communication: TLS for all external traffic; certificates validated
+- [ ] V10 Malicious code: no backdoors, time bombs, or unexplained network calls; dependencies are trusted
+- [ ] V11 Business logic: flows cannot be abused (limits, ordering, replay, race conditions)
+- [ ] V12 Files and resources: uploads are type/size limited and stored safely; no path traversal or SSRF
+- [ ] V13 API and web service: API inputs/outputs are schema-validated; CORS and rate limits are deliberate
+- [ ] V14 Configuration: secure defaults, security headers, no debug in production, dependencies up to date

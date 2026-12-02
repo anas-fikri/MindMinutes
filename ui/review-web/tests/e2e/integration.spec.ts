@@ -9,7 +9,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  *     uvicorn mindminutes_engine.api:create_app --factory --port 8077
  *   MM_E2E_SSO=1 VITE_ENGINE_URL=http://localhost:8077 npx playwright test integration --trace off
  * Dengan Keycloak sungguhan (realm dari engine/devtools/keycloak_dev_realm.py), tambahkan:
- *   MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD='Demo-Notulen-2026!'   (engine: MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes)
+ *   MM_E2E_IDP=keycloak MM_E2E_IDP_PASSWORD=<sandi yang dicetak keycloak_dev_realm.py>   (engine: MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes)
  * UI & API satu origin (proxy Vite preview → engine), sama seperti reverse proxy di produksi.
  */
 test.skip(!process.env.MM_E2E_SSO || !process.env.VITE_ENGINE_URL, "butuh engine + dev IdP sungguhan (MM_E2E_SSO=1, VITE_ENGINE_URL)");

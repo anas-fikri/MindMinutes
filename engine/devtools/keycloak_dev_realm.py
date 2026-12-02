@@ -1,6 +1,6 @@
 """Siapkan realm Keycloak untuk PENGEMBANGAN MindMinutes (realm, client OIDC, pengguna demo). JANGAN untuk produksi.
 
-Hanya mau berjalan ke Keycloak di localhost: pengguna demo memakai kata sandi yang diketahui umum.
+Hanya mau berjalan ke Keycloak di localhost. Sandi pengguna demo: MM_KC_DEMO_PASSWORD, atau acak dan dicetak di akhir.
 Produksi: client didaftarkan oleh tim IdP (lihat engine/README.md, bagian "Login pengguna").
 
     keycloak/bin/kc.sh start-dev --http-host=127.0.0.1 --http-port=8180   # dengan KC_BOOTSTRAP_ADMIN_* di env
@@ -11,13 +11,15 @@ Lalu engine: MM_OIDC_ISSUER=http://localhost:8180/realms/mindminutes MM_OIDC_CLI
 from __future__ import annotations
 
 import argparse
+import os
 import secrets
 import sys
 from urllib.parse import urlsplit
 
 import httpx
 
-DEMO_PASSWORD = "Demo-Notulen-2026!"
+# Sandi tidak disimpan di repo: dari MM_KC_DEMO_PASSWORD atau acak per pembuatan realm (dicetak di akhir).
+DEMO_PASSWORD = os.environ.get("MM_KC_DEMO_PASSWORD") or secrets.token_urlsafe(12)
 USERS = [
     # username, depan, belakang, email, email terverifikasi
     ("rina", "Rina", "Wulandari", "rina@mindminutes.example", True),
