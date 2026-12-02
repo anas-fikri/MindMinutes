@@ -28,7 +28,8 @@
       "expired": "Sesi masuk kedaluwarsa. Silakan coba lagi.",
       "idp_error": "SSO perusahaan membatalkan proses masuk.",
       "idp_unreachable": "SSO perusahaan tidak bisa dihubungi. Coba beberapa saat lagi.",
-      "default": "Gagal masuk. Silakan coba lagi atau hubungi admin TI."
+      "default": "Gagal masuk. Silakan coba lagi atau hubungi admin TI.",
+      "session_expired": "Sesi Anda berakhir. Masuk lagi untuk kembali ke halaman tadi."
     }
   },
   "list": {
@@ -64,7 +65,8 @@
     "readOnly": "Notulen sudah terbit. Draf terkunci.",
     "audioGone": "Audio sudah dihapus sesuai retensi.",
     "loading": "Memuat draf…",
-    "participantCount": "{{count}} peserta"
+    "participantCount": "{{count}} peserta",
+    "autosaved": "Tersimpan otomatis {{time}}"
   },
   "queue": {
     "title": "Perlu dicek",
@@ -691,5 +693,14 @@
   "modal": {
     "privacy": "Data pribadi",
     "danger": "Tidak bisa dibatalkan"
+  },
+  "session": {
+    "title": "Sesi akan berakhir",
+    "idle": "Tidak ada aktivitas cukup lama. Anda akan keluar otomatis bila waktu habis.",
+    "absolute": "Batas lama sesi tercapai. Anda perlu masuk lagi setelah waktu habis.",
+    "left": "Sisa waktu {{time}}",
+    "saved": "Catatan review yang sudah diketik tersimpan otomatis.",
+    "stay": "Tetap masuk",
+    "logout": "Keluar sekarang"
   }
 }

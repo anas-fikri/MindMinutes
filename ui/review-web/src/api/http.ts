@@ -3,6 +3,7 @@ import {
   type CandidatePatch, type Check, type ConsentPurpose, type DataRequest, type DataRequestKind, type DeviceInfo, type DpoSummary, type DsrItem,
   type GlossaryItem, type Me, type MeetingDetail, type MeetingSummary, type Minutes, type MySegment, type PrivacyOverview, type PublishCheck,
   type PublishResult, type RegistrationPolicy, type RetentionInfo, type ReviewClient, type Role, type Room, type Segment, type EnrollResult,
+  SESSION_EXPIRED_EVENT, type SessionStatus,
 } from "./types";
 
 /** Token PoC (hanya bila engine mengizinkan, mis. dev tanpa IdP). Produksi: sesi cookie dari SSO. */
@@ -38,6 +39,7 @@ export class HttpReviewClient implements ReviewClient {
         reason = typeof b.reason === "string" ? b.reason : typeof b.detail === "string" ? b.detail : undefined;
         msg = typeof b.detail === "string" ? b.detail : msg;
       } catch { /* bukan JSON */ }
+      if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       throw new ApiError(res.status, String(msg), reason, data);
     }
     if (res.status === 204) return { status: 204, body: undefined as T };
@@ -80,6 +82,8 @@ export class HttpReviewClient implements ReviewClient {
 
   async authConfig() { return (await this.call<AuthConfig>("/auth/config")).body; }
   async logout() { return (await this.call<{ logoutUrl: string | null }>("/auth/logout", { method: "POST" })).body.logoutUrl; }
+  async sessionStatus() { return (await this.call<SessionStatus>("/auth/session")).body; }
+  async extendSession() { return (await this.call<SessionStatus>("/auth/session/extend", { method: "POST" })).body; }
 
   privacy() { return this.priv<PrivacyOverview>(""); }
   mySegments(mid: string) { return this.priv<MySegment[]>(`/meetings/${encodeURIComponent(mid)}/segments`); }

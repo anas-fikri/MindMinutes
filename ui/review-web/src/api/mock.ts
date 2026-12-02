@@ -2,8 +2,12 @@ import {
   ApiError, type AccessEvent, type AdminUser, type AuditRow, type Candidate, type CandidatePatch, type Check, type ConsentItem, type ConsentPurpose,
   type DataRequest, type DataRequestKind, type DeviceInfo, type DsrItem, type GlossaryItem, type Me, type MeetingDetail, type Minutes,
   type PrivacyOverview, type PublishResult, type RegistrationPolicy, type ReviewClient, type Role, type Segment, type SlaState, type StandingState,
-  type VoiceprintStatus,
+  type VoiceprintStatus, SESSION_EXPIRED_EVENT, type SessionStatus,
 } from "./types";
+
+/** Batas sesi sama dengan default engine (MM_SESSION_IDLE_MINUTES=60, MM_SESSION_MAX_HOURS=10). */
+const IDLE_MS = 60 * 60_000;
+const ABS_MS = 10 * 3600_000;
 
 /** Kode verifikasi tetap di mode demo (tidak ada email sungguhan). */
 export const DEMO_CODE = "123456";
@@ -77,7 +81,27 @@ export class MockReviewClient implements ReviewClient {
     });
   }
 
-  private ok<T>(v: T): Promise<T> { return new Promise((r) => setTimeout(() => r(structuredClone(v)), this.latency)); }
+  private ok<T>(v: T): Promise<T> {
+    if (this.user && !this.sessionAlive()) {
+      this.user = null;
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      return Promise.reject(new ApiError(401, "perlu login", "session_expired"));
+    }
+    if (this.user) this.lastSeen = Date.now(); // setiap request memperpanjang idle, seperti engine
+    return new Promise((r) => setTimeout(() => r(structuredClone(v)), this.latency));
+  }
+  private sessionStart = Date.now();
+  private lastSeen = Date.now();
+  private startSession() { this.sessionStart = this.lastSeen = Date.now(); }
+  private sessionAlive() { const now = Date.now(); return now - this.lastSeen <= IDLE_MS && now - this.sessionStart < ABS_MS; }
+  private status(): Promise<SessionStatus> {
+    if (!this.user) return Promise.reject(new ApiError(401, "no_session", "no_session"));
+    if (!this.sessionAlive()) { this.user = null; return Promise.reject(new ApiError(401, "session_expired", "session_expired")); }
+    const s = { idleExpiresAt: new Date(this.lastSeen + IDLE_MS).toISOString(), absoluteExpiresAt: new Date(this.sessionStart + ABS_MS).toISOString(), idleMinutes: IDLE_MS / 60_000 };
+    return new Promise((r) => setTimeout(() => r(s), this.latency));
+  }
+  sessionStatus() { return this.status(); }
+  extendSession() { if (this.user && this.sessionAlive()) this.lastSeen = Date.now(); return this.status(); }
   private editable() { if (this.meeting.status !== "ready_for_review") throw new ApiError(409, "rapat sudah terbit: tidak bisa diedit"); }
   private part(id: string) {
     const p = this.meeting.participants.find((x) => x.id === id);
@@ -348,6 +372,7 @@ export class MockReviewClient implements ReviewClient {
     const acc = this.accounts.get(email.trim().toLowerCase());
     if (!acc || acc.pw !== password) this.fail("bad_credentials", 401);
     this.user = acc.me;
+    this.startSession();
     return this.ok(acc.me);
   }
   async registerStart(raw: string) {
@@ -366,6 +391,7 @@ export class MockReviewClient implements ReviewClient {
     this.accounts.set(e, { pw: b.password, me });
     this.users.push({ id: me.personId, displayName: me.displayName, email: e, active: true, roles: [], hasPassword: true, sso: false, lastLoginAt: new Date().toISOString() });
     this.user = me;
+    this.startSession();
     return this.ok(me);
   }
   async forgotPassword(raw: string) {

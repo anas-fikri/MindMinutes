@@ -58,7 +58,8 @@ def take_id_token(cfg: Settings, ws: WebSession) -> str | None:
         return None
 
 
-def authenticate_session(s: Session, cfg: Settings, sid: str | None) -> tuple[Person, WebSession] | None:
+def authenticate_session(s: Session, cfg: Settings, sid: str | None, *, touch: bool = True) -> tuple[Person, WebSession] | None:
+    """touch=False untuk cek status: polling tidak boleh menahan sesi tetap hidup."""
     if not sid:
         return None
     ws = s.scalars(select(WebSession).where(WebSession.session_hash == sha256(sid))).first()
@@ -70,9 +71,14 @@ def authenticate_session(s: Session, cfg: Settings, sid: str | None) -> tuple[Pe
     p = s.get(Person, ws.person_id)
     if p is None or not p.active:  # karyawan dinonaktifkan → sesi langsung tidak berlaku
         return None
-    if now - _aware(ws.last_seen_at) >= TOUCH_EVERY:
+    if touch and now - _aware(ws.last_seen_at) >= TOUCH_EVERY:
         ws.last_seen_at = now
     return p, ws
+
+
+def deadlines(cfg: Settings, ws: WebSession) -> tuple[datetime, datetime]:
+    """(habis karena idle, habis absolut). Yang lebih dulu yang berlaku."""
+    return _aware(ws.last_seen_at) + timedelta(minutes=cfg.session_idle_minutes), _aware(ws.expires_at)
 
 
 def revoke_session(s: Session, sid: str | None) -> WebSession | None:

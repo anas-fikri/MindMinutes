@@ -17,9 +17,9 @@ from sqlalchemy.orm import Session
 
 from .. import audit
 from ..auth.oidc import OidcError, get_provider, new_pkce
-from ..auth.sessions import authenticate_session, begin_login, create_session, resolve_person, revoke_session, take_id_token, take_login
+from ..auth.sessions import authenticate_session, begin_login, create_session, deadlines, resolve_person, revoke_session, take_id_token, take_login
 from ..config import Settings, get_settings
-from ..models import Person
+from ..models import Person, utcnow
 from ..security import authenticate_user
 from .deps import get_db
 
@@ -151,6 +151,38 @@ def callback(request: Request, state: str | None = None, code: str | None = None
     resp.delete_cookie(TX_COOKIE, path="/auth")
     _set_session_cookie(resp, cfg, sid)
     return resp
+
+
+def _session_status(cfg: Settings, ws) -> dict:
+    idle, absolute = deadlines(cfg, ws)
+    return {"idleExpiresAt": idle.isoformat(), "absoluteExpiresAt": absolute.isoformat(), "idleMinutes": cfg.session_idle_minutes}
+
+
+@router.get("/auth/session")
+def session_status(request: Request, s: Session = Depends(get_db)):
+    """Kapan sesi cookie habis. Tidak memperpanjang sesi."""
+    cfg = get_settings()
+    sid = request.cookies.get(cfg.session_cookie)
+    found = authenticate_session(s, cfg, sid, touch=False)
+    if not found:
+        reason = "session_expired" if sid else "no_session"
+        return JSONResponse({"reason": reason, "detail": reason}, status_code=401)
+    return _session_status(cfg, found[1])
+
+
+@router.post("/auth/session/extend")
+def session_extend(request: Request, s: Session = Depends(get_db)):
+    """'Tetap masuk': atur ulang batas idle. Batas absolut tidak bisa diperpanjang (wajib masuk ulang)."""
+    cfg = get_settings()
+    sid = request.cookies.get(cfg.session_cookie)
+    found = authenticate_session(s, cfg, sid, touch=False)
+    if not found:
+        reason = "session_expired" if sid else "no_session"
+        return JSONResponse({"reason": reason, "detail": reason}, status_code=401)
+    if not _csrf_ok(cfg, request):
+        raise HTTPException(403, "permintaan ditolak (CSRF)")
+    found[1].last_seen_at = utcnow()
+    return _session_status(cfg, found[1])
 
 
 @router.post("/auth/logout")

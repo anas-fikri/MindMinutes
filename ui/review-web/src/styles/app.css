@@ -160,6 +160,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .coach--clipping { color: var(--danger); font-weight: 600; }
 .reading { margin: 0; padding: var(--space-4) 0; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); font: 400 20px/32px var(--font-sans); color: var(--text); }
 .timer { font: 500 18px/24px var(--font-mono); margin: 0; }
+.session-timer { font: 500 32px/40px var(--font-mono); margin: 0; }
 .ok-icon { color: var(--success); vertical-align: -3px; }
 @media (prefers-reduced-motion: reduce) { .vu > i { transition: none; } }
 

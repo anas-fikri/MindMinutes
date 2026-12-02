@@ -100,6 +100,8 @@ Selanjutnya domain, kebijakan pendaftaran, dan peran diatur dari **konsol Admin*
 | `POST /auth/login` `{email, password}` | 401 `bad_credentials` (satu pesan untuk semua sebab), 429 `locked` |
 | `POST /auth/password/forgot` · `/reset` | Kode reset → sandi baru → **semua sesi dicabut** |
 | `GET /auth/config` | `{password, registration, domains, oidc, userTokens}` untuk layar masuk |
+| `GET /auth/session` | `{idleExpiresAt, absoluteExpiresAt, idleMinutes}` sesi cookie. **Tidak memperpanjang sesi** (polling tidak menahan sesi hidup). 401 `session_expired` / `no_session` |
+| `POST /auth/session/extend` | "Tetap masuk": atur ulang batas idle (CSRF wajib). Batas absolut tidak bisa diperpanjang |
 
 | Kontrol | Implementasi |
 |---|---|

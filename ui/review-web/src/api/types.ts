@@ -47,6 +47,10 @@ export type PublishResult = { ok: true; minutes: Minutes } | { ok: false; checks
 // --- Login & Privasi Saya (engine: api/auth.py, api/privacy.py) ---
 export type RegistrationPolicy = "open" | "directory" | "off";
 export interface AuthConfig { oidc: boolean; userTokens: boolean; password?: boolean; registration?: RegistrationPolicy; domains?: string[] }
+/** Batas sesi cookie (engine): habis idle atau absolut, mana yang lebih dulu. */
+export interface SessionStatus { idleExpiresAt: string; absoluteExpiresAt: string; idleMinutes: number }
+/** Dikirim ke window saat request di tengah pemakaian ditolak 401 (sesi habis/dicabut). */
+export const SESSION_EXPIRED_EVENT = "mm:session-expired";
 export type Role = "admin" | "dpo";
 export interface Me { personId: string; displayName: string; email?: string | null; roles?: Role[] }
 export type StandingState = "granted" | "not_granted" | "none";
@@ -141,6 +145,10 @@ export interface ReviewClient {
   resetPassword(body: { email: string; code: string; password: string }): Promise<void>;
   /** Mengakhiri sesi; mengembalikan URL logout IdP (bila ada) untuk dinavigasi. */
   logout(): Promise<string | null>;
+  /** Status sesi tanpa memperpanjangnya. ApiError 401: reason "session_expired" atau "no_session" (mode token PoC). */
+  sessionStatus(): Promise<SessionStatus>;
+  /** "Tetap masuk": atur ulang batas idle. */
+  extendSession(): Promise<SessionStatus>;
 
   // Privasi Saya (hak subjek data)
   privacy(): Promise<PrivacyOverview>;

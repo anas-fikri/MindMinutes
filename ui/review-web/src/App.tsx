@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, createClient, readToken, USER_TOKEN_KEY, type AuthConfig, type Me, type ReviewClient } from "./api";
+import { ApiError, createClient, readToken, SESSION_EXPIRED_EVENT, USER_TOKEN_KEY, type AuthConfig, type Me, type ReviewClient } from "./api";
 import { Toast } from "./components/common";
 import { NoAccess } from "./components/console";
+import { SessionWatch } from "./components/SessionWatch";
 import { AdminConsole, type AdminSection } from "./screens/AdminConsole";
 import { AuthScreen } from "./screens/AuthScreen";
 import { DpoConsole } from "./screens/DpoConsole";
@@ -46,12 +47,15 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
   const [loginError] = useState<string | null>(takeLoginError);
   const [tokenErr, setTokenErr] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
 
   useEffect(() => { const f = () => setRoute(parseHash()); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 5000); return () => clearTimeout(id); }, [toast]);
 
   const auth = useCallback(async () => {
-    try { setMe(await client.me()); setNeedLogin(false); setTokenErr(false); }
+    try { setMe(await client.me()); setNeedLogin(false); setTokenErr(false); setExpired(false); }
     catch (e) {
       setNeedLogin(true);
       if (e instanceof ApiError && e.status === 401 && readToken()) setTokenErr(true);
@@ -59,6 +63,13 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
     }
   }, [client]);
   useEffect(() => { void auth(); }, [auth]);
+
+  // Sesi habis/dicabut di tengah pemakaian: kembali ke layar masuk; hash halaman tetap, jadi setelah masuk kembali ke tempat yang sama.
+  const expire = useCallback(() => {
+    if (!meRef.current) return; // 401 saat belum masuk bukan "sesi berakhir"
+    setMe(null); setExpired(true); void auth();
+  }, [auth]);
+  useEffect(() => { window.addEventListener(SESSION_EXPIRED_EVENT, expire); return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire); }, [expire]);
 
   const logout = async () => {
     let url: string | null = null;
@@ -95,7 +106,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
       </header>
       <main className="app__main">
         {needLogin ? (
-          <AuthScreen client={client} config={config} loginError={loginError} tokenError={tokenErr} onAuthed={() => void auth()}
+          <AuthScreen client={client} config={config} loginError={expired ? "session_expired" : loginError} tokenError={tokenErr} onAuthed={() => void auth()}
             onToken={(tok) => { try { localStorage.setItem(USER_TOKEN_KEY, tok); } catch { /* */ } void auth(); }} />
         ) : !me ? null : route.view === "dpo" ? (
           roles.includes("dpo") ? <DpoConsole client={client} section={route.section} notify={setToast} /> : <NoAccess role="DPO" />
@@ -113,6 +124,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
           <MeetingList client={client} onOpen={(id) => go({ view: "review", id })} onView={(id) => go({ view: "minutes", id })} />
         )}
       </main>
+      {me && <SessionWatch key={me.personId} client={client} onExpired={expire} onLogout={() => void logout()} />}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );

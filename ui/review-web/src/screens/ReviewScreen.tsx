@@ -8,6 +8,9 @@ import { Meta, Modal, RenameDialog, StatusBadges } from "../components/common";
 import { PublishGate, ReviewQueue } from "../components/Queue";
 import { Transcript } from "../components/Transcript";
 
+/** Jeda setelah berhenti mengetik sebelum catatan disimpan; request ini juga menjaga sesi tetap hidup selama notulis aktif. */
+const AUTOSAVE_MS = 2500;
+
 export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }: {
   client: ReviewClient; meetingId: string; onBack: () => void; onPublished: () => void; notify: (m: string) => void;
 }) {
@@ -40,11 +43,31 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
   }, [client, meetingId]);
 
   useEffect(() => {
-    reload().then(({ s, c, m }) => { setTotal(computeQueue(s, c).length); setNotes(m.reviewNotes); }).catch(fail);
+    reload().then(({ s, c, m }) => { setTotal(computeQueue(s, c).length); savedNotes.current = m.reviewNotes; setNotes(m.reviewNotes); }).catch(fail);
   }, [reload, fail]);
+
+  // Catatan: simpan otomatis setelah jeda mengetik, dan simpan sisa ketikan saat pindah halaman.
+  const savedNotes = useRef<string | null>(null); // nilai terakhir yang sudah ada di server (null = belum dimuat)
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
+  const [autosavedAt, setAutosavedAt] = useState<Date | null>(null);
+  const saveNotes = useCallback(async (value: string) => {
+    if (savedNotes.current === null || value === savedNotes.current) return false;
+    await client.putNotes(meetingId, value);
+    savedNotes.current = value;
+    setAutosavedAt(new Date());
+    return true;
+  }, [client, meetingId]);
 
   const queue = useMemo(() => computeQueue(segs, cands), [segs, cands]);
   const readOnly = meeting?.status !== "ready_for_review";
+  useEffect(() => {
+    if (readOnly) return;
+    const id = setTimeout(() => { saveNotes(notes).catch(fail); }, AUTOSAVE_MS);
+    return () => clearTimeout(id);
+  }, [notes, readOnly, saveNotes, fail]);
+  // Komponen sudah dilepas: tidak ada tempat menampilkan galat, jadi kegagalan di sini hanya dilewati.
+  useEffect(() => () => { saveNotes(notesRef.current).catch(() => undefined); }, [saveNotes]);
   const current: QueueItem | undefined = queue[Math.min(focus, Math.max(0, queue.length - 1))];
   useEffect(() => { if (total !== null && queue.length > total) setTotal(queue.length); }, [queue.length, total]);
 
@@ -172,7 +195,9 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
             <h3 className="sec-title">{t("review.notes")}</h3>
             <textarea className="mm-textarea" aria-label={t("review.notes")} placeholder={t("review.notesPlaceholder")} value={notes} disabled={readOnly}
               onChange={(e) => setNotes(e.target.value)}
-              onBlur={async () => { if (notes !== meeting.reviewNotes) { try { await client.putNotes(meeting.id, notes); await reload(); notify(t("review.saved")); } catch (e) { fail(e); } } }} />
+              onBlur={async () => { try { if (await saveNotes(notes)) notify(t("review.saved")); } catch (e) { fail(e); } }} />
+            {autosavedAt && <p className="mm-cap" style={{ margin: 0 }} aria-live="polite" data-testid="notes-saved">
+              {t("review.autosaved", { time: autosavedAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) })}</p>}
             <h3 className="sec-title">{t("review.participants")}</h3>
             <p className="mm-cap" style={{ margin: 0 }}>{meeting.participants.map((p) => p.displayName).join(", ")}</p>
           </section>

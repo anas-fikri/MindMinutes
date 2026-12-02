@@ -133,7 +133,7 @@ Mode token PoC (hanya dev tanpa IdP) menyimpan token di `localStorage['mm.userTo
 - [x] "Privasi Saya": 6 kartu sesuai design system §4.9.
 - [x] Wizard rekam sidik suara (VoiceEnrollment §4.10) + meter kualitas (dipakai bersama perekam lewat `ui/shared/audio/quality.ts`).
 - [ ] Unduh data dalam DOCX/PDF (sekarang JSON).
-- [ ] Peringatan sesi akan habis (idle 60 menit) sebelum draf yang sedang diketik hilang.
+- [x] Peringatan sesi akan habis: dialog 5 menit sebelum habis ("Tetap masuk" / "Keluar"), sesi habis → layar masuk lalu kembali ke halaman yang sama; catatan review tersimpan otomatis 2,5 detik setelah berhenti mengetik.
 - [ ] "Tugas saya" lintas rapat + pengingat tenggat.
 - [ ] Koreksi pasca-terbit sebagai versi baru (engine sudah menaikkan `version`; UI belum punya alur "buka ulang").
 - [ ] Ekspor notulen (PDF/DOCX) dari snapshot.
