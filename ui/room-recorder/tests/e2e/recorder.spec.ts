@@ -4,14 +4,12 @@ import AxeBuilder from "@axe-core/playwright";
 test.skip(!!process.env.VITE_ENGINE_URL, "skenario ini memakai mock engine (VITE_ENGINE_URL kosong)");
 
 async function expectNoA11yViolations(page: Page, label: string) {
-  // @axe-core/playwright membawa tipe playwright-core versi lain: cast di batas ini saja.
-  type AxePage = ConstructorParameters<typeof AxeBuilder>[0]["page"];
   // Tunggu transisi CSS (mis. sesudah ganti tema) selesai: axe tidak boleh mengukur warna perantara.
   // Denyut titik rekam berulang tanpa akhir, jadi hanya animasi yang punya ujung yang ditunggu.
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect?.getTiming().iterations !== Infinity)
     .map((a) => a.finished.catch(() => undefined))));
-  const res = await new AxeBuilder({ page: page as unknown as AxePage }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
 }
