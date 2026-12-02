@@ -87,4 +87,8 @@ Referrer-Policy: no-referrer
 
 ## Catatan keamanan dependency
 
-`npm audit --omit=dev` → **0 kerentanan** (30 Nov 2026, setelah upgrade i18next 26.7). Ada advisory moderat di tool **dev** (esbuild dev server, vitest, glob). Dev server jangan diekspos ke jaringan. Upgrade Vite/Vitest ke major berikutnya dijadwalkan terpisah.
+`npm audit` (termasuk dependensi dev) → **0 kerentanan** (2 Des 2026, task T-w7ht): Vite 6.4.6 (esbuild 0.25) dan Vitest 4.1.12 (tanpa tinypool). Butuh **Node ≥20**.
+
+`overrides.serialize-javascript: ^7.1.3` di `package.json`: `vite-plugin-pwa` 0.21 → `workbox-build` 7.3 → `@rollup/plugin-terser` 0.4 masih membawa serialize-javascript 6 (advisory high). Naik ke workbox-build 7.4 tidak menolong karena membawa glob 11, yang semua versinya masih kena advisory. Plugin hanya memanggil `serialize(obj)` (API sama di v7); hasil build PWA diperiksa (`dist/sw.js` terbentuk dan terminifikasi). **Hapus override** saat `vite-plugin-pwa`/`workbox-build` memakai plugin-terser ≥1.0 dengan glob yang sudah ditambal.
+
+Dev server tetap jangan diekspos ke jaringan.
