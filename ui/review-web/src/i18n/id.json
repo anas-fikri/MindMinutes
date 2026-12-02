@@ -703,6 +703,6 @@
     "logout": "Keluar sekarang",
     "continue": "Lanjutkan bekerja",
     "extendFailed": "Sesi belum bisa diperpanjang. Periksa jaringan lalu coba lagi.",
-    "unsaved": "Sebagian catatan terakhir tidak tersimpan karena sesi sudah berakhir."
+    "unsaved": "Sebagian catatan terakhir belum tersimpan sebelum keluar."
   }
 }

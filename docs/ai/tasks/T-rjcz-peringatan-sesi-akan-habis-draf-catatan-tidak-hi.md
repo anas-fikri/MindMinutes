@@ -2,14 +2,33 @@
 id: T-rjcz
 title: Peringatan sesi akan habis + draf catatan tidak hilang
 status: in_review
-profile: standard
+profile: strict
 created: "2026-12-02T19:33:33Z"
-updated: "2026-12-02T19:49:49Z"
+updated: "2026-12-02T19:51:02Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: e7d68c3adb873e273c125ae646b8fdb73f6d6ec3
+paths:
+  - engine/README.md
+  - engine/devtools/keycloak_dev_realm.py
+  - engine/src/mindminutes_engine/api/auth.py
+  - engine/src/mindminutes_engine/auth/sessions.py
+  - engine/tests/test_session_status.py
+  - ui/review-web/README.md
+  - ui/review-web/src/App.tsx
+  - ui/review-web/src/api/http.ts
+  - ui/review-web/src/api/mock.ts
+  - ui/review-web/src/api/types.ts
+  - ui/review-web/src/components/SessionWatch.tsx
+  - ui/review-web/src/flush.ts
+  - ui/review-web/src/i18n/id.json
+  - ui/review-web/src/screens/ReviewScreen.tsx
+  - ui/review-web/src/styles/app.css
+  - ui/review-web/tests/e2e/integration.spec.ts
+  - ui/review-web/tests/e2e/session.spec.ts
+  - ui/review-web/tests/unit/session-watch.test.tsx
 review:
   passes:
     - "n": 1
@@ -22,11 +41,16 @@ review:
       at: "2026-12-02T19:49:49Z"
       findings: 3
       tree: 65f435a4b3158e01dfaf9131df1fe4af58033e44142bd319adb073358369a216
+    - "n": 3
+      by: claude-code
+      at: "2026-12-02T19:50:35Z"
+      findings: 0
+      tree: bf2b42ab74de8537fea21ddb81ce57ff6dae9df6bdb1b0b0abdba6446ab7644d
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 27029
+    duration_ms: 26703
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -52,8 +76,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  19:49:44
-         Duration  1.24s (transform 334ms, setup 172ms, import 942ms, tests 597ms, environment 1.06s)
+         Start at  19:50:57
+         Duration  1.21s (transform 420ms, setup 172ms, import 1.03s, tests 552ms, environment 1.03s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -63,14 +87,23 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  19:49:48
-         Duration  862ms (transform 195ms, setup 206ms, import 274ms, tests 142ms, environment 1.04s)
-    at: "2026-12-02T19:49:49Z"
-    tree: 65f435a4b3158e01dfaf9131df1fe4af58033e44142bd319adb073358369a216
+         Start at  19:51:01
+         Duration  835ms (transform 161ms, setup 199ms, import 234ms, tests 123ms, environment 1.03s)
+    at: "2026-12-02T19:51:02Z"
+    tree: bf2b42ab74de8537fea21ddb81ce57ff6dae9df6bdb1b0b0abdba6446ab7644d
+  commits:
+    - 2a5a945
+    - 3a7bede
+    - 3d9841d
+    - ab68f19
+    - bccfe0b
+  acceptance:
+    total: 4
+    done: 4
   audit:
-    at: "2026-12-02T19:46:34Z"
+    at: "2026-12-02T19:51:02Z"
     passed: true
-    tree: 00fa5cd9c818d77cac0141f9ec06a892b8a33abd5ab7374024f2e282299f1e66
+    tree: bf2b42ab74de8537fea21ddb81ce57ff6dae9df6bdb1b0b0abdba6446ab7644d
     results:
       - name: aitk secret scan (tracked files)
         exit_code: 0
@@ -80,10 +113,10 @@ evidence:
 Notulis tidak kehilangan catatan saat sesi habis: peringatan 5 menit sebelum batas idle/absolut dengan pilihan tetap masuk atau keluar, catatan review tersimpan otomatis, dan sesi habis membawa kembali ke halaman yang sama setelah masuk.
 
 ## Acceptance criteria
-- [ ] Given sesi cookie tinggal <=5 menit (idle atau absolut), when pengguna di aplikasi, then dialog peringatan dengan hitung mundur, 'Tetap masuk' memperpanjang sesi (bila belum melewati batas absolut) dan 'Keluar'
-- [ ] Given status sesi dicek, when GET /auth/session, then engine mengembalikan waktu habis idle & absolut tanpa memperpanjang sesi; POST /auth/session/extend (CSRF) memperpanjang idle
-- [ ] Given notulis mengetik catatan review, when berhenti mengetik beberapa detik, then catatan tersimpan ke server tanpa perlu blur
-- [ ] Given sesi sudah habis, when request berikutnya 401, then layar meminta masuk lagi dengan pesan sesi berakhir dan kembali ke halaman yang sama setelah masuk
+- [x] Given sesi cookie tinggal <=5 menit (idle atau absolut), when pengguna di aplikasi, then dialog peringatan dengan hitung mundur, 'Tetap masuk' memperpanjang sesi (bila belum melewati batas absolut) dan 'Keluar'
+- [x] Given status sesi dicek, when GET /auth/session, then engine mengembalikan waktu habis idle & absolut tanpa memperpanjang sesi; POST /auth/session/extend (CSRF) memperpanjang idle
+- [x] Given notulis mengetik catatan review, when berhenti mengetik beberapa detik, then catatan tersimpan ke server tanpa perlu blur
+- [x] Given sesi sudah habis, when request berikutnya 401, then layar meminta masuk lagi dengan pesan sesi berakhir dan kembali ke halaman yang sama setelah masuk
 
 ## Risk
 Impact: dua endpoint baru di engine (GET /auth/session, POST /auth/session/extend) dan penanganan sesi di review-web; tanpa migrasi atau perubahan skema.
@@ -115,3 +148,12 @@ Validation: engine test_session_status.py (5), unit session-watch (8), e2e sessi
 - [x] V12 Files and resources: N/A: tidak ada unggahan atau akses file
 - [x] V13 API and web service: API inputs/outputs are schema-validated; CORS and rate limits are deliberate (respons JSON tetap; CSRF pada POST)
 - [x] V14 Configuration: secure defaults, security headers, no debug in production, dependencies up to date (npm audit 0, aitk audit lolos)
+
+## Evidence
+<!-- Generated by aitk close. -->
+- Check: `./scripts/check.sh` → exit 0 at 2026-12-02T19:51:02Z (26703 ms)
+- Acceptance criteria: 4/4 satisfied
+- Commits: 2a5a945, 3a7bede, 3d9841d, ab68f19, bccfe0b
+- Review pass 1 by claude-code: 9 findings
+- Review pass 2 by claude-code: 3 findings
+- Review pass 3 by claude-code: 0 findings
