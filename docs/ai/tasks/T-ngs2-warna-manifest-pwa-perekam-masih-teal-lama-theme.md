@@ -1,23 +1,30 @@
 ---
 id: T-ngs2
 title: Warna manifest PWA perekam masih teal lama (theme_color/background_color)
-status: in_progress
+status: in_review
 profile: standard
 tags:
   - bug
   - design
 created: "2026-12-02T14:56:57Z"
-updated: "2026-12-02T19:03:43Z"
+updated: "2026-12-02T19:09:43Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: a5fe29ca091c2a24c78a8c674dc1c9f9c67f8290
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-02T19:09:43Z"
+      findings: 4
+      tree: d37b8306339e5ea11b54e2baa1efd10dc8a5d9c3cb546fb8d2a1086a2bde38b4
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 27432
+    duration_ms: 26891
     summary: |-
       ........................................................................ [ 57%]
       ......................................................                   [100%]
@@ -35,8 +42,8 @@ evidence:
 
        Test Files  3 passed (3)
             Tests  16 passed (16)
-         Start at  19:03:38
-         Duration  1.15s (transform 382ms, setup 221ms, import 780ms, tests 339ms, environment 1.22s)
+         Start at  19:09:39
+         Duration  889ms (transform 283ms, setup 151ms, import 593ms, tests 341ms, environment 795ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -46,10 +53,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  19:03:42
-         Duration  935ms (transform 157ms, setup 227ms, import 272ms, tests 124ms, environment 1.23s)
-    at: "2026-12-02T19:03:43Z"
-    tree: 3297e333bb1b75b5fec2147fa8ccba933895363e8555fc101530e095dfb15992
+         Start at  19:09:42
+         Duration  851ms (transform 175ms, setup 219ms, import 259ms, tests 140ms, environment 1.06s)
+    at: "2026-12-02T19:09:43Z"
+    tree: d37b8306339e5ea11b54e2baa1efd10dc8a5d9c3cb546fb8d2a1086a2bde38b4
 ---
 
 ## Objective
