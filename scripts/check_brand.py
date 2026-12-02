@@ -35,8 +35,8 @@ def read(f: Path) -> str | None:
         return None
 
 
-def png_pixel(path: Path, x: int, y: int) -> tuple[int, int, int]:
-    """Piksel RGB dari PNG 8-bit RGB/RGBA tanpa interlace (cukup untuk ikon yang kita render sendiri)."""
+def png_pixel(path: Path, x: int, y: int) -> tuple[int, int, tuple[int, ...]]:
+    """(lebar, tinggi, RGBA piksel) dari PNG 8-bit RGB/RGBA tanpa interlace (cukup untuk ikon yang kita render sendiri)."""
     data = path.read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("bukan PNG")
@@ -51,7 +51,7 @@ def png_pixel(path: Path, x: int, y: int) -> tuple[int, int, int]:
         pos += 12 + n
     if not ihdr or ihdr[2] != 8 or ihdr[3] not in (2, 6) or ihdr[6] != 0:
         raise ValueError(f"format PNG tidak didukung: {ihdr}")
-    width, bpp = ihdr[0], 3 if ihdr[3] == 2 else 4
+    width, height, bpp = ihdr[0], ihdr[1], 3 if ihdr[3] == 2 else 4
     raw, stride, prev = zlib.decompress(idat), width * bpp, bytearray(width * bpp)
     for row in range(y + 1):
         ftype, line = raw[row * (stride + 1)], bytearray(raw[row * (stride + 1) + 1:(row + 1) * (stride + 1)])
@@ -63,13 +63,15 @@ def png_pixel(path: Path, x: int, y: int) -> tuple[int, int, int]:
                 pred = a if pa <= pb and pa <= pc else b if pb <= pc else c
             line[i] = (line[i] + pred) & 0xFF
         prev = line
-    return tuple(prev[x * bpp:x * bpp + 3])  # type: ignore[return-value]
+    px = tuple(prev[x * bpp:(x + 1) * bpp])
+    return width, height, px if bpp == 4 else px + (255,)
 
 
 tokens = {t["name"]: t["value"] for t in json.loads((ROOT / "ui/design-system/tokens.json").read_text())["color"]["tokens"]}
 brand = tokens.get("brand")
-if not isinstance(brand, dict) or not {"light", "dark"} <= brand.keys():
-    fail("tokens.json: token 'brand' harus ada dengan nilai light dan dark")
+HEX6 = re.compile(r"#[0-9a-fA-F]{6}")
+if not isinstance(brand, dict) or not all(isinstance(brand.get(k), str) and HEX6.fullmatch(brand[k]) for k in ("light", "dark")):
+    fail("tokens.json: token 'brand' harus ada dengan light dan dark berupa hex 6 digit (#rrggbb)")
 light, dark = brand["light"].lower(), brand["dark"].lower()
 
 for rel in SCAN:
@@ -104,12 +106,14 @@ want_rgb = tuple(int(light[i:i + 2], 16) for i in (1, 3, 5))
 for size in (192, 512):
     rel = f"ui/room-recorder/public/icon-{size}.png"
     try:
-        px = png_pixel(ROOT / rel, size // 2, round(size * 0.04))
+        w, h, px = png_pixel(ROOT / rel, size // 2, round(size * 0.04))
     except (ValueError, zlib.error, struct.error, IndexError) as e:
         errors.append(f"{rel}: tidak bisa dibaca ({e})")
         continue
-    if any(abs(p - w) > 2 for p, w in zip(px, want_rgb)):
-        errors.append(f"{rel}: latar rgb{px}, harus rgb{want_rgb} ({light}); render ulang dari icon.svg")
+    if (w, h) != (size, size):
+        errors.append(f"{rel}: ukuran {w}x{h}, manifest menyatakan {size}x{size}")
+    elif px[3] != 255 or any(abs(p - c) > 2 for p, c in zip(px[:3], want_rgb)):
+        errors.append(f"{rel}: latar rgba{px}, harus rgb{want_rgb} ({light}) dan opak; render ulang dari icon.svg")
 
 if errors:
     fail("\n  ".join(errors))
