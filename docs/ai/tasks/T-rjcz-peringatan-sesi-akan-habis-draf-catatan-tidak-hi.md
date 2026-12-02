@@ -77,7 +77,7 @@ evidence:
 ---
 
 ## Objective
-(describe the outcome in one paragraph)
+Notulis tidak kehilangan catatan saat sesi habis: peringatan 5 menit sebelum batas idle/absolut dengan pilihan tetap masuk atau keluar, catatan review tersimpan otomatis, dan sesi habis membawa kembali ke halaman yang sama setelah masuk.
 
 ## Acceptance criteria
 - [ ] Given sesi cookie tinggal <=5 menit (idle atau absolut), when pengguna di aplikasi, then dialog peringatan dengan hitung mundur, 'Tetap masuk' memperpanjang sesi (bila belum melewati batas absolut) dan 'Keluar'
@@ -86,23 +86,32 @@ evidence:
 - [ ] Given sesi sudah habis, when request berikutnya 401, then layar meminta masuk lagi dengan pesan sesi berakhir dan kembali ke halaman yang sama setelah masuk
 
 ## Risk
-(Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)
+Impact: dua endpoint baru di engine (GET /auth/session, POST /auth/session/extend) dan penanganan sesi di review-web; tanpa migrasi atau perubahan skema.
+Security (STRIDE):
+- Spoofing: memakai autentikasi cookie yang sama (authenticate_session); pengguna nonaktif/sesi dicabut -> 401.
+- Tampering: extend wajib CSRF (X-Requested-With + Origin di MM_WEB_ORIGINS); cookie SameSite=Strict.
+- Repudiation: extend tidak diaudit (setara request biasa yang juga memperpanjang idle); login/logout tetap diaudit.
+- Information disclosure: status hanya berisi batas waktu sesi milik pemanggil; respons lintas origin tidak terbaca (tanpa CORS kredensial).
+- Denial of service: status murah (satu SELECT), dipanggil jarang (sebelum jendela peringatan, coba-ulang 30 dtk); tanpa rate limit khusus, sama dengan endpoint terautentikasi lain.
+- Elevation: extend hanya mengatur ulang idle; batas absolut 10 jam tidak bisa dilewati (diuji). Status tidak memperpanjang sesi (touch=False, diuji), jadi polling tidak menahan sesi hidup.
+Rollback: revert commit 3a7bede..HEAD (fitur) secara utuh; tidak ada data yang perlu dipulihkan.
+Validation: engine test_session_status.py (5), unit session-watch (8), e2e session.spec (2) + seluruh e2e mock 12/12, aitk check, aitk audit, 3 review pass independen.
 
 ## Notes
 
 ## Security checklist (OWASP ASVS 4.0.3)
 <!-- Check each item when verified, or write "N/A: <reason>" after the text and check it. -->
-- [ ] V1 Architecture: trust boundaries and the components handling sensitive data are identified for this change
-- [ ] V2 Authentication: credentials are verified server-side; no default, hard-coded, or weak secrets
-- [ ] V3 Session management: session tokens are random, protected, invalidated on logout and expiry
-- [ ] V4 Access control: every endpoint/action checks authorization server-side, deny by default (no IDOR)
-- [ ] V5 Validation, sanitization and encoding: all input validated; output encoded; no injection (SQL, OS, template)
-- [ ] V6 Stored cryptography: sensitive data at rest uses approved algorithms; keys are not in the code
-- [ ] V7 Error handling and logging: errors reveal no internals; security events are logged without secrets
-- [ ] V8 Data protection: personal/sensitive data is minimized, not cached or logged, and removable
-- [ ] V9 Communication: TLS for all external traffic; certificates validated
-- [ ] V10 Malicious code: no backdoors, time bombs, or unexplained network calls; dependencies are trusted
-- [ ] V11 Business logic: flows cannot be abused (limits, ordering, replay, race conditions)
-- [ ] V12 Files and resources: uploads are type/size limited and stored safely; no path traversal or SSRF
-- [ ] V13 API and web service: API inputs/outputs are schema-validated; CORS and rate limits are deliberate
-- [ ] V14 Configuration: secure defaults, security headers, no debug in production, dependencies up to date
+- [x] V1 Architecture: trust boundaries and the components handling sensitive data are identified for this change (engine auth + UI sesi; lihat Risk)
+- [x] V2 Authentication: credentials are verified server-side; no default, hard-coded, or weak secrets (sandi demo Keycloak dihapus dari repo)
+- [x] V3 Session management: session tokens are random, protected, invalidated on logout and expiry (idle/absolut ditegakkan server; extend tidak melewati absolut; status tidak memperpanjang)
+- [x] V4 Access control: every endpoint/action checks authorization server-side, deny by default (no IDOR) (hanya sesi pemanggil, tanpa parameter id)
+- [x] V5 Validation, sanitization and encoding: all input validated; output encoded; no injection (SQL, OS, template) (endpoint tanpa input selain cookie)
+- [x] V6 Stored cryptography: N/A: tidak ada data kriptografi baru; id sesi tetap disimpan sebagai SHA-256
+- [x] V7 Error handling and logging: errors reveal no internals; security events are logged without secrets (401 hanya reason session_expired/no_session)
+- [x] V8 Data protection: personal/sensitive data is minimized, not cached or logged, and removable (catatan disimpan ke server, tidak ke localStorage)
+- [x] V9 Communication: N/A: tidak ada komunikasi eksternal baru; cookie __Host- Secure tetap
+- [x] V10 Malicious code: no backdoors, time bombs, or unexplained network calls; dependencies are trusted (tanpa dependensi baru)
+- [x] V11 Business logic: flows cannot be abused (limits, ordering, replay, race conditions) (PUT catatan diantrekan; race cookie lintas tab dihindari)
+- [x] V12 Files and resources: N/A: tidak ada unggahan atau akses file
+- [x] V13 API and web service: API inputs/outputs are schema-validated; CORS and rate limits are deliberate (respons JSON tetap; CSRF pada POST)
+- [x] V14 Configuration: secure defaults, security headers, no debug in production, dependencies up to date (npm audit 0, aitk audit lolos)
