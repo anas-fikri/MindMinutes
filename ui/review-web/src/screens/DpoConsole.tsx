@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AuditPage, AuditVerify, DpoSummary, DsrItem, ReviewClient } from "../api";
+import { Meta } from "../components/common";
 import { Section, SlaBadge, SubNav, useErrorText } from "../components/console";
 
 const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -93,8 +94,8 @@ function DsrDetail({ item, onSave }: { item: DsrItem; onSave: (s: "in_progress" 
     <div className="mm-stack dsr-detail" style={{ gap: "var(--space-3)" }}>
       <h3 className="sec-title" style={{ margin: 0 }}>{t("dpo.detailTitle", { name: item.personName })}</h3>
       <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{item.details}</p>
-      <p className="meta"><span>{t("dpo.submitted", { date: dt(item.createdAt), due: dt(item.dueAt) })}</span>
-        {item.personEmail && <span>{t("dpo.contact")}: <a href={`mailto:${item.personEmail}`}>{item.personEmail}</a></span>}</p>
+      <Meta><span>{t("dpo.submitted", { date: dt(item.createdAt), due: dt(item.dueAt) })}</span>
+        {item.personEmail && <span>{t("dpo.contact")}: <a href={`mailto:${item.personEmail}`}>{item.personEmail}</a></span>}</Meta>
       {closed ? (
         <p className="mm-banner mm-banner--ok">{item.resolution}</p>
       ) : (<>

@@ -94,7 +94,7 @@ export function AuthScreen({ client, config, loginError, tokenError, onAuthed, o
               {domains && mode !== "login" && <span id="email-hint" className="mm-field__hint">{t("auth.emailHint", { domains })}</span>}
             </div>
           ) : (
-            <p className="mm-row mm-cap" style={{ margin: 0 }}><span>{t("auth.sentTo", { email })}</span><button type="button" className="linkish" onClick={() => setStep(1)}>{t("auth.changeEmail")}</button></p>
+            <p className="mm-row mm-cap" style={{ margin: 0 }}><span>{t("auth.emailUsed", { email })}</span><button type="button" className="linkish" onClick={() => setStep(1)}>{t("auth.changeEmail")}</button></p>
           )}
           {mode === "login" && pwField(t("auth.password"), "current-password")}
           {mode !== "login" && step === 2 && (<>

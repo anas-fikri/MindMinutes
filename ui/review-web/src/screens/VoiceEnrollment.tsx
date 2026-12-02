@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { debounceIssue, type QualityIssue } from "../../../shared/audio/quality";
 import { ApiError, type EnrollQuality, type PrivacyOverview, type ReviewClient } from "../api";
+import { Meta } from "../components/common";
 import { micErrorOf, openMic, type Mic, type MicError, type Recording } from "../voice/capture";
 
 /** VoiceEnrollment (design system §4.10): Penjelasan → Persetujuan → Cek mikrofon → Baca 30 dtk → Hasil. */
@@ -116,7 +117,7 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
 
   return (
     <section className="mm-stack voice" style={{ gap: "var(--space-4)" }} aria-labelledby="voice-h">
-      <p className="meta"><span>{t("voice.title")}</span><span>{t("voice.step", { n: STEP_NO[step], total: TOTAL })}</span></p>
+      <Meta><span>{t("voice.title")}</span><span>{t("voice.step", { n: STEP_NO[step], total: TOTAL })}</span></Meta>
       <div className="mm-progress" role="progressbar" aria-label={t("voice.title")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={STEP_NO[step]}>
         <i style={{ width: `${(STEP_NO[step] / TOTAL) * 100}%` }} />
       </div>

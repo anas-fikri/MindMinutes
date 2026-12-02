@@ -22,7 +22,7 @@ Notulen adalah dokumen, jadi aplikasinya ditata seperti dokumen kerja, bukan tem
 - Status = **teks + titik kecil** (`mm-status`). Isian berwarna (pil) hanya untuk yang butuh tindakan: tenggat terlambat/dekat, mode demo, rapat rahasia, sedang merekam.
 - Angka, timestamp, kode: **IBM Plex Mono**. Angka ringkasan tampil sebaris (`mm-stats`), bukan kotak KPI.
 - Ikon hanya bila membawa makna (sumber identitas pembicara, tombol Tandai di tablet, tombol ikon). Dialog tanpa ikon dalam lingkaran; nada privasi/hapus ditulis sebagai satu baris di atas judul (`mm-dialog__kicker`).
-- Pemisah meta digambar CSS (`.meta`), bukan "·" di dalam teks terjemahan.
+- Baris meta (`Meta`): "/" visual yang disembunyikan dari pembaca layar + koma `sr-only`, bukan "·" di dalam teks terjemahan.
 
 Pemeriksaan: `aitk slop` untuk pola mekanis; review manual memakai daftar di atas (lihat `docs/ux/02-design-system.md` §4.25).
 

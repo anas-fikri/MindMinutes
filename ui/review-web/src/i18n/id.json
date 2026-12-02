@@ -397,14 +397,14 @@
       "csrf": "Permintaan ditolak. Muat ulang halaman lalu coba lagi.",
       "default": "Terjadi kesalahan. Coba lagi."
     },
-    "sentTo": "Kode dikirim ke {{email}}.",
     "about": {
       "title": "Tentang MindMinutes",
       "local": "Rekaman rapat diproses di server kantor, tidak dikirim ke layanan luar.",
       "voiceprint": "Nama pembicara dikenali dari sidik suara hanya bila pemiliknya setuju.",
       "review": "Notulis memeriksa setiap keputusan dan tugas sebelum notulen diterbitkan.",
       "retention": "Audio rapat dihapus otomatis setelah masa simpan berakhir."
-    }
+    },
+    "emailUsed": "Email: {{email}}"
   },
   "console": {
     "noAccess": "Halaman ini khusus peran {{role}}. Minta admin bila Anda memerlukannya.",

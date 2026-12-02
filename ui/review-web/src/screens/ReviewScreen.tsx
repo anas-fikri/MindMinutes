@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { ApiError, type Candidate, type CandidatePatch, type MeetingDetail, type PublishCheck, type ReviewClient, type Segment } from "../api";
 import { computeQueue, formatDate, type QueueItem } from "../review/queue";
 import { CandidateCard } from "../components/CandidateCard";
-import { Modal, RenameDialog, StatusBadges } from "../components/common";
+import { Meta, Modal, RenameDialog, StatusBadges } from "../components/common";
 import { PublishGate, ReviewQueue } from "../components/Queue";
 import { Transcript } from "../components/Transcript";
 
@@ -120,7 +120,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
       <header className="page-head">
         <button type="button" className="mm-btn mm-btn--ghost back" onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("review.back")}</button>
         <h1 className="page-title">{meeting.title}</h1>
-        <p className="meta"><span>{formatDate(meeting.startsAt)}</span><span>{meeting.roomName}</span><span>{t("review.participantCount", { count: meeting.participants.length })}</span></p>
+        <Meta><span>{formatDate(meeting.startsAt)}</span><span>{meeting.roomName}</span><span>{t("review.participantCount", { count: meeting.participants.length })}</span></Meta>
         <StatusBadges aiUsage={meeting.aiUsage} mode={meeting.mode} retentionDays={meeting.retentionDaysAudio} confidential={meeting.sensitivity === "confidential"} />
       </header>
       {readOnly && <p className="mm-banner mm-banner--ok" role="status">{t("review.readOnly")}</p>}

@@ -75,7 +75,7 @@ export function RecorderScreen(props: {
           </span>
           <span className="mm-cap">
             {t("rec.marks", { count: bookmarks.length })}
-            {last && `. ${t("rec.lastMark", { kind: t(`mark.kind_${last.kind}`), at: formatDuration(last.at * 1000) })}`}
+            {last && `, ${t("rec.lastMark", { kind: t(`mark.kind_${last.kind}`), at: formatDuration(last.at * 1000) })}`}
           </span>
           {!online && <span className="mm-badge mm-badge--warning"><WifiOff size={16} aria-hidden />{t("upload.offline")}</span>}
           {upload.pending > 1 && <span className="mm-cap">{t("upload.pending", { count: upload.pending })}</span>}

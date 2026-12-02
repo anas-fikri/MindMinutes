@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Children, Fragment, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { AtSign, AudioLines, CircleHelp, UserCheck } from "lucide-react";
@@ -29,17 +29,27 @@ export function SpeakerChip({ name, source, clusterId, confidence, onClick, disa
   );
 }
 
+/** Baris meta "a / b / c". Garis miring hanya visual; pembaca layar mendengar koma (tanpa itu potongan menempel: "Lt. 35 peserta"). */
+export function Meta({ children, className }: { children: ReactNode; className?: string }) {
+  const items = Children.toArray(children);
+  return (
+    <p className={className ? `meta ${className}` : "meta"}>
+      {items.map((c, i) => <Fragment key={i}>{i > 0 && <><span className="meta__sep" aria-hidden>/</span><span className="sr-only">, </span></>}{c}</Fragment>)}
+    </p>
+  );
+}
+
 /** Fakta pemrosesan rapat sebagai baris meta; hanya "rahasia" yang diberi warna (token privasi). */
 export function StatusBadges({ aiUsage, mode, retentionDays, confidential }: { aiUsage: string; mode: string | null; retentionDays: number; confidential: boolean }) {
   const { t } = useTranslation();
   return (
-    <p className="meta">
+    <Meta>
       <span>{t(mode === "manual_notes" ? "badge.aiManual" : "badge.aiDefault")}</span>
       {aiUsage === "local-ai" && <span>{t("badge.localAi")}</span>}
       {confidential
         ? <span className="mm-badge mm-badge--privacy">{t("badge.confidential")}</span>
         : mode !== "manual_notes" && <span>{t("badge.retention", { days: retentionDays })}</span>}
-    </p>
+    </Meta>
   );
 }
 

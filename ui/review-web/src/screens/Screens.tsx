@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { ApiError, type MeetingSummary, type Minutes, type ReviewClient } from "../api";
 import { formatDate } from "../review/queue";
+import { Meta } from "../components/common";
 
 export function MeetingList({ client, onOpen, onView }: { client: ReviewClient; onOpen: (id: string) => void; onView: (id: string) => void }) {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export function MeetingList({ client, onOpen, onView }: { client: ReviewClient; 
               <li key={m.id}>
                 <div className="row-main">
                   <span className="row-title">{m.title}</span>
-                  <p className="meta"><span>{formatDate(m.startsAt)}</span><span>{m.roomName}</span>{m.mode === "manual_notes" && <span>{t("list.manual")}</span>}</p>
+                  <Meta><span>{formatDate(m.startsAt)}</span><span>{m.roomName}</span>{m.mode === "manual_notes" && <span>{t("list.manual")}</span>}</Meta>
                 </div>
                 <div className="mm-row">
                   {m.status === "ready_for_review" && m.pendingItems > 0 && <span className="mm-badge mm-badge--warning">{t("list.pending", { count: m.pendingItems })}</span>}
@@ -56,9 +57,9 @@ export function MinutesView({ client, meetingId, onBack }: { client: ReviewClien
       <button type="button" className="mm-btn mm-btn--ghost back" onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("mom.back")}</button>
       <header className="page-head">
         <h1 id="mom-h" className="page-title">{s.title}</h1>
-        <p className="meta"><span>{formatDate(s.startsAt)}</span><span>{s.roomName}</span></p>
-        <p className="meta">{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</p>
-        <p className="meta">{t("mom.participants", { names: s.participants.join(", ") })}</p>
+        <Meta><span>{formatDate(s.startsAt)}</span><span>{s.roomName}</span></Meta>
+        <Meta>{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</Meta>
+        <Meta>{t("mom.participants", { names: s.participants.join(", ") })}</Meta>
       </header>
       {s.agenda.length > 0 && <section className="sec"><h2 className="sec-title">{t("review.agenda")}</h2><ul>{s.agenda.map((a, i) => <li key={i}>{a}</li>)}</ul></section>}
       <section className="sec"><h2 className="sec-title">{t("review.decisions")}</h2>

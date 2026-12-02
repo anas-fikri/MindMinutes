@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type {
   AccessEvent, ConsentPurpose, DataRequest, DataRequestKind, MySegment, PrivacyOverview, ReviewClient,
 } from "../api";
-import { Modal } from "../components/common";
+import { Meta, Modal } from "../components/common";
 import { DestructiveConfirm, Section } from "../components/console";
 import { formatTime } from "../review/queue";
 
@@ -41,7 +41,7 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
     <div className="privacy">
       <header className="page-head">
         <h1 className="page-title">{t("privacy.title")}</h1>
-        <p className="meta"><span>{t("privacy.processing")}</span></p>
+        <Meta><span>{t("privacy.processing")}</span></Meta>
       </header>
 
       <Section split id="pc-vp" title={t("privacy.vp.title")} intro={t("privacy.vp.desc")}>
@@ -49,7 +49,7 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
           {!vp.enrolled ? t("privacy.vp.none") : vp.paused ? t("privacy.vp.paused") : t("privacy.vp.active", { date: d(vp.createdAt) })}
         </p>
         {vp.enrolled && (
-          <p className="meta"><span>{t("privacy.vp.lastUsed", { date: d(vp.lastUsedAt) })}</span><span>{t("privacy.vp.autoDelete", { date: d(vp.autoDeleteAt) })}</span></p>
+          <Meta><span>{t("privacy.vp.lastUsed", { date: d(vp.lastUsedAt) })}</span><span>{t("privacy.vp.autoDelete", { date: d(vp.autoDeleteAt) })}</span></Meta>
         )}
         {vp.enrolled ? (
           <div className="mm-row">
@@ -160,9 +160,9 @@ function MeetingsCard({ client, overview, onChange, notify, fail }: {
             <div className="mm-row" style={{ justifyContent: "space-between" }}>
               <div className="row-main">
                 <span className="row-title">{m.title}</span>
-                <p className="meta"><span>{d(m.startsAt)}</span><span>{t(`privacy.meetings.role.${m.role}`)}</span><span>{m.mySegments > 0
+                <Meta><span>{d(m.startsAt)}</span><span>{t(`privacy.meetings.role.${m.role}`)}</span><span>{m.mySegments > 0
                   ? `${t("privacy.meetings.count", { count: m.mySegments })} (${Object.entries(m.bySource).map(([k, n]) => `${n} ${t(`privacy.meetings.source.${k}`, { defaultValue: k })}`).join(", ")})`
-                  : t("privacy.meetings.count_zero")}</span>{m.notMeReported > 0 && <span>{t("privacy.meetings.reported", { count: m.notMeReported })}</span>}</p>
+                  : t("privacy.meetings.count_zero")}</span>{m.notMeReported > 0 && <span>{t("privacy.meetings.reported", { count: m.notMeReported })}</span>}</Meta>
               </div>
               {m.mySegments > 0 && (
                 <button type="button" className="mm-btn mm-btn--secondary" aria-expanded={open === m.meetingId} onClick={() => void show(m.meetingId)}>
@@ -240,7 +240,7 @@ function RequestsCard({ client, overview, onCreated, notify, fail }: {
                 </div>
                 <span className="mm-cap">{r.details}</span>
                 {openish
-                  ? <p className={`meta ${left < 0 ? "late" : ""}`}><span>{t("privacy.request.due", { date: dt(r.dueAt) })}</span><span>{left < 0 ? t("privacy.request.late") : t("privacy.request.left", { hours: left })}</span></p>
+                  ? <Meta className={left < 0 ? "late" : undefined}><span>{t("privacy.request.due", { date: dt(r.dueAt) })}</span><span>{left < 0 ? t("privacy.request.late") : t("privacy.request.left", { hours: left })}</span></Meta>
                   : r.resolution && <span className="mm-cap"><b>{t("privacy.request.answer")}:</b> {r.resolution}</span>}
               </li>
             );

@@ -518,7 +518,7 @@ Review UI v0.3 menemukan pola yang membuat layar terlihat seperti template buata
 | Kotak KPI angka besar (DPO) | Satu baris angka mono + label | `mm-stats` / `mm-stat` |
 | Pil berwarna untuk semua status | Teks + titik 7px; pil hanya untuk yang butuh tindakan (terlambat, ≤24 jam, mode demo, rahasia, merekam) | `mm-status`, `mm-sla--ok/done` polos |
 | Plus Jakarta Sans + teal + radius 10–16px + bayangan | IBM Plex Sans/Mono + tinta gelap + radius 4–8px, datar | tokens.json v3 |
-| Pemisah "·" di teks terjemahan dan kode | Koma/titik dua di teks; pemisah meta digambar CSS (`/`, tidak dibaca pembaca layar) | `.meta > * + *::before` |
+| Pemisah "·" di teks terjemahan dan kode | Koma/titik dua di teks; baris meta memakai komponen `Meta`: "/" visual (`aria-hidden`) + koma `sr-only`, jadi pembaca layar mendengar jeda | `Meta`, `.meta__sep` |
 | Login: kartu di tengah layar kosong | Form rata kiri + catatan produk singkat (data di server kantor, sidik suara opt-in, notulis memeriksa, retensi) | `.auth` |
 | Ikon dalam lingkaran berwarna di setiap dialog | Tanpa ikon; nada privasi/hapus = satu baris teks di atas judul ("Data pribadi", "Tidak bisa dibatalkan") | `mm-dialog__kicker` |
 
