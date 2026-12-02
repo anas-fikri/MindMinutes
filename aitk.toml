@@ -1,0 +1,32 @@
+# aitk project configuration — https://github.com/innaka-tech/ai-toolkit/blob/main/docs/spec/cli.md
+
+[project]
+name = "mindminutes"
+default_branch = "claude/ecstatic-cori-jm9pxw"
+
+[check]
+cmd = "./scripts/check.sh"
+timeout = "10m"
+
+[risk]
+# Changes matching these globs make a task "strict" (risk analysis + independent review).
+sensitive_paths = [
+  "engine/src/mindminutes_engine/auth/**",
+  "engine/src/mindminutes_engine/api/auth*.py",
+  "engine/src/mindminutes_engine/security.py",
+  "engine/src/mindminutes_engine/vault.py",
+  "engine/src/mindminutes_engine/audit.py",
+  "engine/src/mindminutes_engine/consent.py",
+  "engine/migrations/**",
+]
+
+[quality]
+# Tasks of these profiles need review passes until one finds 0 before they are done:
+# standard (default) | strict | off (strict and off: only strict work, which always needs two passes, one clean (0 findings) by a different tool).
+review = "standard"
+
+# How agents work and talk here, applied in every aitk brief (docs/how-to/assistant.md).
+[assistant]
+character = "full"    # lean senior engineer (Ponytail)
+talk = "caveman"
+auto_persona = true   # the brief picks the personas the task needs

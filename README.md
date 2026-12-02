@@ -30,10 +30,14 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 | Folder | Isi | Pemilik |
 |---|---|---|
 | [`engine/`](engine/) | Layanan headless (FastAPI, kerangka v0.1): consent gate, ingest terenkripsi, pipeline ASR/diarization/identifikasi, rule engine, audit, retensi. Plus `experiments/` akurasi. | Tim engine |
-| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (aplikasi web v0.3: review, Privasi Saya, konsol Admin & DPO), [`design-system/`](ui/design-system/) (v0.3) | Tim UI/UX |
+| [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (aplikasi web v0.4: review, Privasi Saya, konsol Admin & DPO), [`design-system/`](ui/design-system/) (v0.4) | Tim UI/UX |
 | [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI, kebijakan AI, log keputusan | Bersama |
 | [`docs/engine/`](docs/engine/) | Riset akurasi, hasil eksperimen, campuran bahasa | Tim engine |
 | [`docs/ux/`](docs/ux/) | Kebutuhan UX + PDP, design system | Tim UI/UX |
+
+## Alur kerja development
+
+Repo ini dikelola dengan [aitk](https://github.com/innaka-tech/ai-toolkit) (`aitk.toml`, blok di `AGENTS.md`): mulai dari `aitk brief`, gate `aitk check` (= `scripts/check.sh`: pytest engine + typecheck & unit test UI), selesai lewat `aitk close`. Karakter agen `full` (perubahan terkecil yang berfungsi), gaya bicara `caveman`. Status task dan handoff ada di `docs/ai/`. E2E Playwright dijalankan terpisah (lihat README tiap aplikasi).
 
 ## Mulai baca dari
 
