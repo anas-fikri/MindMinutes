@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Tablet, Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { AdminSettings, AdminUser, DeviceInfo, GlossaryItem, RegistrationPolicy, RetentionInfo, ReviewClient, Role, Room } from "../api";
 import { DestructiveConfirm, OneTimeSecret, Section, SubNav, useErrorText } from "../components/console";
 
@@ -15,10 +15,7 @@ export function AdminConsole({ client, section, notify, myId }: { client: Review
   const navLabel: Record<AdminSection, string> = { users: t("admin.navUsers"), domains: t("admin.navDomains"), devices: t("admin.navDevices"), glossary: t("admin.navGlossary"), retention: t("admin.navRetention") };
   return (
     <div className="mm-stack console" style={{ gap: "var(--space-5)" }}>
-      <header className="mm-stack" style={{ gap: "var(--space-2)" }}>
-        <h1 className="mm-h page-title">{t("admin.title")}</h1>
-        <p className="mm-muted" style={{ margin: 0 }}>{t("admin.intro")}</p>
-      </header>
+      <h1 className="page-title">{t("admin.title")}</h1>
       <SubNav label={t("admin.title")} current={HREF[section]} items={nav.map((n) => ({ href: HREF[n], label: navLabel[n] }))} />
       {section === "users" && <UsersView client={client} notify={notify} myId={myId} />}
       {section === "domains" && <DomainsView client={client} notify={notify} />}
@@ -42,7 +39,7 @@ function UsersView({ client, notify, myId }: { client: ReviewClient; notify: (m:
   const guard = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { notify(errText(e)); } };
 
   return (
-    <div className="mm-stack" style={{ gap: "var(--space-5)" }}>
+    <div>
       <Section id="users-title" title={t("admin.navUsers")}>
         <label className="mm-field" style={{ maxWidth: 360 }}>
           <span className="mm-field__label">{t("admin.search")}</span>
@@ -71,7 +68,7 @@ function UsersView({ client, notify, myId }: { client: ReviewClient; notify: (m:
                         ))}
                       </fieldset>
                     </td>
-                    <td>{[u.hasPassword && t("admin.loginPassword"), u.sso && t("admin.loginSso")].filter(Boolean).join(" · ") || <span className="mm-cap">{t("admin.loginNone")}</span>}</td>
+                    <td>{[u.hasPassword && t("admin.loginPassword"), u.sso && t("admin.loginSso")].filter(Boolean).join(", ") || <span className="mm-cap">{t("admin.loginNone")}</span>}</td>
                     <td className="mm-num">{dt(u.lastLoginAt)}</td>
                     <td><span className={`mm-status ${u.active ? "mm-status--granted" : "mm-status--declined"}`}>{u.active ? t("admin.active") : t("admin.inactive")}</span></td>
                     <td>
@@ -98,7 +95,7 @@ function UsersView({ client, notify, myId }: { client: ReviewClient; notify: (m:
         }}>
           <label className="mm-field"><span className="mm-field__label">{t("admin.name")}</span><input className="mm-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></label>
           <label className="mm-field"><span className="mm-field__label">{t("admin.email")}</span><input className="mm-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-          <button type="submit" className="mm-btn mm-btn--secondary" disabled={name.trim().length < 2 || !email.includes("@")}><Plus size={16} aria-hidden />{t("admin.add")}</button>
+          <button type="submit" className="mm-btn mm-btn--secondary" disabled={name.trim().length < 2 || !email.includes("@")}>{t("admin.add")}</button>
         </form>
       </Section>
     </div>
@@ -114,7 +111,7 @@ function DomainsView({ client, notify }: { client: ReviewClient; notify: (m: str
   useEffect(() => { void client.adminSettings().then(setSt); }, [client]);
   if (!st) return null;
   return (
-    <div className="mm-stack" style={{ gap: "var(--space-5)" }}>
+    <div>
       <Section id="dom-title" title={t("admin.domainsTitle")} intro={t("admin.domainsHint")}>
         {st.domains.length === 0 ? <p className="mm-banner mm-banner--warn">{t("admin.noDomains")}</p> : (
           <ul className="mm-tokenlist" aria-label={t("admin.domainsTitle")}>
@@ -135,7 +132,7 @@ function DomainsView({ client, notify }: { client: ReviewClient; notify: (m: str
             <input id="dom-new" className="mm-input" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="kantor.co.id" aria-invalid={err ? true : undefined} aria-describedby={err ? "dom-err" : undefined} />
             {err && <span id="dom-err" className="mm-field__error" role="alert">{err}</span>}
           </div>
-          <button type="submit" className="mm-btn mm-btn--secondary" style={{ marginTop: 24 }} disabled={!domain.trim()}><Plus size={16} aria-hidden />{t("admin.add")}</button>
+          <button type="submit" className="mm-btn mm-btn--secondary" style={{ marginTop: 24 }} disabled={!domain.trim()}>{t("admin.add")}</button>
         </form>
       </Section>
       <Section id="pol-title" title={t("admin.policyTitle")}>
@@ -179,7 +176,7 @@ function DevicesView({ client, notify }: { client: ReviewClient; notify: (m: str
         <div className="mm-field"><label className="mm-field__label" htmlFor="dev-room">{t("admin.room")}</label>
           <select id="dev-room" className="mm-select" value={roomId} onChange={(e) => setRoomId(e.target.value)}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
         <label className="mm-field"><span className="mm-field__label">{t("admin.label")}</span><input className="mm-input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Tablet Merapi 2" /></label>
-        <button type="submit" className="mm-btn mm-btn--primary" disabled={!roomId || label.trim().length < 2}><Tablet size={16} aria-hidden />{t("admin.pair")}</button>
+        <button type="submit" className="mm-btn mm-btn--primary" disabled={!roomId || label.trim().length < 2}>{t("admin.pair")}</button>
       </form>
       {devices && (
         <div className="mm-table-wrap" tabIndex={0} role="region" aria-label={t("admin.devicesTitle")}>
@@ -228,7 +225,7 @@ function GlossaryView({ client, notify }: { client: ReviewClient; notify: (m: st
         <label className="mm-field" style={{ flex: 1, minWidth: 220 }}><span className="mm-field__label">{t("admin.variants")}</span><input className="mm-input" value={variants} onChange={(e) => setVariants(e.target.value)} placeholder="kros dok, krosdok" /></label>
         <div className="mm-field"><label className="mm-field__label" htmlFor="glo-lang">{t("admin.lang")}</label>
           <select id="glo-lang" className="mm-select" value={lang} onChange={(e) => setLang(e.target.value)}>{["id", "en", "mix"].map((l) => <option key={l} value={l}>{t(`admin.langs.${l}`)}</option>)}</select></div>
-        <button type="submit" className="mm-btn mm-btn--secondary" disabled={!term.trim()}><Plus size={16} aria-hidden />{t("admin.add")}</button>
+        <button type="submit" className="mm-btn mm-btn--secondary" disabled={!term.trim()}>{t("admin.add")}</button>
       </form>
       {items && (
         <div className="mm-table-wrap" tabIndex={0} role="region" aria-label={t("admin.glossaryTitle")}>
@@ -239,7 +236,7 @@ function GlossaryView({ client, notify }: { client: ReviewClient; notify: (m: st
                 <tr key={g.id}><td><b>{g.canonical}</b></td><td>{g.variants.join(", ") || "—"}</td><td>{t(`admin.langs.${g.lang}`, { defaultValue: g.lang })}</td>
                   <td><button type="button" className="mm-btn mm-btn--ghost btn-sm" aria-label={t("admin.removeTerm", { term: g.canonical })} onClick={async () => {
                     try { await client.adminDeleteGlossary(g.id); notify(t("admin.saved")); await load(); } catch (e) { notify(errText(e)); }
-                  }}><Trash2 size={14} aria-hidden />{t("admin.remove")}</button></td></tr>
+                  }}>{t("admin.remove")}</button></td></tr>
               ))}
             </tbody>
           </table>

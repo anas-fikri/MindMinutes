@@ -1,21 +1,21 @@
 /* Gaya khusus aplikasi perekam. Komponen inti berasal dari design system (generated/ds-components.css).
    Semua nilai memakai token; tidak ada hex. */
 html, body, #root { height: 100%; }
-body { background: var(--surface); }
 .app { min-height: 100%; display: flex; flex-direction: column; }
 .app__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
   padding: var(--space-3) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-3) max(var(--space-6), env(safe-area-inset-left, 0px));
   background: var(--bg); border-bottom: 1px solid var(--border); }
-.app__brand { font: 700 18px/24px var(--font-sans); display: flex; align-items: center; gap: var(--space-2); }
+.app__brand { font: 600 16px/24px var(--font-sans); letter-spacing: -.01em; }
 .app__main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-8) max(var(--space-6), env(safe-area-inset-left, 0px)); }
-.panel { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); }
+.panel { min-width: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.split > * + * { border-left: 1px solid var(--border); padding-left: var(--space-6); }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } .split > * + * { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: var(--space-6); } }
 
-.meeting-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.meeting-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border); }
 .meeting-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3);
-  padding: var(--space-4); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.meeting-time { font: 600 20px/28px var(--font-sans); font-variant-numeric: tabular-nums; min-width: 4.5ch; }
+  padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+.meeting-time { font: 500 20px/28px var(--font-mono); min-width: 5ch; }
 
 .mm-input, .mm-textarea { font: 400 16px/24px var(--font-sans); color: var(--text); background: var(--bg);
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); min-height: var(--target-min); width: 100%; }
@@ -25,7 +25,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--brand); 
 
 .mm-overlay { position: fixed; inset: 0; background: var(--text); opacity: .45; }
 .mm-dialog--modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
-.mm-script { margin: 0; padding: var(--space-3) var(--space-4); background: var(--privacy-tint); border-radius: var(--radius-md); font: 400 15px/22px var(--font-sans); }
+.mm-script { margin: 0; padding: var(--space-3) 0; border-top: 1px solid var(--privacy); border-bottom: 1px solid var(--privacy); font: 400 16px/24px var(--font-sans); }
 .mm-qr-img { width: 224px; height: 224px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--on-speaker); }
 
 .toast-slot { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px)); z-index: 10; }

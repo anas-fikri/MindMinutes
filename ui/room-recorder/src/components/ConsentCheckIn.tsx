@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Check, Clock } from "lucide-react";
 import type { Participant } from "../engine/types";
 import { consentSummary } from "../recorder/machine";
 
@@ -22,7 +21,6 @@ export function ConsentCheckIn({ participants, onToggleAttendance }: {
       <div className="mm-row" style={{ justifyContent: "space-between" }}>
         <h2 id="ci-title" className="mm-h">{t("checkin.title")}</h2>
         <span className={`mm-badge ${s.notYet ? "mm-badge--warning" : "mm-badge--success"}`} data-testid="consent-summary">
-          {s.notYet ? <Clock size={16} aria-hidden /> : <Check size={16} aria-hidden />}
           {s.notYet ? t("checkin.summaryWaiting", { granted: s.granted, present: s.present, notYet: s.notYet }) : t("checkin.summary", { granted: s.granted, present: s.present })}
         </span>
       </div>
@@ -36,11 +34,10 @@ export function ConsentCheckIn({ participants, onToggleAttendance }: {
                 : <span className="mm-avatar" aria-hidden style={{ ["--spk" as string]: `var(--${SPK[i % SPK.length]})` }}>{initials(p.displayName)}</span>}
               <label className="mm-row" style={{ gap: "var(--space-2)", cursor: "pointer" }}>
                 <input type="checkbox" checked={p.present} onChange={() => onToggleAttendance(p)} aria-label={`${p.displayName}: ${t("checkin.present")}`} />
-                <span>{p.displayName}{p.kind === "guest" && <span className="mm-cap"> · {t("checkin.guest")}</span>}</span>
+                <span>{p.displayName}{p.kind === "guest" && <span className="mm-cap"> ({t("checkin.guest")})</span>}</span>
               </label>
               {p.present
                 ? <span className={`mm-status ${granted ? "mm-status--granted" : "mm-status--pending"}`}>
-                    {granted ? <Check size={16} aria-hidden /> : <Clock size={16} aria-hidden />}
                     {granted ? t("checkin.granted") : t("checkin.notYet")}
                   </span>
                 : <span className="mm-cap">{t("checkin.absent")}</span>}

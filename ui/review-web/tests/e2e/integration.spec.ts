@@ -73,7 +73,7 @@ test("SSO → review & terbit (Rina) → Privasi Saya (Budi) → akun tak terdaf
   expect((await budi.request.get(`/v1/review/meetings/${MID}/minutes`)).status()).toBe(200); // notulen terbit boleh
   await budi.getByRole("link", { name: "Privasi Saya" }).click();
   await expect(budi.getByTestId("vp-status")).toHaveText(/^Aktif sejak /);
-  const meet = budi.locator(".meeting-list li", { hasText: "Rapat Operasional Hub Surabaya (kemarin)" }).first();
+  const meet = budi.getByTestId("my-meetings").locator(":scope > li", { hasText: "Rapat Operasional Hub Surabaya (kemarin)" }).first();
   await expect(meet).toContainText("2 ucapan atas nama Anda");
   await meet.getByRole("button", { name: "Lihat ucapan saya" }).click();
   await expect(meet.locator(".my-segs li")).toHaveCount(2);

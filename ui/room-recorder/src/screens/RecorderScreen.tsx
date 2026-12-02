@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Clock, Pause, Play, QrCode, Square, UserPlus, Volume2, WifiOff } from "lucide-react";
+import { Check, Pause, Play, QrCode, Square, UserPlus, Volume2, WifiOff } from "lucide-react";
 import type { Bookmark, BookmarkKind, EngineClient, GuestConsentLink, Meeting, Participant } from "../engine/types";
 import { MockEngine } from "../engine/mock";
 import { canRecord, consentSummary, type Phase, type PauseReason } from "../recorder/machine";
@@ -71,11 +71,11 @@ export function RecorderScreen(props: {
       <div className="mm-recorder__bottom">
         <div className="mm-row">
           <span className={`mm-status ${s.notYet ? "mm-status--pending" : "mm-status--granted"}`}>
-            {s.notYet ? <Clock size={16} aria-hidden /> : <Check size={16} aria-hidden />}{t("rec.consentOk", { granted: s.granted, present: s.present })}
+            {t("rec.consentOk", { granted: s.granted, present: s.present })}
           </span>
           <span className="mm-cap">
             {t("rec.marks", { count: bookmarks.length })}
-            {last && ` · ${t("rec.lastMark", { kind: t(`mark.kind_${last.kind}`), at: formatDuration(last.at * 1000) })}`}
+            {last && `. ${t("rec.lastMark", { kind: t(`mark.kind_${last.kind}`), at: formatDuration(last.at * 1000) })}`}
           </span>
           {!online && <span className="mm-badge mm-badge--warning"><WifiOff size={16} aria-hidden />{t("upload.offline")}</span>}
           {upload.pending > 1 && <span className="mm-cap">{t("upload.pending", { count: upload.pending })}</span>}

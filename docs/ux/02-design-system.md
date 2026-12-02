@@ -1,9 +1,10 @@
-# MindMinutes Design System v0.3 — "Jujur, Tenang, Terkendali"
+# MindMinutes Design System v0.4 — "Jujur, Tenang, Terkendali"
 
 > Mode: `/design-system extend`. Repo masih greenfield, jadi belum ada yang bisa diaudit, dan sistem ini didesain dari nol.
 > Kebutuhan sumbernya ada di `01-kebutuhan-ux-pdp.md`. Semua aset **bebas biaya & lisensi terbuka** (D-001).
 > Keputusan yang berlaku: **D-003** rekam berbasis persetujuan, **D-004 React**, **D-005 ruang rapat dulu**, **D-006 minim AI**, **D-007 campuran bahasa**, **D-009** masuk dengan email + batasan domain, **D-010** satu aplikasi web dengan menu sesuai peran.
 > **v0.3** (`/design-system extend`): Field & Banner, EmailAuthForm, DomainPolicy, RoleNav/SubNav, DSRQueue + SlaBadge, AuditLogTable, OneTimeSecret, DestructiveConfirm (§4.17–4.24), token `danger-tint`/`info-tint`, dan dua perbaikan audit (lihat §8).
+> **v0.4** (redesign anti-slop, AITK `standards anti-slop`): arah visual "dokumen kerja" (§4.25): permukaan datar dipisah garis, IBM Plex Sans + Plex Mono, aksen `brand` tinta gelap menggantikan teal, radius kecil, status teks + titik, dialog tanpa ikon lingkaran.
 > **Sumber implementasi:** `ui/design-system/` (tokens.json, bundle.css, tipe React `components/index.d.ts`, panduan & preview tiap komponen). Halaman preview interaktif (privat, bagikan lewat menu Share): https://claude.ai/artifact/EQU71PrVB53ppsWRPzGPuv
 
 ## 1. Prinsip sistem
@@ -11,15 +12,15 @@
 1. **Status privasi selalu terlihat, tidak pernah mengejutkan.** Rekam, biometrik, dan retensi punya token warna dan ikon yang **dikunci** untuk makna itu saja.
 2. **Ketidakpastian adalah komponen kelas satu.** Confidence, sumber identitas, dan "tidak dikenal" punya varian visual resmi, bukan improvisasi tiap layar.
 3. **Saran ≠ fakta.** Semua keluaran otomatis (aturan) yang belum dikonfirmasi memakai gaya *saran* yang sama, **beserta alasannya**. Keluaran AI generatif lokal (opsional) memakai penanda AI tersendiri yang tidak bisa disamarkan.
-4. **Tidak bergantung warna saja.** Setiap state punya ikon + teks (WCAG 1.4.1).
+4. **Tidak bergantung warna saja.** Setiap state punya teks (WCAG 1.4.1); warna dan ikon hanya penguat.
 5. **Konsistensi > kreativitas.** Layar baru wajib menyusun dari komponen yang ada. Pola baru masuk lewat proses `extend`.
 
 ## 2. Fondasi bebas biaya
 
 | Aset | Pilihan | Lisensi | Biaya |
 |---|---|---|---|
-| Font UI | **Plus Jakarta Sans** (dirancang di Jakarta) | SIL OFL 1.1 | Gratis, *self-host* file font (tanpa CDN pihak ketiga) |
-| Font angka/timestamp | Plus Jakarta Sans `font-variant-numeric: tabular-nums` | — | — |
+| Font UI | **IBM Plex Sans** (v0.4; sebelumnya Plus Jakarta Sans) | SIL OFL 1.1 | Gratis, *self-host* lewat `@fontsource` (tanpa CDN pihak ketiga) |
+| Font angka/timestamp/kode | **IBM Plex Mono** | SIL OFL 1.1 | Gratis, *self-host* |
 | Ikon | **Lucide** | ISC | Gratis |
 | Framework (D-004) | **React + TypeScript**, build dengan Vite | MIT | Gratis |
 | Primitive aksesibel | **Radix UI Primitives** (Dialog, DropdownMenu, Tooltip, Toggle, Tabs, Toast) | MIT | Gratis |
@@ -42,11 +43,11 @@ Semua pasangan di bawah sudah **dihitung** contrast ratio-nya (rumus WCAG 2.x). 
 | Token | Light | Rasio | Dark | Rasio |
 |---|---|---|---|---|
 | `--mm-bg` | `#FFFFFF` | — | `#0F1218` | — |
-| `--mm-surface` | `#F6F7F9` | — | `#171B23` | — |
+| `--mm-surface` | `#F5F6F8` | — | `#161A22` | — |
 | `--mm-border` | `#E3E6EB` | (dekoratif) | `#2A303B` | (dekoratif) |
 | `--mm-text` | `#14171F` | 17.9 / 16.7 | `#ECEEF2` | 16.1 / 14.9 |
 | `--mm-text-2` | `#4A5160` | 8.0 / 7.4 | `#A9B0BD` | 8.6 / 7.9 |
-| `--mm-brand` | `#0F6E66` (teal) | 6.1 / 5.7 | `#3CC7B6` | 9.0 / 8.2 |
+| `--mm-brand` | `#1C2533` (tinta, v0.4) | 15.4 / 14.3 | `#DDE3EC` | 14.5 / 13.5 |
 
 **Semantik umum**
 
@@ -82,7 +83,8 @@ Token: `--mm-spk-0` … `--mm-spk-11` (urutan sesuai daftar di atas). Aturan: wa
 
 | Token | Ukuran/line-height | Pakai untuk |
 |---|---|---|
-| `--mm-font` | "Plus Jakarta Sans", system-ui, sans-serif | Semua |
+| `--mm-font` | "IBM Plex Sans", system-ui, sans-serif | Semua teks |
+| `--mm-font-mono` | "IBM Plex Mono", ui-monospace, monospace | Timestamp, angka ringkasan, timer, kode, token |
 | `--mm-text-xs` | 12/16 | Metadata, timestamp |
 | `--mm-text-sm` | 14/20 | Label, chip, tabel |
 | `--mm-text-md` | 16/24 | Body UI |
@@ -91,15 +93,15 @@ Token: `--mm-spk-0` … `--mm-spk-11` (urutan sesuai daftar di atas). Aturan: wa
 | `--mm-text-xl` | 24/32 | Judul halaman |
 | `--mm-text-2xl` | 30/38 | Judul MoM terbit |
 
-Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
+Bobot: 400 body, 500 label, 600 judul (700 tidak dimuat). Angka dan timestamp: Plex Mono atau `tabular-nums`.
 
 ### 3.3 Spasi, radius, elevasi, motion
 
 | Kategori | Token |
 |---|---|
 | Spasi (basis 4) | `--mm-space-1..10` = 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 px |
-| Radius | `--mm-radius-sm` 6px (chip), `--mm-radius-md` 10px (kartu, input), `--mm-radius-lg` 16px (dialog), `--mm-radius-full` (avatar, indikator) |
-| Elevasi | `--mm-shadow-1` (kartu), `--mm-shadow-2` (popover), `--mm-shadow-3` (dialog). Di dark mode diganti border terang. |
+| Radius | `--mm-radius-sm` 4px (chip), `--mm-radius-md` 6px (kartu, input), `--mm-radius-lg` 8px (dialog), `--mm-radius-full` (avatar, indikator) |
+| Elevasi | `--mm-shadow-1` = none (v0.4: kartu datar), `--mm-shadow-2` (popover), `--mm-shadow-3` (dialog). Di dark mode diganti border terang. |
 | Motion | `--mm-dur-fast` 120ms, `--mm-dur-base` 200ms, `--mm-dur-slow` 320ms, `--mm-ease` cubic-bezier(.2,0,0,1). Pulse rekam 1600ms. |
 | Target sentuh | Minimal 44×44 px (mobile recorder) |
 | Reduced motion | `prefers-reduced-motion: reduce`: pulse diganti titik statis + teks "Merekam" |
@@ -108,18 +110,18 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 
 ```css
 :root {
-  --mm-bg:#FFFFFF; --mm-surface:#F6F7F9; --mm-border:#E3E6EB;
-  --mm-text:#14171F; --mm-text-2:#4A5160; --mm-brand:#0F6E66;
+  --mm-bg:#FFFFFF; --mm-surface:#F5F6F8; --mm-border:#E3E6EB;
+  --mm-text:#14171F; --mm-text-2:#4A5160; --mm-brand:#1C2533;
   --mm-success:#067647; --mm-warning:#9A4A07; --mm-danger:#B42318; --mm-info:#175CD3;
   --mm-recording:#C8251A; --mm-privacy:#5B3CC4; --mm-unknown:#5E6573; --mm-ai:#A3195B;
-  --mm-font:"Plus Jakarta Sans", system-ui, sans-serif;
-  --mm-radius-sm:6px; --mm-radius-md:10px; --mm-radius-lg:16px;
+  --mm-font:"IBM Plex Sans", system-ui, sans-serif; --mm-font-mono:"IBM Plex Mono", ui-monospace, monospace;
+  --mm-radius-sm:4px; --mm-radius-md:6px; --mm-radius-lg:8px;
   --mm-dur-fast:120ms; --mm-dur-base:200ms; --mm-ease:cubic-bezier(.2,0,0,1);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mm-bg:#0F1218; --mm-surface:#171B23; --mm-border:#2A303B;
-    --mm-text:#ECEEF2; --mm-text-2:#A9B0BD; --mm-brand:#3CC7B6;
+    --mm-bg:#0F1218; --mm-surface:#161A22; --mm-border:#2A303B;
+    --mm-text:#ECEEF2; --mm-text-2:#A9B0BD; --mm-brand:#DDE3EC;
     --mm-success:#47CD89; --mm-warning:#F7B04A; --mm-danger:#F97066; --mm-info:#6AA8FF;
     --mm-recording:#FF6B5E; --mm-privacy:#A995F7; --mm-unknown:#9AA1AD; --mm-ai:#F48FB1;
   }
@@ -211,7 +213,7 @@ Bobot: 400 body, 500 label, 600 judul. Angka dan timestamp: `tabular-nums`.
 | recorded | Toast "Persetujuan tersimpan · Lihat tanda terima" |
 
 **A11y:** `role="dialog"`, `aria-modal="true"`, fokus awal ke judul, Esc = "Tidak sekarang" (bukan setuju).
-**Token:** `--mm-privacy` untuk ikon perisai & aksen, tombol netral setara.
+**Token:** `--mm-privacy` hanya untuk baris "Data pribadi" di atas judul dan tautan detail privasi (v0.4: tanpa ikon perisai), tombol netral setara.
 
 | ✅ Do | ❌ Don't |
 |---|---|
@@ -292,7 +294,7 @@ Tombol "Terbitkan" baru aktif setelah item wajib terpenuhi. Yang menerbitkan dic
 
 ### 4.9 PrivacyCenter (Privasi Saya)
 
-Kartu-kartu berurutan, semua memakai aksen `--mm-privacy`:
+Bagian-bagian berurutan, dipisah garis, judul di kolom kiri (v0.4; sebelumnya kartu beraksen `--mm-privacy`):
 
 1. **Sidik suara**: status (Aktif sejak … / Tidak aktif), [Rekam ulang] [Jeda] [Hapus permanen]
 2. **Persetujuan saya**: daftar per tujuan + tanda terima (unduh)
@@ -503,6 +505,25 @@ Aturan: tabel ini **hanya baca**. Tidak ada aksi hapus/edit di UI mana pun (appe
 
 Untuk aksi **permanen** (hapus sidik suara, cabut perangkat). Dialog dengan akibat yang jelas + kolom "Ketik **HAPUS** untuk melanjutkan"; tombol `mm-btn--danger` aktif hanya bila cocok (tidak peka huruf besar/kecil, spasi diabaikan). Aksi yang bisa dibatalkan (nonaktifkan pengguna, jeda) **tidak** memakai pola ini.
 
+### 4.25 Arah visual: "dokumen kerja" (v0.4, redesign anti-slop)
+
+Review UI v0.3 menemukan pola yang membuat layar terlihat seperti template buatan AI. Semuanya diganti; aturan ini berlaku untuk layar baru.
+
+| Ditemukan di v0.3 | Diganti dengan (v0.4) | Implementasi |
+|---|---|---|
+| Garis aksen ungu 4px di kiri kartu Privasi Saya & wizard | Bagian dipisah garis tipis di atas; judul di kolom kiri (≥900 px) | `Section` (`.sec`, `.sec--split`) |
+| Semua isi dibungkus kartu, kartu di dalam kartu | Halaman putih, baris dipisah garis (`.rows`, `.consent-list`); kartu hanya untuk kandidat keputusan/tugas | `.panel` kini tanpa bingkai |
+| Ikon hiasan di setiap judul bagian | Judul teks saja; ikon hanya bila bermakna (sumber pembicara, tombol Tandai, tombol ikon) | — |
+| Paragraf pengantar di bawah setiap H1 | Dihapus; fakta penting jadi satu baris meta | `.meta` |
+| Kotak KPI angka besar (DPO) | Satu baris angka mono + label | `mm-stats` / `mm-stat` |
+| Pil berwarna untuk semua status | Teks + titik 7px; pil hanya untuk yang butuh tindakan (terlambat, ≤24 jam, mode demo, rahasia, merekam) | `mm-status`, `mm-sla--ok/done` polos |
+| Plus Jakarta Sans + teal + radius 10–16px + bayangan | IBM Plex Sans/Mono + tinta gelap + radius 4–8px, datar | tokens.json v3 |
+| Pemisah "·" di teks terjemahan dan kode | Koma/titik dua di teks; pemisah meta digambar CSS (`/`, tidak dibaca pembaca layar) | `.meta > * + *::before` |
+| Login: kartu di tengah layar kosong | Form rata kiri + catatan produk singkat (data di server kantor, sidik suara opt-in, notulis memeriksa, retensi) | `.auth` |
+| Ikon dalam lingkaran berwarna di setiap dialog | Tanpa ikon; nada privasi/hapus = satu baris teks di atas judul ("Data pribadi", "Tidak bisa dibatalkan") | `mm-dialog__kicker` |
+
+Yang **tidak** berubah: token terkunci (`recording`, `privacy`, `unknown`, `ai`), palet pembicara, target sentuh (tombol kecil naik ke 44 px pada `pointer: coarse`), kontras AA (diperiksa axe di terang/gelap, desktop & 390 px).
+
 ## 5. Pola
 
 | Pola | Aturan |
@@ -592,6 +613,7 @@ export function SpeakerChip({ name, source, colorIndex, onRename, onNotMe }: {
 - Versi semantik: `0.x` = boleh berubah. `1.0` dikunci setelah uji usability pertama.
 - Token domain (`recording`, `privacy`, `unknown`) **tidak boleh** dipakai ulang untuk makna lain. Lint/review wajib menolaknya.
 - **v0.3 (temuan audit):** dua pelanggaran ditemukan & diperbaiki. (1) Pesan galat memakai `recording-tint` → kini `danger-tint`. (2) Ikon dialog (`mm-dialog__icon`) berwarna `privacy` untuk **semua** dialog → kini netral (`brand`) secara default; `mm-dialog__icon--privacy` hanya untuk persetujuan/biometrik/hak subjek data, `--danger` untuk aksi permanen.
+- **v0.4 (redesign anti-slop):** `mm-dialog__icon*` dihapus dan diganti `mm-dialog__kicker`; `mm-status` menjadi teks + titik; `mm-stats` sebaris; tabel tanpa bingkai luar. Lihat §4.25. Pemeriksaan layar baru: `aitk slop` + daftar §4.25 saat review.
 - **Label form:** petunjuk & galat berada di luar `<label>` dan dihubungkan dengan `aria-describedby`; `<select>` memakai `label[for]` (bukan dibungkus), supaya nama aksesibel tidak ikut membaca opsi/petunjuk.
 - Komponen baru masuk lewat dokumen `extend` (format seperti 4.2–4.4) + review UX & DPO untuk komponen yang menyentuh data pribadi.
 

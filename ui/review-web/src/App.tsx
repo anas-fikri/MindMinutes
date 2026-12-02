@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AudioLines, LogOut } from "lucide-react";
 import { ApiError, createClient, readToken, USER_TOKEN_KEY, type AuthConfig, type Me, type ReviewClient } from "./api";
 import { Toast } from "./components/common";
 import { NoAccess } from "./components/console";
@@ -79,7 +78,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
   return (
     <div className="app">
       <header className="app__bar">
-        <span className="app__brand"><AudioLines size={22} aria-hidden />{t("app.name")} <span className="mm-cap">· {t("app.sub")}</span></span>
+        <span className="app__brand">{t("app.name")}</span>
         {me && (
           <nav aria-label={t("app.nav")} className="app__nav">
             <a href="#/" aria-current={section === "meetings" ? "page" : undefined}>{t("app.navMeetings")}</a>
@@ -88,12 +87,10 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
             {roles.includes("admin") && <a href="#/admin" aria-current={section === "admin" ? "page" : undefined}>{t("app.navAdmin")}</a>}
           </nav>
         )}
-        <div className="mm-row">
+        <div className="mm-row app__user">
           {client.mode === "mock" && <span className="mm-badge mm-badge--warning">{t("app.mock")}</span>}
           {me && <span className="mm-cap">{me.displayName}</span>}
-          {me && (
-            <button type="button" className="mm-btn mm-btn--ghost" onClick={() => void logout()}><LogOut size={16} aria-hidden />{t("app.logout")}</button>
-          )}
+          {me && <button type="button" className="mm-btn mm-btn--ghost btn-sm" onClick={() => void logout()}>{t("app.logout")}</button>}
         </div>
       </header>
       <main className="app__main">

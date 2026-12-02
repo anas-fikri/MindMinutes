@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Gavel, ListChecks, Plus, Send } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { ApiError, type Candidate, type CandidatePatch, type MeetingDetail, type PublishCheck, type ReviewClient, type Segment } from "../api";
 import { computeQueue, formatDate, type QueueItem } from "../review/queue";
 import { CandidateCard } from "../components/CandidateCard";
@@ -117,12 +117,10 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
 
   return (
     <div className="mm-stack" style={{ gap: "var(--space-5)" }}>
-      <header className="mm-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div className="mm-stack" style={{ gap: 4 }}>
-          <button type="button" className="mm-btn mm-btn--ghost" style={{ alignSelf: "flex-start", paddingLeft: 0 }} onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("review.back")}</button>
-          <h1 className="mm-h page-title">{meeting.title}</h1>
-          <span className="mm-cap">{formatDate(meeting.startsAt)} · {meeting.roomName} · {meeting.participants.length} peserta</span>
-        </div>
+      <header className="page-head">
+        <button type="button" className="mm-btn mm-btn--ghost back" onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("review.back")}</button>
+        <h1 className="page-title">{meeting.title}</h1>
+        <p className="meta"><span>{formatDate(meeting.startsAt)}</span><span>{meeting.roomName}</span><span>{t("review.participantCount", { count: meeting.participants.length })}</span></p>
         <StatusBadges aiUsage={meeting.aiUsage} mode={meeting.mode} retentionDays={meeting.retentionDaysAudio} confidential={meeting.sensitivity === "confidential"} />
       </header>
       {readOnly && <p className="mm-banner mm-banner--ok" role="status">{t("review.readOnly")}</p>}
@@ -136,8 +134,8 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
             <PublishGate check={check} busy={busy} readOnly={readOnly} onPublish={() => setConfirmOpen(true)} />
           </aside>
         )}
-        <section className="panel" aria-labelledby="tr-title">
-          <h2 id="tr-title" className="mm-h" style={{ marginBottom: "var(--space-3)" }}>{t("review.transcript")}</h2>
+        <section aria-labelledby="tr-title">
+          <h2 id="tr-title" className="col-title">{t("review.transcript")}</h2>
           <Transcript segments={segs} activeSegmentId={activeSeg} readOnly={readOnly}
             onPlay={(s) => { setActiveSeg(s.id); void play(s.start, s.end); }}
             onRename={(cl) => setRenameCluster(cl)}
@@ -145,11 +143,11 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
         </section>
 
         <div className="mm-stack mom-col" style={{ gap: "var(--space-5)" }}>
-          <section className="panel mm-stack" aria-labelledby="mom-title">
-            <h2 id="mom-title" className="mm-h">{t("review.minutes")}</h2>
-            <h3 className="sec-title"><Gavel size={18} aria-hidden />{t("review.decisions")}</h3>
+          <section className="mm-stack" aria-labelledby="mom-title">
+            <h2 id="mom-title" className="col-title" style={{ marginBottom: 0 }}>{t("review.minutes")}</h2>
+            <h3 className="sec-title">{t("review.decisions")}</h3>
             {decisions.map(cardFor)}
-            <h3 className="sec-title"><ListChecks size={18} aria-hidden />{t("review.actions")}</h3>
+            <h3 className="sec-title">{t("review.actions")}</h3>
             {actions.map(cardFor)}
             {!readOnly && (adding ? (
               <form className="mm-stack" onSubmit={async (e) => {
@@ -163,8 +161,8 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
               </form>
             ) : (
               <div className="mm-row">
-                <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setAdding("decision")}><Plus size={16} aria-hidden />{t("review.addDecision")}</button>
-                <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setAdding("action")}><Plus size={16} aria-hidden />{t("review.addAction")}</button>
+                <button type="button" className="mm-btn mm-btn--secondary btn-sm" onClick={() => setAdding("decision")}>{t("review.addDecision")}</button>
+                <button type="button" className="mm-btn mm-btn--secondary btn-sm" onClick={() => setAdding("action")}>{t("review.addAction")}</button>
               </div>
             ))}
             {dismissed.length > 0 && (
@@ -176,7 +174,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
               onChange={(e) => setNotes(e.target.value)}
               onBlur={async () => { if (notes !== meeting.reviewNotes) { try { await client.putNotes(meeting.id, notes); await reload(); notify(t("review.saved")); } catch (e) { fail(e); } } }} />
             <h3 className="sec-title">{t("review.participants")}</h3>
-            <p className="mm-cap" style={{ margin: 0 }}>{meeting.participants.map((p) => p.displayName).join(" · ")}</p>
+            <p className="mm-cap" style={{ margin: 0 }}>{meeting.participants.map((p) => p.displayName).join(", ")}</p>
           </section>
         </div>
       </div>
@@ -184,7 +182,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
       <RenameDialog key={renameCluster ?? "none"} open={renameCluster !== null} onOpenChange={(o) => { if (!o) setRenameCluster(null); }}
         currentName={renameSegs[0]?.displayName ?? ""} count={renameSegs.length} participants={meeting.participants}
         onSubmit={async (body) => { if (!renameCluster) return; try { await client.setClusterIdentity(meeting.id, renameCluster, body); await reload(); } catch (e) { fail(e); } }} />
-      <Modal open={confirmOpen} onOpenChange={setConfirmOpen} title={t("publish.confirmTitle")} description={t("publish.confirmDesc", { n: meeting.participants.length })} icon={<Send size={20} aria-hidden />}>
+      <Modal open={confirmOpen} onOpenChange={setConfirmOpen} title={t("publish.confirmTitle")} description={t("publish.confirmDesc", { n: meeting.participants.length })}>
         <div className="mm-choices">
           <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setConfirmOpen(false)}>{t("publish.cancel")}</button>
           <button type="button" className="mm-btn mm-btn--primary" disabled={busy} onClick={async () => {

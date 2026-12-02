@@ -24,7 +24,7 @@ const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTML
 
 test("review → terbit → notulen (D-006: manusia memutuskan, PIC wajib, cek di server)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Mode demo · data contoh")).toBeVisible();
+  await expect(page.getByText("Mode demo, data contoh")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rapat saya" })).toBeVisible();
   await expect(page.getByText(/\d+ hal perlu dicek/)).toBeVisible();
   await bothThemes(page, "daftar rapat");

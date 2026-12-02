@@ -39,10 +39,10 @@ export function computeQueue(segments: Segment[], candidates: Candidate[]): Queu
     const first = segs[0]!;
     if (first.identitySource === "unknown") {
       items.push({ key: `u:${cluster}`, kind: "unknown_speaker", targetId: cluster, segmentId: first.id,
-        title: `${first.displayName} belum dikenali`, detail: `${segs.length} ucapan · beri nama sekali untuk semua` });
+        title: `${first.displayName} belum dikenali`, detail: `${segs.length} ucapan, beri nama sekali untuk semua` });
     } else if (first.identitySource === "name_mention") {
       items.push({ key: `n:${cluster}`, kind: "name_suggestion", targetId: cluster, segmentId: first.id,
-        title: `Saran nama: ${first.displayName}`, detail: `${segs.length} ucapan · dari sebutan nama sebelum gilirannya` });
+        title: `Saran nama: ${first.displayName}`, detail: `${segs.length} ucapan, dari sebutan nama sebelum gilirannya` });
     }
   }
   for (const s of segments) {
@@ -51,7 +51,7 @@ export function computeQueue(segments: Segment[], candidates: Candidate[]): Queu
       s.flags.includes("isolated_short_phrase") && "frasa pendek terisolasi", s.flags.includes("not_me_reported") && "dilaporkan “bukan saya”"]
       .filter(Boolean) as string[];
     if (s.needsReview && reasons.length) {
-      items.push({ key: `r:${s.id}`, kind: "risky_segment", targetId: s.id, segmentId: s.id, title: `Cek atribusi: ${s.displayName}`, detail: reasons.join(" · ") });
+      items.push({ key: `r:${s.id}`, kind: "risky_segment", targetId: s.id, segmentId: s.id, title: `Cek atribusi: ${s.displayName}`, detail: reasons.join(", ") });
     }
   }
   return items.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

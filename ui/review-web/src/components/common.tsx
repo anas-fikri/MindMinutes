@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
-import { AtSign, AudioLines, CircleHelp, NotebookPen, Server, ShieldAlert, Timer, UserCheck, UserRound } from "lucide-react";
+import { AtSign, AudioLines, CircleHelp, UserCheck } from "lucide-react";
 import type { IdentitySource, ReviewParticipant } from "../api/types";
 
 const SPK = ["spk-0", "spk-2", "spk-3", "spk-5", "spk-7", "spk-9", "spk-1", "spk-4", "spk-6", "spk-8", "spk-10", "spk-11"];
@@ -29,16 +29,17 @@ export function SpeakerChip({ name, source, clusterId, confidence, onClick, disa
   );
 }
 
+/** Fakta pemrosesan rapat sebagai baris meta; hanya "rahasia" yang diberi warna (token privasi). */
 export function StatusBadges({ aiUsage, mode, retentionDays, confidential }: { aiUsage: string; mode: string | null; retentionDays: number; confidential: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="mm-row">
-      <span className="mm-badge">{mode === "manual_notes" ? <NotebookPen size={16} aria-hidden /> : <Server size={16} aria-hidden />}
-        {t(mode === "manual_notes" ? "badge.aiManual" : "badge.aiDefault")}{aiUsage === "local-ai" ? " · AI lokal" : ""}</span>
+    <p className="meta">
+      <span>{t(mode === "manual_notes" ? "badge.aiManual" : "badge.aiDefault")}</span>
+      {aiUsage === "local-ai" && <span>{t("badge.localAi")}</span>}
       {confidential
-        ? <span className="mm-badge mm-badge--privacy"><ShieldAlert size={16} aria-hidden />{t("badge.confidential")}</span>
-        : mode !== "manual_notes" && <span className="mm-badge"><Timer size={16} aria-hidden />{t("badge.retention", { days: retentionDays })}</span>}
-    </div>
+        ? <span className="mm-badge mm-badge--privacy">{t("badge.confidential")}</span>
+        : mode !== "manual_notes" && <span>{t("badge.retention", { days: retentionDays })}</span>}
+    </p>
   );
 }
 
@@ -50,17 +51,19 @@ export function Toast({ message, onClose }: { message: string; onClose: () => vo
   );
 }
 
-/** tone: privacy HANYA untuk persetujuan/biometrik/hak subjek data (token domain terkunci); danger untuk aksi permanen. */
-export function Modal({ open, onOpenChange, title, description, icon, children, tone = "neutral" }: {
-  open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; icon: ReactNode; children: ReactNode;
+/** tone: privacy HANYA untuk persetujuan/biometrik/hak subjek data (token domain terkunci); danger untuk aksi permanen.
+ *  Tone tampil sebagai satu baris teks di atas judul, bukan ikon. */
+export function Modal({ open, onOpenChange, title, description, children, tone = "neutral" }: {
+  open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; children: ReactNode;
   tone?: "neutral" | "privacy" | "danger";
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="mm-overlay" />
         <Dialog.Content className="mm-dialog mm-dialog--modal">
-          <span className={`mm-dialog__icon${tone === "neutral" ? "" : ` mm-dialog__icon--${tone}`}`}>{icon}</span>
+          {tone !== "neutral" && <p className={`mm-dialog__kicker mm-dialog__kicker--${tone}`}>{t(`modal.${tone}`)}</p>}
           <Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
           <Dialog.Description asChild><p>{description}</p></Dialog.Description>
           {children}
@@ -79,7 +82,7 @@ export function RenameDialog({ open, onOpenChange, currentName, count, participa
   const [choice, setChoice] = useState<string>("");
   const [custom, setCustom] = useState("");
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={t("rename.title")} description={t("rename.desc", { name: currentName, count })} icon={<UserRound size={20} aria-hidden />}>
+    <Modal open={open} onOpenChange={onOpenChange} title={t("rename.title")} description={t("rename.desc", { name: currentName, count })}>
       <form className="mm-stack" onSubmit={(e) => {
         e.preventDefault();
         onSubmit(choice === "__custom" ? { displayName: custom } : { participantId: choice });
@@ -90,7 +93,7 @@ export function RenameDialog({ open, onOpenChange, currentName, count, participa
           {participants.map((p) => (
             <label key={p.id} className="mm-row radio-row">
               <input type="radio" name="who" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} />
-              {p.displayName}{p.kind === "guest" && <span className="mm-cap"> · tamu</span>}
+              {p.displayName}{p.kind === "guest" && <span className="mm-cap">({t("rename.guest")})</span>}
             </label>
           ))}
           <label className="mm-row radio-row">

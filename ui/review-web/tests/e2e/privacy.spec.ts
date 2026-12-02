@@ -60,7 +60,7 @@ test("Privasi Saya: jeda, tarik persetujuan, bukan saya, unduh, permintaan DPO, 
   expect(receipt.format).toBe("mindminutes.consent-receipt.v1");
 
   // 3. Ucapan atas nama saya → "Ini bukan saya"
-  const meet = page.locator(".meeting-list li", { hasText: "Rapat Operasional Hub Surabaya (kemarin)" }).first();
+  const meet = page.getByTestId("my-meetings").locator(":scope > li", { hasText: "Rapat Operasional Hub Surabaya (kemarin)" }).first();
   await expect(meet).toContainText("3 ucapan atas nama Anda");
   await meet.getByRole("button", { name: "Lihat ucapan saya" }).click();
   await expect(meet.locator(".my-segs li")).toHaveCount(3);

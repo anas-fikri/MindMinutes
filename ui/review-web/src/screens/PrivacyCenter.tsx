@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, FileJson, Fingerprint, History, Inbox, Mic, Pause, Play, Server, ShieldCheck, Trash2, UserX, Users } from "lucide-react";
 import type {
   AccessEvent, ConsentPurpose, DataRequest, DataRequestKind, MySegment, PrivacyOverview, ReviewClient,
 } from "../api";
 import { Modal } from "../components/common";
-import { DestructiveConfirm } from "../components/console";
+import { DestructiveConfirm, Section } from "../components/console";
 import { formatTime } from "../review/queue";
 
 /** PrivacyCenter (design system §4.9): hak subjek data swalayan. Semua aturan ditegakkan engine; layar ini hanya memicu & menampilkan. */
@@ -39,40 +38,33 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
   const vp = o.voiceprint;
 
   return (
-    <div className="mm-stack privacy" style={{ gap: "var(--space-5)", maxWidth: 960, margin: "0 auto" }}>
-      <header className="mm-stack" style={{ gap: "var(--space-2)" }}>
-        <h1 className="mm-h page-title">{t("privacy.title")}</h1>
-        <p className="mm-muted" style={{ margin: 0 }}>{t("privacy.intro")}</p>
-        <span className="mm-badge" style={{ alignSelf: "flex-start" }}><Server size={16} aria-hidden />{t("privacy.processing")}</span>
+    <div className="privacy">
+      <header className="page-head">
+        <h1 className="page-title">{t("privacy.title")}</h1>
+        <p className="meta"><span>{t("privacy.processing")}</span></p>
       </header>
 
-      {/* 1. Sidik suara */}
-      <section className="panel privacy-card mm-stack" aria-labelledby="pc-vp">
-        <h2 id="pc-vp" className="sec-title"><Fingerprint size={20} aria-hidden />{t("privacy.vp.title")}</h2>
-        <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.vp.desc")}</p>
-        <p className="vp-status" data-testid="vp-status" style={{ margin: 0 }}>
+      <Section split id="pc-vp" title={t("privacy.vp.title")} intro={t("privacy.vp.desc")}>
+        <p className="vp-status" data-testid="vp-status">
           {!vp.enrolled ? t("privacy.vp.none") : vp.paused ? t("privacy.vp.paused") : t("privacy.vp.active", { date: d(vp.createdAt) })}
         </p>
         {vp.enrolled && (
-          <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.vp.lastUsed", { date: d(vp.lastUsedAt) })} · {t("privacy.vp.autoDelete", { date: d(vp.autoDeleteAt) })}</p>
+          <p className="meta"><span>{t("privacy.vp.lastUsed", { date: d(vp.lastUsedAt) })}</span><span>{t("privacy.vp.autoDelete", { date: d(vp.autoDeleteAt) })}</span></p>
         )}
         {vp.enrolled ? (
           <div className="mm-row">
             {vp.paused
-              ? <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.resumeVoiceprint(), t("privacy.vp.resumedToast"))}><Play size={16} aria-hidden />{t("privacy.vp.resume")}</button>
-              : <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.pauseVoiceprint(), t("privacy.vp.pausedToast"))}><Pause size={16} aria-hidden />{t("privacy.vp.pause")}</button>}
-            {vp.enrollAvailable && <a className="mm-btn mm-btn--secondary" href="#/privasi/sidik-suara"><Mic size={16} aria-hidden />{t("privacy.vp.rerecord")}</a>}
-            <button type="button" className="mm-btn mm-btn--danger" disabled={busy} onClick={() => setConfirm({ kind: "deleteVp" })}><Trash2 size={16} aria-hidden />{t("privacy.vp.delete")}</button>
+              ? <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.resumeVoiceprint(), t("privacy.vp.resumedToast"))}>{t("privacy.vp.resume")}</button>
+              : <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => void run(() => client.pauseVoiceprint(), t("privacy.vp.pausedToast"))}>{t("privacy.vp.pause")}</button>}
+            {vp.enrollAvailable && <a className="mm-btn mm-btn--secondary" href="#/privasi/sidik-suara">{t("privacy.vp.rerecord")}</a>}
+            <button type="button" className="mm-btn mm-btn--ghost btn-danger-text" disabled={busy} onClick={() => setConfirm({ kind: "deleteVp" })}>{t("privacy.vp.delete")}</button>
           </div>
         ) : vp.enrollAvailable
-          ? <a className="mm-btn mm-btn--primary" style={{ alignSelf: "flex-start" }} href="#/privasi/sidik-suara"><Mic size={16} aria-hidden />{t("privacy.vp.enroll")}</a>
+          ? <a className="mm-btn mm-btn--primary" style={{ alignSelf: "flex-start" }} href="#/privasi/sidik-suara">{t("privacy.vp.enroll")}</a>
           : <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.vp.enrollLater")}</p>}
-      </section>
+      </Section>
 
-      {/* 2. Persetujuan saya */}
-      <section className="panel privacy-card mm-stack" aria-labelledby="pc-consent">
-        <h2 id="pc-consent" className="sec-title"><ShieldCheck size={20} aria-hidden />{t("privacy.consent.title")}</h2>
-        <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.consent.desc")}</p>
+      <Section split id="pc-consent" title={t("privacy.consent.title")} intro={t("privacy.consent.desc")}>
         <ul className="consent-list">
           {PURPOSES.map((p) => {
             const st = o.standing[p];
@@ -82,10 +74,10 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
                   <strong>{t(`privacy.consent.purpose.${p}`)}</strong>
                   <span className="mm-cap">{t(`privacy.consent.purposeDesc.${p}`)}</span>
                 </div>
-                <div className="mm-row">
-                  <span className={`mm-status ${st === "granted" ? "mm-status--granted" : st === "not_granted" ? "mm-status--declined" : "mm-status--pending"}`}>
-                    {t(`privacy.consent.state.${st}`)}
-                  </span>
+                <span className={`mm-status ${st === "granted" ? "mm-status--granted" : st === "not_granted" ? "mm-status--declined" : "mm-status--pending"}`}>
+                  {t(`privacy.consent.state.${st}`)}
+                </span>
+                <div className="mm-row" style={{ justifyContent: "flex-end" }}>
                   {st === "granted"
                     ? <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} onClick={() => setConfirm({ kind: "withdraw", purpose: p })}>{t("privacy.consent.withdraw")}</button>
                     : p === "voiceprint"
@@ -106,36 +98,29 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
                   <tr key={c.id}>
                     <td>{t(`privacy.consent.purpose.${c.purpose}`, { defaultValue: c.purpose })}</td>
                     <td>{c.scope === "standing" ? t("privacy.consent.standing") : c.meetingTitle ?? c.scope}</td>
-                    <td>{t(c.granted ? "privacy.consent.granted" : "privacy.consent.declined")}{c.withdrawnAt && <span className="mm-cap"> · {t("privacy.consent.withdrawnAt", { date: d(c.withdrawnAt) })}</span>}</td>
+                    <td>{t(c.granted ? "privacy.consent.granted" : "privacy.consent.declined")}{c.withdrawnAt && <span className="mm-cap">, {t("privacy.consent.withdrawnAt", { date: d(c.withdrawnAt) })}</span>}</td>
                     <td>{t(`privacy.consent.channel.${c.channel}`, { defaultValue: c.channel })}</td>
                     <td className="mm-num">{dt(c.decidedAt)}</td>
                     <td><button type="button" className="mm-btn mm-btn--ghost btn-sm" aria-label={`${t("privacy.consent.receipt")} ${dt(c.decidedAt)}`}
                       onClick={async () => { try { save(await client.consentReceipt(c.id), `tanda-terima-${c.id}.json`); } catch (e) { fail(e); } }}>
-                      <Download size={14} aria-hidden />{t("privacy.consent.receipt")}</button></td>
+                      {t("privacy.consent.receipt")}</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </details>
-      </section>
+      </Section>
 
-      {/* 3. Rapat tempat saya teridentifikasi */}
       <MeetingsCard client={client} overview={o} onChange={() => client.privacy().then(setO, fail)} notify={notify} fail={fail} />
 
-      {/* 4. Unduh data saya */}
-      <section className="panel privacy-card mm-stack" aria-labelledby="pc-export">
-        <h2 id="pc-export" className="sec-title"><FileJson size={20} aria-hidden />{t("privacy.export.title")}</h2>
-        <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.export.desc")}</p>
+      <Section split id="pc-export" title={t("privacy.export.title")} intro={t("privacy.export.desc")}>
         <button type="button" className="mm-btn mm-btn--secondary" style={{ alignSelf: "flex-start" }}
           onClick={async () => { try { save(await client.exportData(), `data-saya-${o.personId}.json`); notify(t("privacy.export.done")); } catch (e) { fail(e); } }}>
-          <Download size={16} aria-hidden />{t("privacy.export.button")}</button>
-      </section>
+          {t("privacy.export.button")}</button>
+      </Section>
 
-      {/* 5. Permintaan lain */}
       <RequestsCard client={client} overview={o} onCreated={(r) => setO({ ...o, requests: [r, ...o.requests] })} notify={notify} fail={fail} />
-
-      {/* 6. Riwayat akses */}
       <AccessCard client={client} fail={fail} />
 
       <DestructiveConfirm open={confirm?.kind === "deleteVp"} busy={busy} title={t("privacy.vp.deleteTitle")} description={t("privacy.vp.deleteDesc")}
@@ -143,8 +128,7 @@ export function PrivacyCenter({ client, notify }: { client: ReviewClient; notify
         onConfirm={() => void run(() => client.deleteVoiceprint(), t("privacy.vp.deleted"))} />
       <Modal tone="privacy" open={confirm?.kind === "withdraw"} onOpenChange={(v) => { if (!v) setConfirm(null); }}
         title={confirm?.kind === "deleteVp" ? t("privacy.vp.deleteTitle") : confirm ? t("privacy.consent.withdrawTitle", { purpose: t(`privacy.consent.purpose.${confirm.purpose}`).toLowerCase() }) : ""}
-        description={confirm?.kind === "deleteVp" ? t("privacy.vp.deleteDesc") : confirm ? t(`privacy.consent.withdrawDesc.${confirm.purpose}`) : ""}
-        icon={confirm?.kind === "deleteVp" ? <Trash2 size={20} aria-hidden /> : <ShieldCheck size={20} aria-hidden />}>
+        description={confirm?.kind === "deleteVp" ? t("privacy.vp.deleteDesc") : confirm ? t(`privacy.consent.withdrawDesc.${confirm.purpose}`) : ""}>
         <div className="mm-choices">
           <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setConfirm(null)}>{t("privacy.consent.cancel")}</button>
           <button type="button" className="mm-btn mm-btn--danger" disabled={busy} onClick={() => {
@@ -168,19 +152,17 @@ function MeetingsCard({ client, overview, onChange, notify, fail }: {
     try { setSegs(await client.mySegments(mid)); setOpen(mid); } catch (e) { fail(e); }
   };
   return (
-    <section className="panel privacy-card mm-stack" aria-labelledby="pc-meet">
-      <h2 id="pc-meet" className="sec-title"><Users size={20} aria-hidden />{t("privacy.meetings.title")}</h2>
-      <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.meetings.desc")}</p>
+    <Section split id="pc-meet" title={t("privacy.meetings.title")} intro={t("privacy.meetings.desc")}>
       {overview.meetings.length === 0 && <p className="mm-muted">{t("privacy.meetings.empty")}</p>}
-      <ul className="meeting-list">
+      <ul className="rows" data-testid="my-meetings">
         {overview.meetings.map((m) => (
-          <li key={m.meetingId} className="mm-stack" style={{ alignItems: "stretch" }}>
+          <li key={m.meetingId} className="rows__stack">
             <div className="mm-row" style={{ justifyContent: "space-between" }}>
-              <div className="mm-stack" style={{ gap: 2, minWidth: 0 }}>
-                <strong>{m.title}</strong>
-                <span className="mm-cap">{d(m.startsAt)} · {t(`privacy.meetings.role.${m.role}`)} · {m.mySegments > 0
+              <div className="row-main">
+                <span className="row-title">{m.title}</span>
+                <p className="meta"><span>{d(m.startsAt)}</span><span>{t(`privacy.meetings.role.${m.role}`)}</span><span>{m.mySegments > 0
                   ? `${t("privacy.meetings.count", { count: m.mySegments })} (${Object.entries(m.bySource).map(([k, n]) => `${n} ${t(`privacy.meetings.source.${k}`, { defaultValue: k })}`).join(", ")})`
-                  : t("privacy.meetings.count_zero")}{m.notMeReported > 0 && ` · ${t("privacy.meetings.reported", { count: m.notMeReported })}`}</span>
+                  : t("privacy.meetings.count_zero")}</span>{m.notMeReported > 0 && <span>{t("privacy.meetings.reported", { count: m.notMeReported })}</span>}</p>
               </div>
               {m.mySegments > 0 && (
                 <button type="button" className="mm-btn mm-btn--secondary" aria-expanded={open === m.meetingId} onClick={() => void show(m.meetingId)}>
@@ -195,7 +177,7 @@ function MeetingsCard({ client, overview, onChange, notify, fail }: {
                     <span>{s.text}</span>
                     <button type="button" className="mm-btn mm-btn--ghost btn-sm" onClick={async () => {
                       try { await client.notMe(s.id); setSegs(segs.filter((x) => x.id !== s.id)); onChange(); notify(t("privacy.meetings.notMeDone")); } catch (e) { fail(e); }
-                    }}><UserX size={14} aria-hidden />{t("privacy.meetings.notMe")}</button>
+                    }}>{t("privacy.meetings.notMe")}</button>
                   </li>
                 ))}
               </ul>
@@ -203,7 +185,7 @@ function MeetingsCard({ client, overview, onChange, notify, fail }: {
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }
 
@@ -217,9 +199,7 @@ function RequestsCard({ client, overview, onCreated, notify, fail }: {
   const [sending, setSending] = useState(false);
   const now = Date.now();
   return (
-    <section className="panel privacy-card mm-stack" aria-labelledby="pc-req">
-      <h2 id="pc-req" className="sec-title"><Inbox size={20} aria-hidden />{t("privacy.request.title")}</h2>
-      <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.request.desc", { hours: overview.dsrSlaHours })}</p>
+    <Section split id="pc-req" title={t("privacy.request.title")} intro={t("privacy.request.desc", { hours: overview.dsrSlaHours })}>
       <form className="mm-stack" onSubmit={async (e) => {
         e.preventDefault();
         setSending(true);
@@ -246,28 +226,28 @@ function RequestsCard({ client, overview, onCreated, notify, fail }: {
         </div>
         <button type="submit" className="mm-btn mm-btn--primary" style={{ alignSelf: "flex-start" }} disabled={sending || details.trim().length < 10}>{t("privacy.request.submit")}</button>
       </form>
-      <h3 className="sec-title">{t("privacy.request.list")}</h3>
+      <h3 className="sec-title" style={{ marginTop: "var(--space-3)" }}>{t("privacy.request.list")}</h3>
       {overview.requests.length === 0 ? <p className="mm-muted" style={{ margin: 0 }}>{t("privacy.request.empty")}</p> : (
-        <ul className="meeting-list" data-testid="dsr-list">
+        <ul className="rows" data-testid="dsr-list">
           {overview.requests.map((r) => {
             const left = Math.round((new Date(r.dueAt).getTime() - now) / 3600_000);
             const openish = r.status === "open" || r.status === "in_progress";
             return (
-              <li key={r.id} className="mm-stack" style={{ alignItems: "stretch" }}>
+              <li key={r.id} className="rows__stack">
                 <div className="mm-row" style={{ justifyContent: "space-between" }}>
-                  <strong>{t(`privacy.request.kinds.${r.kind}`)}{r.meetingTitle && <span className="mm-cap"> · {r.meetingTitle}</span>}</strong>
+                  <span className="row-title">{t(`privacy.request.kinds.${r.kind}`)}{r.meetingTitle && <span className="mm-cap">, {r.meetingTitle}</span>}</span>
                   <span className={`mm-status ${r.status === "done" ? "mm-status--granted" : r.status === "rejected" ? "mm-status--declined" : "mm-status--pending"}`}>{t(`privacy.request.status.${r.status}`)}</span>
                 </div>
                 <span className="mm-cap">{r.details}</span>
                 {openish
-                  ? <span className={`mm-cap ${left < 0 ? "late" : ""}`}>{t("privacy.request.due", { date: dt(r.dueAt) })} · {left < 0 ? t("privacy.request.late") : t("privacy.request.left", { hours: left })}</span>
+                  ? <p className={`meta ${left < 0 ? "late" : ""}`}><span>{t("privacy.request.due", { date: dt(r.dueAt) })}</span><span>{left < 0 ? t("privacy.request.late") : t("privacy.request.left", { hours: left })}</span></p>
                   : r.resolution && <span className="mm-cap"><b>{t("privacy.request.answer")}:</b> {r.resolution}</span>}
               </li>
             );
           })}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -281,9 +261,7 @@ function AccessCard({ client, fail }: { client: ReviewClient; fail: (e: unknown)
     return start !== undefined && end !== undefined ? `${base} (${t("privacy.access.seconds", { start, end })})` : base;
   };
   return (
-    <section className="panel privacy-card mm-stack" aria-labelledby="pc-acc">
-      <h2 id="pc-acc" className="sec-title"><History size={20} aria-hidden />{t("privacy.access.title")}</h2>
-      <p className="mm-cap" style={{ margin: 0 }}>{t("privacy.access.desc")}</p>
+    <Section split id="pc-acc" title={t("privacy.access.title")} intro={t("privacy.access.desc")}>
       {log === null ? (
         <button type="button" className="mm-btn mm-btn--secondary" style={{ alignSelf: "flex-start" }} onClick={() => void load()}>{t("privacy.access.load")}</button>
       ) : log.length === 0 ? <p className="mm-muted" style={{ margin: 0 }}>{t("privacy.access.empty")}</p> : (
@@ -294,6 +272,6 @@ function AccessCard({ client, fail }: { client: ReviewClient; fail: (e: unknown)
           </table>
         </div>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyRound, LogIn, Mail } from "lucide-react";
 import type { AuthConfig, ReviewClient } from "../api";
 import { useErrorText } from "../components/console";
 
@@ -70,8 +69,9 @@ export function AuthScreen({ client, config, loginError, tokenError, onAuthed, o
   );
 
   return (
-    <section className="panel mm-auth" aria-labelledby="auth-title">
-      <h1 id="auth-title" ref={headRef} tabIndex={-1} className="mm-h page-title">{heading}</h1>
+    <div className="auth">
+    <section className="mm-auth" aria-labelledby="auth-title">
+      <h1 id="auth-title" ref={headRef} tabIndex={-1} className="page-title">{heading}</h1>
       {passwordOn && mode !== "reset" && step === 1 && (
         <div className="mm-segmented" role="tablist" aria-label={t("auth.tabs")} onKeyDown={onTabKey}>
           <button type="button" role="tab" aria-selected={mode === "login"} tabIndex={mode === "login" ? 0 : -1} onClick={() => go("login")}>{t("auth.tabLogin")}</button>
@@ -94,7 +94,7 @@ export function AuthScreen({ client, config, loginError, tokenError, onAuthed, o
               {domains && mode !== "login" && <span id="email-hint" className="mm-field__hint">{t("auth.emailHint", { domains })}</span>}
             </div>
           ) : (
-            <p className="mm-cap" style={{ margin: 0 }}><Mail size={14} aria-hidden /> {email} · <button type="button" className="linkish" onClick={() => setStep(1)}>{t("auth.changeEmail")}</button></p>
+            <p className="mm-row mm-cap" style={{ margin: 0 }}><span>{t("auth.sentTo", { email })}</span><button type="button" className="linkish" onClick={() => setStep(1)}>{t("auth.changeEmail")}</button></p>
           )}
           {mode === "login" && pwField(t("auth.password"), "current-password")}
           {mode !== "login" && step === 2 && (<>
@@ -127,12 +127,12 @@ export function AuthScreen({ client, config, loginError, tokenError, onAuthed, o
       {config?.oidc && (<>
         {passwordOn && <div className="mm-divider">{t("auth.or")}</div>}
         <button type="button" className="mm-btn mm-btn--secondary" onClick={() => location.assign(`/auth/login?return_to=${encodeURIComponent(`/${location.hash || "#/"}`)}`)}>
-          <LogIn size={16} aria-hidden />{t("auth.sso")}</button>
+          {t("auth.sso")}</button>
       </>)}
 
       {config?.userTokens && (
         <form className="mm-stack" onSubmit={(e) => { e.preventDefault(); onToken(token.trim()); }} aria-labelledby="dev-title">
-          <h2 id="dev-title" className="sec-title"><KeyRound size={18} aria-hidden />{t("login.devTitle")}</h2>
+          <h2 id="dev-title" className="sec-title">{t("login.devTitle")}</h2>
           <p className="mm-cap" style={{ margin: 0 }}>{t("login.desc_dev")}</p>
           <label className="mm-field"><span className="mm-field__label">{t("login.token")}</span>
             <input className="mm-input" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
@@ -142,5 +142,10 @@ export function AuthScreen({ client, config, loginError, tokenError, onAuthed, o
       )}
       {config && !passwordOn && !config.oidc && !config.userTokens && <p className="mm-banner mm-banner--err">{t("login.none")}</p>}
     </section>
+    <aside className="auth__about" aria-labelledby="about-title">
+      <h2 id="about-title">{t("auth.about.title")}</h2>
+      <ul>{(["local", "voiceprint", "review", "retention"] as const).map((k) => <li key={k}>{t(`auth.about.${k}`)}</li>)}</ul>
+    </aside>
+    </div>
   );
 }

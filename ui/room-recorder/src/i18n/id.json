@@ -2,7 +2,7 @@
   "app": {
     "name": "MindMinutes",
     "room": "Perekam ruang rapat",
-    "mockEngine": "Mode demo · engine tiruan"
+    "mockEngine": "Mode demo, engine tiruan"
   },
   "pick": {
     "title": "Rapat hari ini",
@@ -14,7 +14,7 @@
   "checkin": {
     "title": "Check-in peserta",
     "summary": "{{granted}} dari {{present}} setuju",
-    "summaryWaiting": "{{granted}} dari {{present}} setuju · {{notYet}} belum",
+    "summaryWaiting": "{{granted}} dari {{present}} setuju, {{notYet}} belum",
     "present": "Hadir",
     "absent": "Tidak hadir",
     "granted": "Setuju",
@@ -59,9 +59,9 @@
     "armed": "Siap merekam",
     "recording": "Merekam",
     "paused": "Dijeda",
-    "pausedLate": "Dijeda · ada peserta baru",
+    "pausedLate": "Dijeda: ada peserta baru",
     "finishing": "Menyimpan…",
-    "manual": "Catatan manual · tanpa rekaman",
+    "manual": "Catatan manual, tanpa rekaman",
     "duration": "Durasi rekaman",
     "pause": "Jeda",
     "resume": "Lanjutkan",
@@ -87,9 +87,9 @@
     "kind_decision": "Keputusan",
     "kind_action": "Tugas",
     "kind_important": "Penting",
-    "toast": "{{kind}} ditandai · {{at}}",
+    "toast": "{{kind}} ditandai pada {{at}}",
     "undo": "Urungkan",
-    "shortcuts": "Pintasan: K · T · P"
+    "shortcuts": "Pintasan: K, T, P"
   },
   "quality": {
     "too_quiet": "Suara terdengar jauh. Letakkan perangkat di tengah meja.",
@@ -102,9 +102,9 @@
     "retry": "Unggah gagal, mencoba lagi otomatis"
   },
   "badge": {
-    "aiDefault": "Transkripsi lokal · Tanpa AI generatif",
-    "aiLocal": "Transkripsi lokal · Ringkasan AI lokal",
-    "aiManual": "Tanpa rekaman · Catatan manual",
+    "aiDefault": "Transkripsi lokal, tanpa AI generatif",
+    "aiLocal": "Transkripsi lokal, ringkasan AI lokal",
+    "aiManual": "Tanpa rekaman, catatan manual",
     "retention": "Audio dihapus otomatis {{days}} hari",
     "internal": "Diproses di server internal",
     "confidential": "Rapat rahasia"
@@ -119,11 +119,15 @@
   },
   "done": {
     "title": "Rapat selesai",
-    "recorded": "Rekaman {{duration}} · {{chunks}} potongan · {{marks}} tanda",
-    "manual": "Catatan manual · {{marks}} tanda",
+    "recorded": "Rekaman {{duration}}, {{chunks}} potongan, {{marks}} tanda",
+    "manual": "Catatan manual, {{marks}} tanda",
     "uploading": "Mengunggah sisa potongan… jangan tutup aplikasi.",
     "uploaded": "Semua rekaman sudah diunggah ke server internal dan dihapus dari perangkat.",
     "next": "Rapat berikutnya",
     "review": "Notulis akan menerima notifikasi saat draf notulen siap di-review."
+  },
+  "modal": {
+    "privacy": "Data pribadi",
+    "danger": "Tidak bisa dibatalkan"
   }
 }

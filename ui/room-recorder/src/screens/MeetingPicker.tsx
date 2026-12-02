@@ -26,7 +26,7 @@ export function MeetingPicker({ engine, roomId, onOpen }: { engine: EngineClient
               <span className="meeting-time">{new Date(m.startsAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
               <div className="mm-stack" style={{ gap: 2 }}>
                 <strong>{m.title}</strong>
-                <span className="mm-cap">{m.roomName} · {m.participants.length} peserta</span>
+                <span className="mm-cap">{m.roomName}, {m.participants.length} peserta</span>
               </div>
               {m.sensitivity === "confidential" && <span className="mm-badge mm-badge--privacy"><ShieldAlert size={16} aria-hidden />{t("pick.confidential")}</span>}
             </div>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AudioLines } from "lucide-react";
 import { createEngine, ROOM_ID, type BookmarkKind, type EngineClient, type Meeting, type Participant } from "./engine";
 import { canRecord, elapsedMs, initialState, reducer } from "./recorder/machine";
 import { EncryptedChunkStore, type ChunkStoreLike } from "./recorder/chunkStore";
@@ -124,7 +123,7 @@ export default function App({ engine: injectedEngine, store: injectedStore }: Ap
   return (
     <div className="app">
       <header className="app__bar">
-        <span className="app__brand"><AudioLines size={22} aria-hidden />{t("app.name")} <span className="mm-cap">· {t("app.room")}</span></span>
+        <span className="mm-row" style={{ gap: "var(--space-3)" }}><span className="app__brand">{t("app.name")}</span><span className="mm-cap">{t("app.room")}</span></span>
         {engine.mode === "mock" && <span className="mm-badge mm-badge--warning">{t("app.mockEngine")}</span>}
       </header>
       <main className="app__main">

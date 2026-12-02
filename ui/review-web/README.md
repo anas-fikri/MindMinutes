@@ -1,6 +1,6 @@
 # ui/review-web — Aplikasi web MindMinutes (React)
 
-> Status: **v0.3.1 jalan**, dengan mock engine (default) atau engine sungguhan. Verifikasi:
+> Status: **v0.4 jalan** (tampilan "dokumen kerja", design system v0.4 §4.25), dengan mock engine (default) atau engine sungguhan. Verifikasi:
 > - 16 unit test; e2e wizard sidik suara memakai mikrofon tiruan Chromium (file WAV sebagai input)
 > - e2e mock + axe (terang & gelap, desktop & ponsel): masuk/daftar, review → terbit, Privasi Saya, konsol Admin & DPO
 > - integrasi browser ↔ engine dengan **masuk email** (`tests/e2e/integration-email.spec.ts`): daftar dengan kode dari email, batas domain, konsol Admin & DPO, jawaban DSR sampai ke pemohon, reset sandi, pendaftaran ditutup
@@ -70,7 +70,7 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:5174. Tanpa `VITE_ENGINE_URL`, app memakai engine tiruan (badge "Mode demo · data contoh").
+Buka http://localhost:5174. Tanpa `VITE_ENGINE_URL`, app memakai engine tiruan (badge "Mode demo, data contoh").
 
 Ke engine sungguhan dengan login SSO (IdP tiruan untuk dev, lihat `engine/README.md`):
 

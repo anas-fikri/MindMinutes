@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertOctagon, Check, Clock, Copy, KeyRound, TriangleAlert } from "lucide-react";
+import { Copy } from "lucide-react";
 import { ApiError, type SlaState } from "../api";
 import { Modal } from "./common";
 
@@ -15,9 +15,8 @@ export function slaInfo(dueAt: string, status: string, resolvedAt: string | null
 export function SlaBadge({ dueAt, status, resolvedAt }: { dueAt: string; status: string; resolvedAt: string | null }) {
   const { t } = useTranslation();
   const s = slaInfo(dueAt, status, resolvedAt);
-  const Icon = s.state === "overdue" ? AlertOctagon : s.state === "done" ? Check : Clock;
   const date = s.date ? new Date(s.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "";
-  return <span className={`mm-sla mm-sla--${s.state}`}><Icon size={14} aria-hidden />{t(`console.sla.${s.state}`, { hours: s.hours, date })}</span>;
+  return <span className={`mm-sla mm-sla--${s.state}`}>{t(`console.sla.${s.state}`, { hours: s.hours, date })}</span>;
 }
 
 /** Aksi permanen: ketik kata kunci (default HAPUS) sebelum tombol aktif (design system §4.24). */
@@ -29,7 +28,7 @@ export function DestructiveConfirm({ open, title, description, confirmLabel, key
   useEffect(() => { if (!open) setTyped(""); }, [open]);
   const ok = typed.replace(/\s+/g, "").toUpperCase() === keyword.toUpperCase();
   return (
-    <Modal tone="danger" open={open} onOpenChange={(v) => { if (!v) onCancel(); }} title={title} description={description} icon={<TriangleAlert size={20} aria-hidden />}>
+    <Modal tone="danger" open={open} onOpenChange={(v) => { if (!v) onCancel(); }} title={title} description={description}>
       <form className="mm-stack" onSubmit={(e) => { e.preventDefault(); if (ok && !busy) onConfirm(); }}>
         <label className="mm-field">
           <span className="mm-field__label">{t("console.typeToConfirm", { word: keyword })}</span>
@@ -56,7 +55,7 @@ export function OneTimeSecret({ open, title, secret, onDone }: { open: boolean; 
     }
   };
   return (
-    <Modal open={open} onOpenChange={() => undefined} title={title} description={t("console.secretWarn")} icon={<KeyRound size={20} aria-hidden />}>
+    <Modal open={open} onOpenChange={() => undefined} title={title} description={t("console.secretWarn")}>
       <div className="mm-secret" data-testid="one-time-secret">
         <code ref={codeRef}>{secret}</code>
         <button type="button" className="mm-btn mm-btn--secondary" onClick={() => void copy()}><Copy size={16} aria-hidden />{copied ? t("console.copied") : t("console.copy")}</button>
@@ -92,12 +91,12 @@ export function useErrorText(prefix: string) {
   };
 }
 
-export function Section({ title, intro, children, id }: { title: string; intro?: string; children: ReactNode; id: string }) {
+/** Bagian halaman: garis di atas, judul + catatan singkat. split = judul di kolom kiri (≥900 px). */
+export function Section({ title, intro, children, id, split }: { title: string; intro?: string; children: ReactNode; id: string; split?: boolean }) {
   return (
-    <section className="panel mm-stack" aria-labelledby={id}>
-      <h2 id={id} className="mm-h">{title}</h2>
-      {intro && <p className="mm-cap" style={{ margin: 0 }}>{intro}</p>}
-      {children}
+    <section className={`sec${split ? " sec--split" : ""}`} aria-labelledby={id}>
+      <div className="sec__head"><h2 id={id}>{title}</h2>{intro && <p>{intro}</p>}</div>
+      <div className="sec__body">{children}</div>
     </section>
   );
 }

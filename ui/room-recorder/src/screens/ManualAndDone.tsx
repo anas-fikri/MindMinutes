@@ -35,7 +35,7 @@ export function ManualNotesScreen({ meeting, elapsedMs, bookmarks, onMark, onSav
       <MarkButtons onMark={(k) => { onMark(k, markNote.trim() || undefined); setMarkNote(""); }} />
       {bookmarks.length > 0 && (
         <ul className="mm-stack" style={{ margin: 0, paddingLeft: "var(--space-5)" }}>
-          {bookmarks.map((b) => <li key={b.id}><span className="mm-num">{formatDuration(b.at * 1000)}</span> · {t(`mark.kind_${b.kind}`)}{b.note ? `: ${b.note}` : ""}</li>)}
+          {bookmarks.map((b) => <li key={b.id}><span className="mm-num">{formatDuration(b.at * 1000)}</span> {t(`mark.kind_${b.kind}`)}{b.note ? `: ${b.note}` : ""}</li>)}
         </ul>
       )}
       <label className="mm-stack" style={{ gap: 4 }}>
@@ -55,7 +55,7 @@ export function DoneScreen({ mode, elapsedMs, chunks, marks, upload, onNext }: {
   const { t } = useTranslation();
   const uploading = mode === "recorded" && (upload.pending > 0 || upload.uploading || upload.failures > 0);
   return (
-    <section className="panel mm-stack" style={{ maxWidth: 640, margin: "0 auto", gap: "var(--space-4)" }} aria-labelledby="done-title">
+    <section className="mm-stack" style={{ maxWidth: 640, gap: "var(--space-4)" }} aria-labelledby="done-title">
       <h1 id="done-title" className="mm-h" style={{ fontSize: 24, lineHeight: "32px" }}>{t("done.title")}</h1>
       <p style={{ margin: 0 }}>
         {mode === "recorded" ? t("done.recorded", { duration: formatDuration(elapsedMs), chunks, marks }) : t("done.manual", { marks })}

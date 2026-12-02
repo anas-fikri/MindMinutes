@@ -64,7 +64,7 @@ export function CheckInScreen({ engine, meeting, participants, rejected, busy, o
         <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setAddOpen(true)}><UserPlus size={18} aria-hidden />{t("checkin.addGuest")}</button>
         {waitingGuests.map((g) => (
           <button key={g.id} type="button" className="mm-btn mm-btn--secondary" onClick={() => void openQr(g)}>
-            <QrCode size={18} aria-hidden />{t("checkin.guestQr")} · {g.displayName}
+            <QrCode size={18} aria-hidden />{t("checkin.guestQr")}: {g.displayName}
           </button>
         ))}
         <button type="button" className="mm-btn mm-btn--secondary" disabled={!waiting.length} onClick={() => setVerbalOpen(true)}>

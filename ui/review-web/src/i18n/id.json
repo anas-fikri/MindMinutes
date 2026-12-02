@@ -1,8 +1,7 @@
 {
   "app": {
     "name": "MindMinutes",
-    "sub": "Review notulen",
-    "mock": "Mode demo · data contoh",
+    "mock": "Mode demo, data contoh",
     "logout": "Keluar",
     "navMeetings": "Rapat saya",
     "navPrivacy": "Privasi Saya",
@@ -64,13 +63,14 @@
     "saved": "Tersimpan",
     "readOnly": "Notulen sudah terbit. Draf terkunci.",
     "audioGone": "Audio sudah dihapus sesuai retensi.",
-    "loading": "Memuat draf…"
+    "loading": "Memuat draf…",
+    "participantCount": "{{count}} peserta"
   },
   "queue": {
     "title": "Perlu dicek",
     "progress": "{{done}} dari {{total}} selesai",
     "empty": "Semua hal sudah dicek. Notulen siap diterbitkan.",
-    "keys": "Keyboard: J/K pindah · Enter aksi utama · E edit · Spasi putar 5 dtk",
+    "keys": "Keyboard: J/K pindah, Enter aksi utama, E edit, Spasi putar 5 detik",
     "more": "Tampilkan semua ({{count}})",
     "less": "Ringkas"
   },
@@ -83,7 +83,7 @@
     "manualFix": "Diedit notulis",
     "edit": "Edit teks",
     "save": "Simpan",
-    "medium": "Keyakinan sedang · perlu cek"
+    "medium": "Keyakinan sedang, perlu dicek"
   },
   "chip": {
     "voiceprint": "dikenali dari sidik suara",
@@ -96,9 +96,6 @@
   "cand": {
     "decision": "Keputusan",
     "action": "Tugas",
-    "bookmark": "Ditandai",
-    "rule": "Aturan",
-    "manual": "Notulis",
     "suggested": "Saran",
     "confirmed": "Dikonfirmasi",
     "pic": "PIC",
@@ -112,48 +109,56 @@
     "save": "Simpan",
     "needPic": "Pilih PIC dulu sebelum mengonfirmasi tugas.",
     "source": "Sumber",
-    "dismissed": "Diabaikan"
+    "dismissed": "Diabaikan",
+    "origins": {
+      "bookmark": "Ditandai di ruang rapat",
+      "rule": "Dari aturan kata kunci",
+      "manual": "Ditambahkan notulis"
+    }
   },
   "rename": {
     "title": "Siapa pembicara ini?",
     "desc": "Nama berlaku untuk semua ucapan {{name}} ({{count}} ucapan). Tidak membuat sidik suara.",
     "custom": "Nama lain (mis. tamu)",
     "submit": "Simpan nama",
-    "cancel": "Batal"
+    "cancel": "Batal",
+    "guest": "tamu"
   },
   "publish": {
     "title": "Siap diterbitkan?",
     "button": "Terbitkan notulen",
-    "hint": "Aktif setelah semua item wajib terpenuhi · penerbit dicatat di audit",
+    "hint": "Aktif setelah semua item wajib terpenuhi. Nama penerbit dicatat di audit.",
     "done": "Notulen terbit (versi {{v}})",
     "confirmTitle": "Terbitkan notulen?",
     "confirmDesc": "Notulen dikirim ke {{n}} peserta hadir. Setelah terbit, draf terkunci. Koreksi berikutnya menjadi versi baru.",
     "confirm": "Terbitkan",
-    "cancel": "Kembali"
+    "cancel": "Kembali",
+    "left": "{{count}} belum"
   },
   "mom": {
-    "publishedBy": "Diterbitkan {{who}} · {{when}} · versi {{v}}",
+    "publishedBy": "Diterbitkan {{who}}, {{when}}, versi {{v}}",
     "noDecisions": "Tidak ada keputusan.",
     "noActions": "Tidak ada tugas.",
     "task": "Tugas",
     "owner": "PIC",
     "due": "Tenggat",
-    "back": "Rapat saya"
+    "back": "Rapat saya",
+    "participants": "Peserta: {{names}}"
   },
   "badge": {
-    "aiDefault": "Transkripsi lokal · Tanpa AI generatif",
-    "aiManual": "Tanpa rekaman · Catatan manual",
+    "aiDefault": "Transkripsi lokal, tanpa AI generatif",
+    "aiManual": "Tanpa rekaman, catatan manual",
     "retention": "Audio dihapus otomatis {{days}} hari setelah rapat",
-    "confidential": "Rapat rahasia · audio dihapus saat terbit"
+    "confidential": "Rapat rahasia: audio dihapus saat terbit",
+    "localAi": "Ringkasan AI lokal"
   },
   "err": {
     "generic": "Terjadi kesalahan: {{msg}}"
   },
   "privacy": {
     "title": "Privasi Saya",
-    "intro": "Data pribadi Anda di MindMinutes dan hak Anda atasnya (UU No. 27/2022). Perubahan di sini berlaku seketika dan tercatat.",
     "loading": "Memuat data Anda…",
-    "processing": "Diproses di server internal perusahaan · tidak dikirim ke layanan luar",
+    "processing": "Diproses di server internal perusahaan, tidak dikirim ke layanan luar.",
     "vp": {
       "title": "Sidik suara",
       "desc": "Dipakai agar nama Anda muncul otomatis di notulen. Data biometrik, disimpan terenkripsi terpisah.",
@@ -391,6 +396,14 @@
       "mail_failed": "Email tidak bisa dikirim saat ini. Coba lagi nanti.",
       "csrf": "Permintaan ditolak. Muat ulang halaman lalu coba lagi.",
       "default": "Terjadi kesalahan. Coba lagi."
+    },
+    "sentTo": "Kode dikirim ke {{email}}.",
+    "about": {
+      "title": "Tentang MindMinutes",
+      "local": "Rekaman rapat diproses di server kantor, tidak dikirim ke layanan luar.",
+      "voiceprint": "Nama pembicara dikenali dari sidik suara hanya bila pemiliknya setuju.",
+      "review": "Notulis memeriksa setiap keputusan dan tugas sebelum notulen diterbitkan.",
+      "retention": "Audio rapat dihapus otomatis setelah masa simpan berakhir."
     }
   },
   "console": {
@@ -412,7 +425,6 @@
   },
   "dpo": {
     "title": "Konsol DPO",
-    "intro": "Awasi pemenuhan hak subjek data dan jejak audit. Admin TI tidak melihat halaman ini.",
     "navRequests": "Permintaan hak subjek data",
     "navAudit": "Log audit",
     "stats": {
@@ -435,7 +447,7 @@
     "close": "Tutup",
     "detailTitle": "Permintaan dari {{name}}",
     "contact": "Kontak pemohon",
-    "submitted": "Diajukan {{date}} · tenggat {{due}}",
+    "submitted": "Diajukan {{date}}, tenggat {{due}}",
     "start": "Mulai proses",
     "done": "Selesai",
     "reject": "Tolak",
@@ -464,7 +476,6 @@
   },
   "admin": {
     "title": "Konsol Admin",
-    "intro": "Kelola akses, perangkat ruangan, dan glosarium. Log audit & isi permintaan hak subjek data hanya untuk DPO.",
     "navUsers": "Pengguna",
     "navDomains": "Domain & pendaftaran",
     "navDevices": "Perangkat ruangan",
@@ -676,5 +687,9 @@
       "receipt": "Unduh tanda terima persetujuan",
       "back": "Kembali ke Privasi Saya"
     }
+  },
+  "modal": {
+    "privacy": "Data pribadi",
+    "danger": "Tidak bisa dibatalkan"
   }
 }

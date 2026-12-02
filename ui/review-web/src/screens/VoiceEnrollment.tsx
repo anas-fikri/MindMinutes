@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Fingerprint, Mic as MicIcon, RotateCcw, Square, TriangleAlert } from "lucide-react";
 import { debounceIssue, type QualityIssue } from "../../../shared/audio/quality";
 import { ApiError, type EnrollQuality, type PrivacyOverview, type ReviewClient } from "../api";
 import { micErrorOf, openMic, type Mic, type MicError, type Recording } from "../voice/capture";
@@ -105,7 +104,7 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
   const meter = (
     <div className="mm-stack" style={{ gap: 4 }}>
       <div className="vu" role="meter" aria-label={t("voice.mic.level")} aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.max(-60, Math.round(level))}
-        aria-valuetext={`${Math.round(level)} dB · ${t(`voice.coach.${issue}`)}`}>
+        aria-valuetext={`${Math.round(level)} dB, ${t(`voice.coach.${issue}`)}`}>
         <i style={{ width: `${Math.max(0, Math.min(100, ((level + 60) / 60) * 100))}%` }} data-issue={issue} />
       </div>
       <span className={`mm-cap coach coach--${issue}`} aria-live="polite">{issue === "ok" ? "" : t(`voice.coach.${issue}`)}</span>
@@ -116,16 +115,14 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
   );
 
   return (
-    <section className="panel mm-stack privacy-card voice" style={{ maxWidth: 760, margin: "0 auto", gap: "var(--space-4)" }} aria-labelledby="voice-h">
-      <div className="mm-row" style={{ justifyContent: "space-between" }}>
-        <span className="mm-cap"><Fingerprint size={16} aria-hidden /> {t("voice.title")} · {t("voice.step", { n: STEP_NO[step], total: TOTAL })}</span>
-      </div>
+    <section className="mm-stack voice" style={{ gap: "var(--space-4)" }} aria-labelledby="voice-h">
+      <p className="meta"><span>{t("voice.title")}</span><span>{t("voice.step", { n: STEP_NO[step], total: TOTAL })}</span></p>
       <div className="mm-progress" role="progressbar" aria-label={t("voice.title")} aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={STEP_NO[step]}>
         <i style={{ width: `${(STEP_NO[step] / TOTAL) * 100}%` }} />
       </div>
 
       {step === "intro" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.intro.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.intro.heading")}</h1>
         <p style={{ margin: 0 }}>{t("voice.intro.lead")}</p>
         <ul className="voice-points">{(t("voice.intro.points", { returnObjects: true }) as string[]).map((p) => <li key={p}>{p}</li>)}</ul>
         <p className="mm-cap" style={{ margin: 0 }}>{t("voice.intro.need")}</p>
@@ -133,7 +130,7 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
       </>)}
 
       {step === "consent" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.consent.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.consent.heading")}</h1>
         <p style={{ margin: 0 }}>{t("voice.consent.lead")}</p>
         <dl className="kv consent-kv">
           {Object.entries(t("voice.consent.rows", { returnObjects: true }) as Record<string, [string, string]>).map(([k, [label, value]]) => (
@@ -150,14 +147,14 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
       </>)}
 
       {step === "mic" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.mic.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.mic.heading")}</h1>
         <p style={{ margin: 0 }}>{t("voice.mic.lead")}</p>
         {meter}
         {ambientLeft !== null
-          ? <p className="mm-banner mm-banner--info" role="status"><MicIcon size={18} aria-hidden />{t("voice.mic.measuring", { s: ambientLeft })}</p>
+          ? <p className="mm-banner mm-banner--info" role="status">{t("voice.mic.measuring", { s: ambientLeft })}</p>
           : ambient && (ambientWarn
-            ? <p className="mm-banner mm-banner--warn" role="status"><TriangleAlert size={18} aria-hidden />{t("voice.mic.quietWarn")}</p>
-            : <p className="mm-banner mm-banner--ok" role="status"><CheckCircle2 size={18} aria-hidden />{t("voice.mic.quietOk")}</p>)}
+            ? <p className="mm-banner mm-banner--warn" role="status">{t("voice.mic.quietWarn")}</p>
+            : <p className="mm-banner mm-banner--ok" role="status">{t("voice.mic.quietOk")}</p>)}
         <div className="mm-row">
           <button type="button" className={`mm-btn ${ambient ? "mm-btn--secondary" : "mm-btn--primary"}`} disabled={ambientLeft !== null} onClick={() => void measureAmbient()}>
             {ambient ? t("voice.mic.remeasure") : t("voice.mic.measure")}</button>
@@ -167,17 +164,17 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
       </>)}
 
       {step === "record" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.record.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.record.heading")}</h1>
         <p className="mm-cap" style={{ margin: 0 }}>{t("voice.record.lead")}</p>
         <blockquote className="reading" lang="id">{t("voice.record.text")}</blockquote>
         {meter}
         <p className="mm-num timer" aria-live="off" data-testid="voice-timer">{t("voice.record.elapsed", { s: secs, max: MAX_S })}</p>
         <div className="mm-row">
           {elapsed === null
-            ? <button type="button" className="mm-btn mm-btn--primary" onClick={startReading}><MicIcon size={16} aria-hidden />{t("voice.record.start")}</button>
+            ? <button type="button" className="mm-btn mm-btn--primary" onClick={startReading}>{t("voice.record.start")}</button>
             : (<>
-              <button type="button" className="mm-btn mm-btn--primary" disabled={secs < MIN_S} onClick={() => rec.current?.stop()}><Square size={16} aria-hidden />{t("voice.record.finish")}</button>
-              <button type="button" className="mm-btn mm-btn--secondary" onClick={restart}><RotateCcw size={16} aria-hidden />{t("voice.record.restart")}</button>
+              <button type="button" className="mm-btn mm-btn--primary" disabled={secs < MIN_S} onClick={() => rec.current?.stop()}>{t("voice.record.finish")}</button>
+              <button type="button" className="mm-btn mm-btn--secondary" onClick={restart}>{t("voice.record.restart")}</button>
             </>)}
           {notNow}
         </div>
@@ -185,23 +182,23 @@ export function VoiceEnrollment({ client, onExit, notify }: { client: ReviewClie
       </>)}
 
       {step === "processing" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.record.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.record.heading")}</h1>
         <p className="mm-banner mm-banner--info" role="status" aria-busy="true">{t("voice.processing")}</p>
       </>)}
 
       {step === "reject" && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title">{t("voice.reject.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.reject.heading")}</h1>
         <p className="mm-banner mm-banner--warn" role="alert" data-reason={reason ?? ""}>
-          <TriangleAlert size={18} aria-hidden />{t(`voice.reject.reasons.${reason}`, { defaultValue: t("voice.reject.reasons.default") })}</p>
+          {t(`voice.reject.reasons.${reason}`, { defaultValue: t("voice.reject.reasons.default") })}</p>
         <div className="mm-row">
           {reason !== "too_many_attempts" && reason !== "voiceprint_unavailable" && reason !== "notice_outdated" &&
-            <button type="button" className="mm-btn mm-btn--primary" onClick={retry}><RotateCcw size={16} aria-hidden />{t("voice.reject.retry")}</button>}
+            <button type="button" className="mm-btn mm-btn--primary" onClick={retry}>{t("voice.reject.retry")}</button>}
           {notNow}
         </div>
       </>)}
 
       {step === "done" && result && (<>
-        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="mm-h page-title"><CheckCircle2 size={24} aria-hidden className="ok-icon" /> {t("voice.done.heading")}</h1>
+        <h1 id="voice-h" ref={headRef} tabIndex={-1} className="page-title">{t("voice.done.heading")}</h1>
         <p style={{ margin: 0 }}>{t("voice.done.lead")}</p>
         {typeof result.quality.speech_s === "number" && <p className="mm-cap" style={{ margin: 0 }}>{t("voice.done.speech", { s: Math.round(result.quality.speech_s) })}</p>}
         <div className="mm-row">

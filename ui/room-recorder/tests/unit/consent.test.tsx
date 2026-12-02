@@ -15,7 +15,7 @@ describe("ConsentCheckIn", () => {
     expect(within(rows[1]!).getByText("Belum setuju")).toBeInTheDocument();
     expect(within(rows[2]!).getByText("Belum setuju")).toBeInTheDocument();
     expect(screen.queryByText(/menolak|tidak setuju/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId("consent-summary")).toHaveTextContent("1 dari 3 setuju · 2 belum");
+    expect(screen.getByTestId("consent-summary")).toHaveTextContent("1 dari 3 setuju, 2 belum");
   });
 });
 

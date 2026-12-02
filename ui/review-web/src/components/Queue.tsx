@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Send, TriangleAlert } from "lucide-react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
 import type { PublishCheck } from "../api/types";
 import type { QueueItem } from "../review/queue";
 
@@ -15,16 +15,16 @@ export function ReviewQueue({ items, total, focusedKey, onSelect }: { items: Que
   const focusedAt = items.findIndex((i) => i.key === focusedKey);
   const shown = expanded ? items.length : Math.max(COLLAPSED, focusedAt + 1);
   return (
-    <section className="panel mm-stack" aria-labelledby="q-title">
+    <section className="mm-stack" aria-labelledby="q-title">
       <div className="mm-row" style={{ justifyContent: "space-between" }}>
-        <h2 id="q-title" className="mm-h">{t("queue.title")}</h2>
+        <h2 id="q-title" className="col-title" style={{ margin: 0 }}>{t("queue.title")}</h2>
         <span className="mm-cap mm-num" data-testid="queue-progress">{t("queue.progress", { done, total })}</span>
       </div>
       <div className="mm-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={t("queue.title")}>
         <i style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
       </div>
       {items.length === 0 ? (
-        <p className="mm-banner mm-banner--ok" role="status"><CheckCircle2 size={18} aria-hidden />{t("queue.empty")}</p>
+        <p className="mm-banner mm-banner--ok" role="status">{t("queue.empty")}</p>
       ) : (
         <ul className="mm-queue" aria-label={t("queue.title")}>
           {items.slice(0, shown).map((it, i) => (
@@ -39,7 +39,7 @@ export function ReviewQueue({ items, total, focusedKey, onSelect }: { items: Que
         </ul>
       )}
       {items.length > COLLAPSED && (
-        <button type="button" className="mm-btn mm-btn--ghost" style={{ alignSelf: "flex-start" }} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+        <button type="button" className="linkish" style={{ alignSelf: "flex-start" }} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
           {expanded ? t("queue.less") : t("queue.more", { count: items.length })}
         </button>
       )}
@@ -53,16 +53,16 @@ export function PublishGate({ check, busy, readOnly, onPublish }: { check: Publi
   const { t } = useTranslation();
   if (readOnly) return null;
   return (
-    <section className="panel mm-stack" aria-labelledby="pg-title">
-      <h2 id="pg-title" className="mm-h">{t("publish.title")}</h2>
+    <section className="mm-stack" aria-labelledby="pg-title" style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-4)" }}>
+      <h2 id="pg-title" className="sec-title">{t("publish.title")}</h2>
       <ul className="mm-checklist">
         {(check?.checks ?? []).map((c) => (
           <li key={c.id} data-ok={c.ok}>{c.ok ? <CheckCircle2 size={18} aria-hidden className="ok" /> : <TriangleAlert size={18} aria-hidden className="warn" />}
-            <span>{c.label}{!c.ok && c.count > 0 && ` · ${c.count} belum`}</span></li>
+            <span>{c.label}{!c.ok && c.count > 0 && <span className="mm-cap"> ({t("publish.left", { count: c.count })})</span>}</span></li>
         ))}
       </ul>
       <div className="mm-row">
-        <button type="button" className="mm-btn mm-btn--primary" disabled={!check?.ok || busy} onClick={onPublish}><Send size={16} aria-hidden />{t("publish.button")}</button>
+        <button type="button" className="mm-btn mm-btn--primary" disabled={!check?.ok || busy} onClick={onPublish}>{t("publish.button")}</button>
         <span className="mm-cap">{t("publish.hint")}</span>
       </div>
     </section>

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Gavel, ListChecks, NotebookPen, Server, ShieldAlert, Star, Timer, TriangleAlert } from "lucide-react";
+import { Gavel, ListChecks, NotebookPen, Star, Timer, TriangleAlert } from "lucide-react";
 import type { AiUsage, BookmarkKind } from "../engine/types";
 import type { QualityIssue } from "../recorder/quality";
 import { formatDuration } from "../recorder/hooks";
@@ -27,13 +27,12 @@ export function RecordingIndicator({ state, elapsedMs, size = "md" }: { state: I
 export function StatusBadges({ aiUsage, retentionDays, confidential }: { aiUsage: AiUsage; retentionDays?: number; confidential?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="mm-row">
+    <div className="mm-row" style={{ gap: "var(--space-1) var(--space-4)" }}>
       <span className={`mm-badge${aiUsage === "local-ai" ? " mm-badge--ai" : ""}`}>
-        {aiUsage === "manual" ? <NotebookPen {...ICON} /> : <Server {...ICON} />}
         {t(aiUsage === "local-ai" ? "badge.aiLocal" : aiUsage === "manual" ? "badge.aiManual" : "badge.aiDefault")}
       </span>
-      {retentionDays !== undefined && <span className="mm-badge"><Timer {...ICON} />{t("badge.retention", { days: retentionDays })}</span>}
-      {confidential && <span className="mm-badge mm-badge--privacy"><ShieldAlert {...ICON} />{t("badge.confidential")}</span>}
+      {retentionDays !== undefined && <span className="mm-badge">{t("badge.retention", { days: retentionDays })}</span>}
+      {confidential && <span className="mm-badge mm-badge--privacy">{t("badge.confidential")}</span>}
     </div>
   );
 }

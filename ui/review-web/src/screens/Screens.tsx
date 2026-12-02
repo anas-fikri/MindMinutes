@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Calendar, Gavel, ListChecks, User } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { ApiError, type MeetingSummary, type Minutes, type ReviewClient } from "../api";
 import { formatDate } from "../review/queue";
 
@@ -16,18 +16,18 @@ export function MeetingList({ client, onOpen, onView }: { client: ReviewClient; 
     ["list.published", items.filter((m) => m.status === "published")],
   ];
   return (
-    <div className="mm-stack" style={{ gap: "var(--space-6)" }}>
-      <h1 className="mm-h page-title">{t("list.title")}</h1>
+    <div className="mm-stack" style={{ gap: "var(--space-6)", maxWidth: 1040 }}>
+      <h1 className="page-title">{t("list.title")}</h1>
       {items.length === 0 && <p className="mm-muted">{t("list.empty")}</p>}
       {groups.filter(([, g]) => g.length).map(([label, g]) => (
-        <section key={label} className="mm-stack" aria-labelledby={`g-${label}`}>
-          <h2 id={`g-${label}`} className="mm-h">{t(label)}</h2>
-          <ul className="meeting-list">
+        <section key={label} className="mm-stack" style={{ gap: "var(--space-2)" }} aria-labelledby={`g-${label}`}>
+          <h2 id={`g-${label}`} className="sec-title">{t(label)} <span className="mm-cap mm-num">{g.length}</span></h2>
+          <ul className="rows">
             {g.map((m) => (
               <li key={m.id}>
-                <div className="mm-stack" style={{ gap: 2, minWidth: 0 }}>
-                  <strong>{m.title}</strong>
-                  <span className="mm-cap"><Calendar size={14} aria-hidden /> {formatDate(m.startsAt)} · {m.roomName}{m.mode === "manual_notes" ? ` · ${t("list.manual")}` : ""}</span>
+                <div className="row-main">
+                  <span className="row-title">{m.title}</span>
+                  <p className="meta"><span>{formatDate(m.startsAt)}</span><span>{m.roomName}</span>{m.mode === "manual_notes" && <span>{t("list.manual")}</span>}</p>
                 </div>
                 <div className="mm-row">
                   {m.status === "ready_for_review" && m.pendingItems > 0 && <span className="mm-badge mm-badge--warning">{t("list.pending", { count: m.pendingItems })}</span>}
@@ -52,26 +52,26 @@ export function MinutesView({ client, meetingId, onBack }: { client: ReviewClien
   if (!mom) return <p className="mm-muted" aria-busy="true">…</p>;
   const s = mom.snapshot;
   return (
-    <article className="panel mm-stack minutes" style={{ maxWidth: 860, margin: "0 auto", gap: "var(--space-5)" }} aria-labelledby="mom-h">
-      <button type="button" className="mm-btn mm-btn--ghost" style={{ alignSelf: "flex-start", paddingLeft: 0 }} onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("mom.back")}</button>
-      <header className="mm-stack" style={{ gap: 4 }}>
-        <h1 id="mom-h" className="mm-h page-title">{s.title}</h1>
-        <span className="mm-cap">{formatDate(s.startsAt)} · {s.roomName}</span>
-        <span className="mm-cap">{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</span>
-        <span className="mm-cap">Peserta: {s.participants.join(", ")}</span>
+    <article className="mm-stack minutes" style={{ gap: "var(--space-2)" }} aria-labelledby="mom-h">
+      <button type="button" className="mm-btn mm-btn--ghost back" onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("mom.back")}</button>
+      <header className="page-head">
+        <h1 id="mom-h" className="page-title">{s.title}</h1>
+        <p className="meta"><span>{formatDate(s.startsAt)}</span><span>{s.roomName}</span></p>
+        <p className="meta">{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</p>
+        <p className="meta">{t("mom.participants", { names: s.participants.join(", ") })}</p>
       </header>
-      {s.agenda.length > 0 && <section><h2 className="sec-title">{t("review.agenda")}</h2><ul>{s.agenda.map((a, i) => <li key={i}>{a}</li>)}</ul></section>}
-      <section><h2 className="sec-title"><Gavel size={18} aria-hidden />{t("review.decisions")}</h2>
+      {s.agenda.length > 0 && <section className="sec"><h2 className="sec-title">{t("review.agenda")}</h2><ul>{s.agenda.map((a, i) => <li key={i}>{a}</li>)}</ul></section>}
+      <section className="sec"><h2 className="sec-title">{t("review.decisions")}</h2>
         {s.decisions.length ? <ol>{s.decisions.map((d, i) => <li key={i}>{d.text}</li>)}</ol> : <p className="mm-muted">{t("mom.noDecisions")}</p>}</section>
-      <section><h2 className="sec-title"><ListChecks size={18} aria-hidden />{t("review.actions")}</h2>
+      <section className="sec"><h2 className="sec-title">{t("review.actions")}</h2>
         {s.actions.length ? (
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("review.actions")}><table className="mom-table">
             <thead><tr><th scope="col">{t("mom.task")}</th><th scope="col">{t("mom.owner")}</th><th scope="col">{t("mom.due")}</th></tr></thead>
-            <tbody>{s.actions.map((a, i) => <tr key={i}><td>{a.text}</td><td><User size={14} aria-hidden /> {a.owner ?? "—"}</td><td className="mm-num">{formatDate(a.due)}</td></tr>)}</tbody>
+            <tbody>{s.actions.map((a, i) => <tr key={i}><td>{a.text}</td><td>{a.owner ?? "—"}</td><td className="mm-num">{formatDate(a.due)}</td></tr>)}</tbody>
           </table></div>
         ) : <p className="mm-muted">{t("mom.noActions")}</p>}
       </section>
-      {s.notes && <section><h2 className="sec-title">{t("review.notes")}</h2><p style={{ whiteSpace: "pre-wrap" }}>{s.notes}</p></section>}
+      {s.notes && <section className="sec"><h2 className="sec-title">{t("review.notes")}</h2><p style={{ whiteSpace: "pre-wrap" }}>{s.notes}</p></section>}
     </article>
   );
 }

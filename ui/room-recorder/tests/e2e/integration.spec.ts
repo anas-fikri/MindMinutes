@@ -12,9 +12,9 @@ test.skip(!ENGINE || !TOKEN || !process.env.VITE_ENGINE_URL, "butuh engine sungg
 test("perekam ↔ engine: QR tamu asli, consent gate, unggah potongan webm, finish", async ({ page, context, request }) => {
   await context.addInitScript((t) => localStorage.setItem("mm.deviceToken", t), TOKEN!);
   await page.goto("/");
-  await expect(page.getByText("Mode demo · engine tiruan")).toHaveCount(0);
+  await expect(page.getByText("Mode demo, engine tiruan")).toHaveCount(0);
   await page.getByRole("button", { name: "Buka check-in" }).first().click();
-  await expect(page.getByTestId("consent-summary")).toHaveText(/5 dari 6 setuju · 1 belum/);
+  await expect(page.getByTestId("consent-summary")).toHaveText(/5 dari 6 setuju, 1 belum/);
   await expect(page.getByRole("button", { name: "Mulai rekam" })).toBeDisabled();
 
   // Tamu memindai QR → halaman persetujuan publik engine

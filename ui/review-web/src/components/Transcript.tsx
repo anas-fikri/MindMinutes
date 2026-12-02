@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { MessagesSquare, Pencil, TriangleAlert } from "lucide-react";
+import { Pencil } from "lucide-react";
 import type { Segment } from "../api/types";
 import { formatTime } from "../review/queue";
 import { SpeakerChip, speakerColor } from "./common";
@@ -46,8 +46,8 @@ export function Transcript({ segments, activeSegmentId, readOnly, onPlay, onRena
                 <button type="button" className="mm-seg__time" onClick={() => onPlay(s)} aria-label={t("seg.play", { t: formatTime(s.start) })}>
                   {formatTime(s.start)}
                 </button>
-                {s.overlap && <span className="mm-tag"><MessagesSquare size={14} aria-hidden />{t("seg.overlap")}</span>}
-                {s.flags.includes("isolated_short_phrase") && <span className="mm-tag"><TriangleAlert size={14} aria-hidden />{t("seg.isolated")}</span>}
+                {s.overlap && <span className="mm-tag">{t("seg.overlap")}</span>}
+                {s.flags.includes("isolated_short_phrase") && <span className="mm-tag">{t("seg.isolated")}</span>}
                 {s.flags.includes("not_me_reported") && <span className="mm-tag">{t("seg.notMe")}</span>}
                 {s.corrections.some((c) => c.rule === "manual") && <span className="mm-tag">{t("seg.manualFix")}</span>}
                 {!readOnly && editing !== s.id && (

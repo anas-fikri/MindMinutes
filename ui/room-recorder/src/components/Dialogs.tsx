@@ -2,21 +2,21 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
-import { Mic, QrCode, Shield, UserPlus } from "lucide-react";
 import type { GuestConsentLink, Participant } from "../engine/types";
 import { recordClip } from "../recorder/capture";
 
 /** tone: privacy HANYA untuk persetujuan/biometrik (token domain terkunci, design system §8). */
-function Shell({ open, onOpenChange, title, description, icon, children, tone = "neutral" }: {
-  open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; icon: ReactNode; children: ReactNode;
+function Shell({ open, onOpenChange, title, description, children, tone = "neutral" }: {
+  open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; children: ReactNode;
   tone?: "neutral" | "privacy" | "danger";
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="mm-overlay" />
         <Dialog.Content className="mm-dialog mm-dialog--modal">
-          <span className={`mm-dialog__icon${tone === "neutral" ? "" : ` mm-dialog__icon--${tone}`}`}>{icon}</span>
+          {tone !== "neutral" && <p className={`mm-dialog__kicker mm-dialog__kicker--${tone}`}>{t(`modal.${tone}`)}</p>}
           <Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
           <Dialog.Description asChild><p>{description}</p></Dialog.Description>
           {children}
@@ -33,7 +33,7 @@ export function AddGuestDialog({ open, onOpenChange, onAdd, absentInvitees = [],
   const { t } = useTranslation();
   const [name, setName] = useState("");
   return (
-    <Shell open={open} onOpenChange={onOpenChange} title={t("guest.addTitle")} description={t("guest.addDesc")} icon={<UserPlus size={20} aria-hidden />}>
+    <Shell open={open} onOpenChange={onOpenChange} title={t("guest.addTitle")} description={t("guest.addDesc")}>
       {onMarkPresent && absentInvitees.length > 0 && (
         <div className="mm-stack" style={{ gap: "var(--space-2)" }}>
           <span className="mm-cap">{t("guest.invitees")}</span>
@@ -68,7 +68,7 @@ export function GuestQrDialog({ open, onOpenChange, link, guestName, onMockScan 
     void QRCode.toDataURL(link.url, { margin: 1, width: 224, errorCorrectionLevel: "M" }).then(setSrc);
   }, [link]);
   return (
-    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={`${t("guest.qrTitle")} · ${guestName}`} description={t("guest.qrDesc")} icon={<QrCode size={20} aria-hidden />}>
+    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={`${t("guest.qrTitle")}: ${guestName}`} description={t("guest.qrDesc")}>
       <div className="mm-row" style={{ alignItems: "flex-start", gap: "var(--space-4)" }}>
         {src ? <img src={src} width={224} height={224} alt={`QR: ${link?.url ?? ""}`} className="mm-qr-img" /> : <div className="mm-qr-img" aria-busy="true" />}
         <div className="mm-stack" style={{ flex: 1, minWidth: 0 }}>
@@ -99,7 +99,7 @@ export function VerbalConsentDialog({ open, onOpenChange, candidates, retentionD
     finally { setRemaining(null); }
   };
   return (
-    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={t("verbal.title")} description={t("verbal.desc")} icon={<Shield size={20} aria-hidden />}>
+    <Shell tone="privacy" open={open} onOpenChange={onOpenChange} title={t("verbal.title")} description={t("verbal.desc")}>
       <blockquote className="mm-script">{t("verbal.script", { days: retentionDays })}</blockquote>
       <fieldset className="mm-stack" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="mm-cap">{t("verbal.who")}</legend>
@@ -113,7 +113,7 @@ export function VerbalConsentDialog({ open, onOpenChange, candidates, retentionD
       {error && <p role="alert" className="mm-cap" style={{ color: "var(--danger)" }}>{error}</p>}
       <div className="mm-choices">
         <button type="button" className="mm-btn mm-btn--secondary" onClick={record} disabled={remaining !== null || !selected.length}>
-          <Mic size={16} aria-hidden />{remaining !== null ? t("verbal.recording", { s: Math.ceil(remaining / 1000) }) : t("verbal.record")}
+          {remaining !== null ? t("verbal.recording", { s: Math.ceil(remaining / 1000) }) : t("verbal.record")}
         </button>
         <button type="button" className="mm-btn mm-btn--primary" disabled={!clip || !selected.length}
           onClick={async () => { if (clip) { await onSubmit(selected, clip); onOpenChange(false); } }}>
@@ -129,7 +129,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; confirmLabel: string; cancelLabel: string; onConfirm: () => void;
 }) {
   return (
-    <Shell open={open} onOpenChange={onOpenChange} title={title} description={description} icon={<Mic size={20} aria-hidden />}>
+    <Shell open={open} onOpenChange={onOpenChange} title={title} description={description}>
       <div className="mm-choices">
         <Dialog.Close asChild><button type="button" className="mm-btn mm-btn--secondary">{cancelLabel}</button></Dialog.Close>
         <button type="button" className="mm-btn mm-btn--primary" onClick={() => { onOpenChange(false); onConfirm(); }}>{confirmLabel}</button>

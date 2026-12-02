@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Mail, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { AuditPage, AuditVerify, DpoSummary, DsrItem, ReviewClient } from "../api";
 import { Section, SlaBadge, SubNav, useErrorText } from "../components/console";
 
@@ -11,10 +10,7 @@ export function DpoConsole({ client, section, notify }: { client: ReviewClient; 
   const { t } = useTranslation();
   return (
     <div className="mm-stack console" style={{ gap: "var(--space-5)" }}>
-      <header className="mm-stack" style={{ gap: "var(--space-2)" }}>
-        <h1 className="mm-h page-title">{t("dpo.title")}</h1>
-        <p className="mm-muted" style={{ margin: 0 }}>{t("dpo.intro")}</p>
-      </header>
+      <h1 className="page-title">{t("dpo.title")}</h1>
       <SubNav label={t("dpo.title")} current={section === "audit" ? "#/dpo/audit" : "#/dpo"}
         items={[{ href: "#/dpo", label: t("dpo.navRequests") }, { href: "#/dpo/audit", label: t("dpo.navAudit") }]} />
       {section === "audit" ? <AuditView client={client} /> : <RequestsView client={client} notify={notify} />}
@@ -41,16 +37,15 @@ function RequestsView({ client, notify }: { client: ReviewClient; notify: (m: st
   return (
     <div className="mm-stack" style={{ gap: "var(--space-4)" }}>
       {summary && (
-        <div className="mm-stats" data-testid="dpo-stats">
+        <p className="mm-stats" data-testid="dpo-stats">
           {stats.map(([k, label, tone]) => (
-            <div key={k} className="mm-stat" data-tone={summary[k] > 0 ? tone : undefined}><b>{summary[k]}</b><span className="mm-cap">{label}</span></div>
+            <span key={k} className="mm-stat" data-tone={summary[k] > 0 ? tone : undefined}><b>{summary[k]}</b><span>{label}</span></span>
           ))}
-        </div>
+        </p>
       )}
-      <div className="mm-row" role="group" aria-label={t("dpo.filter")}>
-        <span className="mm-cap">{t("dpo.filter")}:</span>
+      <div className="filters" role="group" aria-label={t("dpo.filter")}>
         {(["active", "closed", "all"] as const).map((f) => (
-          <button key={f} type="button" className={`mm-btn ${filter === f ? "mm-btn--primary" : "mm-btn--ghost"} btn-sm`} aria-pressed={filter === f}
+          <button key={f} type="button" aria-pressed={filter === f}
             onClick={() => { setFilter(f); setOpen(null); }}>{t(`dpo.f${f[0]!.toUpperCase()}${f.slice(1)}`)}</button>
         ))}
       </div>
@@ -98,10 +93,10 @@ function DsrDetail({ item, onSave }: { item: DsrItem; onSave: (s: "in_progress" 
     <div className="mm-stack dsr-detail" style={{ gap: "var(--space-3)" }}>
       <h3 className="sec-title" style={{ margin: 0 }}>{t("dpo.detailTitle", { name: item.personName })}</h3>
       <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{item.details}</p>
-      <p className="mm-cap" style={{ margin: 0 }}>{t("dpo.submitted", { date: dt(item.createdAt), due: dt(item.dueAt) })}
-        {item.personEmail && <> · <Mail size={14} aria-hidden /> {t("dpo.contact")}: <a href={`mailto:${item.personEmail}`}>{item.personEmail}</a></>}</p>
+      <p className="meta"><span>{t("dpo.submitted", { date: dt(item.createdAt), due: dt(item.dueAt) })}</span>
+        {item.personEmail && <span>{t("dpo.contact")}: <a href={`mailto:${item.personEmail}`}>{item.personEmail}</a></span>}</p>
       {closed ? (
-        <p className="mm-banner mm-banner--ok"><CheckCircle2 size={18} aria-hidden />{item.resolution}</p>
+        <p className="mm-banner mm-banner--ok">{item.resolution}</p>
       ) : (<>
         <div className="mm-field">
           <label className="mm-field__label" htmlFor={`res-in-${item.id}`}>{t("dpo.resolution")}</label>
@@ -150,11 +145,11 @@ function AuditView({ client }: { client: ReviewClient }) {
         </form>
         <button type="button" className="mm-btn mm-btn--secondary" disabled={busy} style={{ marginLeft: "auto" }}
           onClick={async () => { setBusy(true); try { setVerify(await client.dpoAuditVerify()); } finally { setBusy(false); } }}>
-          <ShieldCheck size={16} aria-hidden />{t("dpo.verify")}</button>
+          {t("dpo.verify")}</button>
       </div>
       {verify && (verify.ok
-        ? <p className="mm-banner mm-banner--ok" role="status"><ShieldCheck size={18} aria-hidden />{t("dpo.verifyOk", { count: verify.count.toLocaleString("id-ID") })}</p>
-        : <p className="mm-banner mm-banner--err" role="alert"><ShieldAlert size={18} aria-hidden />{t("dpo.verifyBad", { id: verify.brokenAt })}</p>)}
+        ? <p className="mm-banner mm-banner--ok" role="status">{t("dpo.verifyOk", { count: verify.count.toLocaleString("id-ID") })}</p>
+        : <p className="mm-banner mm-banner--err" role="alert">{t("dpo.verifyBad", { id: verify.brokenAt })}</p>)}
       {page && (page.items.length === 0 ? <p className="mm-muted">{t("console.empty")}</p> : (
         <div className="mm-table-wrap" tabIndex={0} role="region" aria-label={t("dpo.auditTitle")}>
           <table className="mm-table" data-testid="audit-table">
