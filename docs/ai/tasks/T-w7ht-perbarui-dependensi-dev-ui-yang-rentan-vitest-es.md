@@ -1,22 +1,29 @@
 ---
 id: T-w7ht
 title: Perbarui dependensi dev UI yang rentan (vitest, esbuild, tinypool)
-status: in_progress
+status: in_review
 profile: standard
 tags:
   - security
 created: "2026-12-02T02:04:57Z"
-updated: "2026-12-02T14:57:51Z"
+updated: "2026-12-02T15:13:19Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: 16e4543aceecab5d44b2a4530db0df5462dc9cbe
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-02T15:13:19Z"
+      findings: 3
+      tree: cf8d084587eab15473ac8ffee572d982aca548a97cd9ed9ec83ed2756f67af0e
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 31781
+    duration_ms: 29290
     summary: |-
       ........................................................................ [ 57%]
       ......................................................                   [100%]
@@ -34,8 +41,8 @@ evidence:
 
        Test Files  3 passed (3)
             Tests  16 passed (16)
-         Start at  14:57:46
-         Duration  935ms (transform 333ms, setup 129ms, import 676ms, tests 344ms, environment 850ms)
+         Start at  15:13:00
+         Duration  1.08s (transform 359ms, setup 143ms, import 761ms, tests 393ms, environment 994ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -45,10 +52,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  14:57:50
-         Duration  1.04s (transform 221ms, setup 236ms, import 301ms, tests 137ms, environment 1.09s)
-    at: "2026-12-02T14:57:51Z"
-    tree: fd397256ea750d24f27bf22dd98aef3520bb04f537018a50d73e98100cf36715
+         Start at  15:13:04
+         Duration  925ms (transform 204ms, setup 218ms, import 281ms, tests 132ms, environment 1.16s)
+    at: "2026-12-02T15:13:05Z"
+    tree: cf8d084587eab15473ac8ffee572d982aca548a97cd9ed9ec83ed2756f67af0e
 ---
 
 ## Objective

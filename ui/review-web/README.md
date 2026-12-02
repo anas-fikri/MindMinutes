@@ -62,6 +62,8 @@ UI hanya menampilkan. Semua aturan di bawah juga diuji langsung lewat API di tes
 
 ## Menjalankan
 
+Butuh Node 20, 22, atau ≥24 (syarat Vitest 4).
+
 ```bash
 npm install
 ```

@@ -87,8 +87,11 @@ Referrer-Policy: no-referrer
 
 ## Catatan keamanan dependency
 
-`npm audit` (termasuk dependensi dev) → **0 kerentanan** (2 Des 2026, task T-w7ht): Vite 6.4.6 (esbuild 0.25) dan Vitest 4.1.12 (tanpa tinypool). Butuh **Node ≥20**.
+`npm audit` (termasuk dependensi dev) → **0 kerentanan** (2 Des 2026, task T-w7ht): Vite 6.4.6 (esbuild 0.25) dan Vitest 4.1.12 (tanpa tinypool). Butuh **Node 20, 22, atau ≥24** (syarat Vitest 4).
 
-`overrides.serialize-javascript: ^7.1.3` di `package.json`: `vite-plugin-pwa` 0.21 → `workbox-build` 7.3 → `@rollup/plugin-terser` 0.4 masih membawa serialize-javascript 6 (advisory high). Naik ke workbox-build 7.4 tidak menolong karena membawa glob 11, yang semua versinya masih kena advisory. Plugin hanya memanggil `serialize(obj)` (API sama di v7); hasil build PWA diperiksa (`dist/sw.js` terbentuk dan terminifikasi). **Hapus override** saat `vite-plugin-pwa`/`workbox-build` memakai plugin-terser ≥1.0 dengan glob yang sudah ditambal.
+`overrides` di `package.json` (sengaja, jangan dihapus tanpa `npm audit` ulang):
+- `workbox-build` dan `workbox-window` **dikunci 7.3.0**, turun dari 7.4.1. Workbox 7.4.x membawa glob 11 dan minimatch 10, dan semua versinya kena advisory (GHSA-3g3m-2fjr-6pw4). `vite-plugin-pwa` 0.21 meminta `^7.3.0`, jadi tanpa kunci ini `npm update` akan menaikkannya lagi. Mengunci `workbox-window` juga menyatukan `workbox-core` menjadi satu salinan di service worker.
+- `serialize-javascript` `^7.1.3`: workbox-build 7.3 masih memakai `@rollup/plugin-terser` 0.4 dengan serialize-javascript 6 (advisory high). Plugin hanya memanggil `serialize(obj)`, dan API itu sama di v7. Hasil build PWA diperiksa: `dist/sw.js` terbentuk dan terminifikasi.
+- **Hapus ketiganya** saat ada `vite-plugin-pwa`/`workbox-build` yang memakai plugin-terser ≥1.0 dan glob yang sudah ditambal; cek dengan `npm audit`.
 
 Dev server tetap jangan diekspos ke jaringan.
