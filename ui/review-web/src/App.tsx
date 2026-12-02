@@ -4,6 +4,7 @@ import { ApiError, createClient, readToken, SESSION_EXPIRED_EVENT, USER_TOKEN_KE
 import { Toast } from "./components/common";
 import { NoAccess } from "./components/console";
 import { SessionWatch } from "./components/SessionWatch";
+import { flushPending } from "./flush";
 import { AdminConsole, type AdminSection } from "./screens/AdminConsole";
 import { AuthScreen } from "./screens/AuthScreen";
 import { DpoConsole } from "./screens/DpoConsole";
@@ -67,12 +68,14 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
   // Sesi habis/dicabut di tengah pemakaian: kembali ke layar masuk; hash halaman tetap, jadi setelah masuk kembali ke tempat yang sama.
   const expire = useCallback(() => {
     if (!meRef.current) return; // 401 saat belum masuk bukan "sesi berakhir"
+    meRef.current = null; // idempoten: beberapa 401 sekaligus hanya memicu satu kali
     setMe(null); setExpired(true); void auth();
   }, [auth]);
   useEffect(() => { window.addEventListener(SESSION_EXPIRED_EVENT, expire); return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire); }, [expire]);
 
   const logout = async () => {
     let url: string | null = null;
+    await flushPending(); // ketikan dalam jeda simpan otomatis dikirim sebelum sesi dicabut
     try { url = await client.logout(); } catch { /* sesi mungkin sudah habis */ }
     try { localStorage.removeItem(USER_TOKEN_KEY); } catch { /* */ }
     setMe(null);
@@ -113,7 +116,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
         ) : route.view === "admin" ? (
           roles.includes("admin") ? <AdminConsole client={client} section={route.section} notify={setToast} myId={me.personId} /> : <NoAccess role="Admin" />
         ) : route.view === "review" ? (
-          <ReviewScreen client={client} meetingId={route.id} notify={setToast} onBack={() => go({ view: "list" })} onPublished={() => go({ view: "minutes", id: route.id })} />
+          <ReviewScreen key={route.id} client={client} meetingId={route.id} notify={setToast} onBack={() => go({ view: "list" })} onPublished={() => go({ view: "minutes", id: route.id })} />
         ) : route.view === "minutes" ? (
           <MinutesView client={client} meetingId={route.id} onBack={() => go({ view: "list" })} />
         ) : route.view === "voice" ? (

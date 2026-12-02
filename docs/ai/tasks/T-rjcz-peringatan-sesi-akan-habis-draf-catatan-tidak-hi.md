@@ -1,31 +1,42 @@
 ---
 id: T-rjcz
 title: Peringatan sesi akan habis + draf catatan tidak hilang
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-02T19:33:33Z"
-updated: "2026-12-02T19:41:17Z"
+updated: "2026-12-02T19:46:50Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: e7d68c3adb873e273c125ae646b8fdb73f6d6ec3
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-02T19:46:50Z"
+      findings: 9
+      tree: 00fa5cd9c818d77cac0141f9ec06a892b8a33abd5ab7374024f2e282299f1e66
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 26045
+    duration_ms: 23576
     summary: |-
-      ........................................................................ [ 55%]
-      ..........................................................               [100%]
-      =============================== warnings summary ===============================
-      tests/test_auth_oidc.py::test_tampered_id_tokens_rejected[hs256]
-        /home/user/MindMinutes/engine/.venv/lib/python3.13/site-packages/jwt/api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 10 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+      …e RFC 7518 Section 3.2.
           return self._jws.encode(
 
       tests/test_session_status.py::test_extend_requires_csrf_and_resets_idle
         /home/user/MindMinutes/engine/tests/test_session_status.py:44: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
           assert idle > datetime.utcnow() + timedelta(minutes=59)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:51: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          ws.expires_at = datetime.utcnow() + timedelta(minutes=2)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          s.query(WebSession).one().expires_at = datetime.utcnow() - timedelta(seconds=1)
 
       -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -35,9 +46,9 @@ evidence:
 
 
        Test Files  4 passed (4)
-            Tests  21 passed (21)
-         Start at  19:40:05
-         Duration  1.16s (transform 356ms, setup 145ms, import 989ms, tests 499ms, environment 989ms)
+            Tests  24 passed (24)
+         Start at  19:46:30
+         Duration  1.09s (transform 374ms, setup 155ms, import 890ms, tests 490ms, environment 952ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -47,14 +58,14 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  19:40:09
-         Duration  1.04s (transform 208ms, setup 261ms, import 318ms, tests 119ms, environment 1.46s)
-    at: "2026-12-02T19:40:10Z"
-    tree: c94305bf5c8e9eacfe181a6e36e8f324ef7b8926c9b31fdd57eb6d3aae277ad0
+         Start at  19:46:33
+         Duration  759ms (transform 148ms, setup 213ms, import 204ms, tests 119ms, environment 937ms)
+    at: "2026-12-02T19:46:34Z"
+    tree: 00fa5cd9c818d77cac0141f9ec06a892b8a33abd5ab7374024f2e282299f1e66
   audit:
-    at: "2026-12-02T19:41:16Z"
+    at: "2026-12-02T19:46:34Z"
     passed: true
-    tree: 53cca136d56a5754dbca71f3257492466d8afcb787910ae991cdbec24c0e6d77
+    tree: 00fa5cd9c818d77cac0141f9ec06a892b8a33abd5ab7374024f2e282299f1e66
     results:
       - name: aitk secret scan (tracked files)
         exit_code: 0

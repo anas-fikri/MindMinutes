@@ -97,7 +97,9 @@ export class MockReviewClient implements ReviewClient {
   private status(): Promise<SessionStatus> {
     if (!this.user) return Promise.reject(new ApiError(401, "no_session", "no_session"));
     if (!this.sessionAlive()) { this.user = null; return Promise.reject(new ApiError(401, "session_expired", "session_expired")); }
-    const s = { idleExpiresAt: new Date(this.lastSeen + IDLE_MS).toISOString(), absoluteExpiresAt: new Date(this.sessionStart + ABS_MS).toISOString(), idleMinutes: IDLE_MS / 60_000 };
+    const now = Date.now(), idle = this.lastSeen + IDLE_MS, abs = this.sessionStart + ABS_MS;
+    const s: SessionStatus = { idleExpiresAt: new Date(idle).toISOString(), absoluteExpiresAt: new Date(abs).toISOString(), idleMinutes: IDLE_MS / 60_000,
+      idleRemainingS: Math.max(0, Math.floor((idle - now) / 1000)), absoluteRemainingS: Math.max(0, Math.floor((abs - now) / 1000)) };
     return new Promise((r) => setTimeout(() => r(s), this.latency));
   }
   sessionStatus() { return this.status(); }

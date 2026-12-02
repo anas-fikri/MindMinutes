@@ -7,6 +7,7 @@ import { CandidateCard } from "../components/CandidateCard";
 import { Meta, Modal, RenameDialog, StatusBadges } from "../components/common";
 import { PublishGate, ReviewQueue } from "../components/Queue";
 import { Transcript } from "../components/Transcript";
+import { registerFlush } from "../flush";
 
 /** Jeda setelah berhenti mengetik sebelum catatan disimpan; request ini juga menjaga sesi tetap hidup selama notulis aktif. */
 const AUTOSAVE_MS = 2500;
@@ -51,13 +52,21 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
   const notesRef = useRef(notes);
   notesRef.current = notes;
   const [autosavedAt, setAutosavedAt] = useState<Date | null>(null);
-  const saveNotes = useCallback(async (value: string) => {
-    if (savedNotes.current === null || value === savedNotes.current) return false;
-    await client.putNotes(meetingId, value);
-    savedNotes.current = value;
-    setAutosavedAt(new Date());
-    return true;
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve());
+  const saveNotes = useCallback((value: string) => {
+    // Diantrekan: PUT jeda-ketik dan blur tidak boleh selesai terbalik (teks lama menimpa yang baru di server).
+    // Galat simpanan sebelumnya sudah dilaporkan oleh pemanggilnya sendiri, jadi antrean cukup melanjutkan.
+    const run = saveChain.current.catch(() => undefined).then(async () => {
+      if (savedNotes.current === null || value === savedNotes.current) return false;
+      await client.putNotes(meetingId, value);
+      savedNotes.current = value;
+      setAutosavedAt(new Date());
+      return true;
+    });
+    saveChain.current = run;
+    return run;
   }, [client, meetingId]);
+  useEffect(() => registerFlush(() => saveNotes(notesRef.current)), [saveNotes]); // logout / batas sesi
 
   const queue = useMemo(() => computeQueue(segs, cands), [segs, cands]);
   const readOnly = meeting?.status !== "ready_for_review";
@@ -196,7 +205,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
             <textarea className="mm-textarea" aria-label={t("review.notes")} placeholder={t("review.notesPlaceholder")} value={notes} disabled={readOnly}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={async () => { try { if (await saveNotes(notes)) notify(t("review.saved")); } catch (e) { fail(e); } }} />
-            {autosavedAt && <p className="mm-cap" style={{ margin: 0 }} aria-live="polite" data-testid="notes-saved">
+            {autosavedAt && <p className="mm-cap" style={{ margin: 0 }} data-testid="notes-saved">
               {t("review.autosaved", { time: autosavedAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) })}</p>}
             <h3 className="sec-title">{t("review.participants")}</h3>
             <p className="mm-cap" style={{ margin: 0 }}>{meeting.participants.map((p) => p.displayName).join(", ")}</p>

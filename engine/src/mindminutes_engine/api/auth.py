@@ -155,7 +155,18 @@ def callback(request: Request, state: str | None = None, code: str | None = None
 
 def _session_status(cfg: Settings, ws) -> dict:
     idle, absolute = deadlines(cfg, ws)
-    return {"idleExpiresAt": idle.isoformat(), "absoluteExpiresAt": absolute.isoformat(), "idleMinutes": cfg.session_idle_minutes}
+    now = utcnow()
+    # Sisa detik dihitung di server: jam klien bisa meleset, jadi UI tidak membandingkan stempel waktu dengan jamnya sendiri.
+    return {"idleExpiresAt": idle.isoformat(), "absoluteExpiresAt": absolute.isoformat(), "idleMinutes": cfg.session_idle_minutes,
+            "idleRemainingS": max(0, int((idle - now).total_seconds())), "absoluteRemainingS": max(0, int((absolute - now).total_seconds()))}
+
+
+def _no_session(cfg: Settings, sid: str | None) -> JSONResponse:
+    reason = "session_expired" if sid else "no_session"
+    resp = JSONResponse({"reason": reason, "detail": reason}, status_code=401)
+    if sid:
+        _clear_session_cookie(resp, cfg)  # cookie basi dibuang: berikutnya "no_session" (mis. mode token PoC tidak ikut "habis")
+    return resp
 
 
 @router.get("/auth/session")
@@ -165,8 +176,7 @@ def session_status(request: Request, s: Session = Depends(get_db)):
     sid = request.cookies.get(cfg.session_cookie)
     found = authenticate_session(s, cfg, sid, touch=False)
     if not found:
-        reason = "session_expired" if sid else "no_session"
-        return JSONResponse({"reason": reason, "detail": reason}, status_code=401)
+        return _no_session(cfg, sid)
     return _session_status(cfg, found[1])
 
 
@@ -177,8 +187,7 @@ def session_extend(request: Request, s: Session = Depends(get_db)):
     sid = request.cookies.get(cfg.session_cookie)
     found = authenticate_session(s, cfg, sid, touch=False)
     if not found:
-        reason = "session_expired" if sid else "no_session"
-        return JSONResponse({"reason": reason, "detail": reason}, status_code=401)
+        return _no_session(cfg, sid)
     if not _csrf_ok(cfg, request):
         raise HTTPException(403, "permintaan ditolak (CSRF)")
     found[1].last_seen_at = utcnow()

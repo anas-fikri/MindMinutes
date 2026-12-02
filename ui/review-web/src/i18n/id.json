@@ -696,11 +696,12 @@
   },
   "session": {
     "title": "Sesi akan berakhir",
-    "idle": "Tidak ada aktivitas cukup lama. Anda akan keluar otomatis bila waktu habis.",
-    "absolute": "Batas lama sesi tercapai. Anda perlu masuk lagi setelah waktu habis.",
-    "left": "Sisa waktu {{time}}",
+    "idle": "Tidak ada aktivitas cukup lama. Anda keluar otomatis dalam sekitar {{count}} menit. Pilih Tetap masuk (atau tekan Esc) untuk melanjutkan.",
+    "absolute": "Batas lama sesi tercapai. Anda perlu masuk lagi dalam sekitar {{count}} menit; sesi ini tidak bisa diperpanjang.",
     "saved": "Catatan review yang sudah diketik tersimpan otomatis.",
     "stay": "Tetap masuk",
-    "logout": "Keluar sekarang"
+    "logout": "Keluar sekarang",
+    "continue": "Lanjutkan bekerja",
+    "extendFailed": "Sesi belum bisa diperpanjang. Periksa jaringan lalu coba lagi."
   }
 }

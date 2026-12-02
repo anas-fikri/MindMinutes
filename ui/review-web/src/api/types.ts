@@ -48,7 +48,8 @@ export type PublishResult = { ok: true; minutes: Minutes } | { ok: false; checks
 export type RegistrationPolicy = "open" | "directory" | "off";
 export interface AuthConfig { oidc: boolean; userTokens: boolean; password?: boolean; registration?: RegistrationPolicy; domains?: string[] }
 /** Batas sesi cookie (engine): habis idle atau absolut, mana yang lebih dulu. */
-export interface SessionStatus { idleExpiresAt: string; absoluteExpiresAt: string; idleMinutes: number }
+/** Sisa detik dihitung engine; UI memakainya (bukan stempel waktu) agar tidak terpengaruh jam klien yang meleset. */
+export interface SessionStatus { idleExpiresAt: string; absoluteExpiresAt: string; idleMinutes: number; idleRemainingS: number; absoluteRemainingS: number }
 /** Dikirim ke window saat request di tengah pemakaian ditolak 401 (sesi habis/dicabut). */
 export const SESSION_EXPIRED_EVENT = "mm:session-expired";
 export type Role = "admin" | "dpo";
