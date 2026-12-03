@@ -194,10 +194,18 @@ def test_deactivate_guards_last_admin_and_activate(env, capsys):
 
 def test_cli_commands_using_module_imports_still_run(env, capsys):
     """Regresi: import lokal nama modul (mis. select) di main() membuat cabang lain UnboundLocalError."""
+    from sqlalchemy import select
+
     from mindminutes_engine.db import session_scope
-    from mindminutes_engine.models import Person
+    from mindminutes_engine.models import Person, Segment
     with session_scope() as s:
         s.add(Person(id="u-a", display_name="A", email="a@contoh.id"))
-    assert cli(["unbind-sso", "--person", "u-a"]) in (0, 1)
+    assert cli(["seed-demo", "--review-sample"]) == 0
+    with session_scope() as s:
+        mid = s.scalars(select(Segment.meeting_id).limit(1)).first()
+    assert mid, "seed-demo --review-sample harus membuat rapat bersegmen"
+    capsys.readouterr()
+    assert cli(["unbind-sso", "--person", "u-a"]) == 0
     assert cli(["dsr-list", "--all"]) == 0
-    assert cli(["show", "m-tidak-ada"]) in (0, 1, 2)
+    assert cli(["show", mid]) == 0  # rapat ada: cabang show sampai ke select(Segment)
+    assert "s  " in capsys.readouterr().out
