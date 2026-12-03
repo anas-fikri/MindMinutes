@@ -12,4 +12,6 @@ engine/experiments
 engine/tests
 deploy/.env
 deploy/db.env
+deploy/backups/
+deploy/backup.recipients
 docs

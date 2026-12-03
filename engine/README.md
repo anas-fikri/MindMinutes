@@ -181,6 +181,7 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | `worker` / `run-once` | Proses job (loop / sekali) |
 | `purge` | Jalankan retensi sekarang |
 | `verify-audit` | Periksa rantai hash audit (deteksi perubahan/penghapusan) |
+| `verify-keys` | Setelah restore: pastikan `MM_STORAGE_KEY`/`MM_VAULT_KEY` membuka audio & sidik suara yang ada (exit 1 bila tidak) |
 | `show MEETING` | Tampilkan transkrip & kandidat |
 
 Produksi (PostgreSQL), dengan `MM_DATABASE_URL=postgresql+psycopg://…`:

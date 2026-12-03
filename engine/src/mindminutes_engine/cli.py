@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("run-once", help="proses semua job yang antre lalu keluar")
     sub.add_parser("purge", help="jalankan retensi sekarang")
     sub.add_parser("verify-audit", help="periksa integritas rantai hash audit")
+    sub.add_parser("verify-keys", help="setelah restore: MM_STORAGE_KEY/MM_VAULT_KEY bisa membuka data yang ada?")
     p = sub.add_parser("show", help="tampilkan transkrip & kandidat rapat"); p.add_argument("meeting_id")
     p = sub.add_parser("set-email", help="email direktori untuk mengikat akun SSO pertama kali")
     p.add_argument("--person", required=True); p.add_argument("--email", required=True)
@@ -161,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
         s = SessionLocal()
         ok, bad = audit.verify_chain(s); s.close()
         print("rantai audit utuh" if ok else f"RUSAK mulai event #{bad}"); return 0 if ok else 1
+    if a.cmd == "verify-keys":
+        return _verify_keys()
     if a.cmd == "set-email":
         from .models import Person
         with session_scope() as s:
@@ -269,3 +272,35 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _verify_keys() -> int:
+    """Dekripsi satu sampel per kunci. Kunci salah setelah restore = audio & sidik suara tak terbaca, jadi harus gagal keras."""
+    from cryptography.exceptions import InvalidTag
+
+    from .db import VaultSession
+    from .storage import audio_store, evidence_store
+    from .vault import Vault, Voiceprint
+    bad = 0
+    for label, store in (("audio", audio_store()), ("bukti persetujuan", evidence_store())):
+        sample = next((p for p in sorted(store.root.rglob("*")) if p.is_file() and not p.name.endswith(".tmp")), None)
+        if sample is None:
+            print(f"{label}: kosong, tidak diuji"); continue
+        try:
+            store.read(sample.relative_to(store.root).as_posix())
+            print(f"{label} ok")
+        except (InvalidTag, ValueError):
+            print(f"{label}: MM_STORAGE_KEY tidak cocok dengan data ({sample.name})", file=sys.stderr); bad = 1
+    vs = VaultSession()
+    try:
+        vp = vs.query(Voiceprint).first()
+        if vp is None:
+            print("sidik suara: kosong, tidak diuji")
+        else:
+            try:
+                Vault(vs)._dec(vp); print("sidik suara ok")
+            except InvalidTag:
+                print("sidik suara: MM_VAULT_KEY tidak cocok dengan data", file=sys.stderr); bad = 1
+    finally:
+        vs.close()
+    return bad

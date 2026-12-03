@@ -70,6 +70,49 @@ git pull && docker compose up -d --build
 
 `migrate` berjalan sebelum `engine`/`worker`; bila gagal, layanan lama tidak diganti. Jalankan `./smoke.sh` sesudahnya. Rollback: checkout versi sebelumnya lalu `up -d --build` (migrasi yang sudah jalan perlu `alembic downgrade` manual; lihat catatan tiap migrasi).
 
+## Backup & restore
+
+Backup harian, terenkripsi ke **kunci publik** age: server hanya bisa membuat backup, tidak bisa membacanya. Kunci privat disimpan offline (lemari besi/password manager tim), terpisah dari server dan dari backup.
+
+| Isi | Berkas |
+|---|---|
+| DB utama (rapat, transkrip, notulen, akun, audit) | `mm.dump.age` |
+| Vault biometrik (vektor sudah terenkripsi `MM_VAULT_KEY`) | `mm_vault.dump.age` |
+| Audio rekaman (terenkripsi `MM_STORAGE_KEY`), outbox | `data.tar.age` |
+| Sertifikat + CA internal Caddy (tablet tidak perlu pasang root CA lagi) | `caddy.tar.age` |
+
+**Tidak** termasuk `.env` dan `db.env`. Cadangkan keduanya terpisah: restore dengan `MM_*_KEY` lain = audio dan sidik suara hilang permanen (`restore.sh` mendeteksi ini lewat `mm-engine verify-keys`).
+
+Siapkan sekali. Di laptop admin, bukan di server:
+
+```bash
+age-keygen -o mindminutes-backup.key
+```
+
+Salin baris `# public key: age1...` (tanpa `# public key: `) ke `deploy/backup.recipients` di server. Bisa beberapa baris (beberapa pemegang kunci). Di server: `apt install age`.
+
+```bash
+./backup.sh
+```
+
+Hasil: `backups/mm-<waktu UTC>/` (izin 700). `MM_BACKUP_DIR` mengganti lokasi, `MM_BACKUP_KEEP` (default 14) jumlah yang disimpan. Jadwal harian via cron root:
+
+```cron
+17 1 * * * cd /opt/mindminutes/deploy && ./backup.sh >> /var/log/mindminutes-backup.log 2>&1
+```
+
+**3-2-1:** salin `backups/` ke tempat kedua di luar server (NAS kantor, `rsync -a backups/ nas:/mindminutes/`), dan satu salinan offline/immutable mingguan. Backup hanya di disk server yang sama bukan backup.
+
+Restore (menimpa SEMUA data; stack dihentikan sementara):
+
+```bash
+./restore.sh backups/mm-20261203T010000Z /media/usb/mindminutes-backup.key --yes
+```
+
+Urutan skrip: cek checksum dan kunci privat (sebelum ada yang dihapus) → hentikan engine/worker/web → buat ulang DB `mm` dan `mm_vault` → pulihkan volume → `up` (migrate meng-upgrade backup versi lama) → `verify-audit` → `verify-keys`. Lalu jalankan `./smoke.sh` dan coba masuk sebagai admin. Server baru: salin repo, `.env`, `db.env`, `docker compose build`, lalu restore.
+
+**RPO** 24 jam (backup harian; perketat dengan cron lebih sering). **RTO** terukur di drill pilot: restore 51 detik untuk data uji, ditambah waktu build image di server baru dan ukuran audio. **Drill restore bulanan** di server cadangan/VM: restore backup terbaru, `./smoke.sh`, masuk admin, buka satu rapat lama. Catat hasilnya.
+
 ## Catatan
 
 - **Transkripsi nyata:** build engine dengan `MM_ENGINE_EXTRAS=postgres,audio,whisper,embed`, mount model ke worker (mis. `- /srv/models:/models:ro`), isi `MM_ASR=whisper` dan `MM_WESPEAKER_ONNX=/models/…`. Default pilot `MM_ASR=fake` hanya untuk uji alur.

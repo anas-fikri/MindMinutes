@@ -54,3 +54,30 @@ def test_require_keys_fails_at_startup_not_first_use(env, monkeypatch):
         monkeypatch.setenv(f"MM_{n}_KEY", base64.b64encode(n.encode().ljust(32, b"x")).decode())
     override_settings(Settings())
     create_app()  # semua kunci ada: start normal
+
+
+def test_verify_keys_detects_wrong_keys_after_restore(env, monkeypatch, capsys):
+    """Restore dengan .env berkunci lain harus ketahuan di akhir restore, bukan saat audio pertama gagal dibuka."""
+    import numpy as np
+
+    from mindminutes_engine.db import VaultSession
+    from mindminutes_engine.storage import audio_store
+    from mindminutes_engine.vault import Vault
+    for n in ("SESSION", "STORAGE", "VAULT"):
+        monkeypatch.setenv(f"MM_{n}_KEY", base64.b64encode(n.encode().ljust(32, b"a")).decode())
+    override_settings(Settings())
+    assert cli(["verify-keys"]) == 0  # data kosong: tidak ada yang bisa diuji, bukan gagal
+    audio_store().write("m-1/chunk-0001.webm", b"suara")
+    s = VaultSession(); Vault(s).enroll("u-1", np.ones(8, dtype=np.float32), "uji"); s.commit(); s.close()
+    assert cli(["verify-keys"]) == 0
+    assert "audio ok" in capsys.readouterr().out
+
+    monkeypatch.setenv("MM_STORAGE_KEY", base64.b64encode(b"z" * 32).decode())
+    override_settings(Settings())
+    assert cli(["verify-keys"]) == 1
+    assert "MM_STORAGE_KEY" in capsys.readouterr().err
+    monkeypatch.setenv("MM_STORAGE_KEY", base64.b64encode(b"STORAGE".ljust(32, b"a")).decode())
+    monkeypatch.setenv("MM_VAULT_KEY", base64.b64encode(b"z" * 32).decode())
+    override_settings(Settings())
+    assert cli(["verify-keys"]) == 1
+    assert "MM_VAULT_KEY" in capsys.readouterr().err
