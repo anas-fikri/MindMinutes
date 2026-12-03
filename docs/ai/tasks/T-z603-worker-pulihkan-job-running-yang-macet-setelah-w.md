@@ -1,17 +1,71 @@
 ---
 id: T-z603
 title: 'Worker: pulihkan job ''running'' yang macet setelah worker crash/restart (claim hanya ambil queued)'
-status: todo
+status: in_progress
 profile: standard
 created: "2026-12-03T05:52:57Z"
-updated: "2026-12-03T05:52:57Z"
+updated: "2026-12-03T08:49:45Z"
 created_by: claude-code
+workers:
+  - claude-code
+branch: claude/ecstatic-cori-jm9pxw
+base: b6916b9d397ebcfcc120fd435851a35cb9c98e08
+evidence:
+  check:
+    cmd: ./scripts/check.sh
+    exit_code: 0
+    duration_ms: 30713
+    summary: |-
+      …e RFC 7518 Section 3.2.
+          return self._jws.encode(
+
+      tests/test_session_status.py::test_extend_requires_csrf_and_resets_idle
+        /home/user/MindMinutes/engine/tests/test_session_status.py:44: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          assert idle > datetime.utcnow() + timedelta(minutes=59)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:51: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          ws.expires_at = datetime.utcnow() + timedelta(minutes=2)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          s.query(WebSession).one().expires_at = datetime.utcnow() - timedelta(seconds=1)
+
+      -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/review-web
+
+
+       Test Files  4 passed (4)
+            Tests  24 passed (24)
+         Start at  08:49:40
+         Duration  1.15s (transform 408ms, setup 164ms, import 966ms, tests 547ms, environment 977ms)
+
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/room-recorder
+
+
+       Test Files  5 passed (5)
+            Tests  25 passed (25)
+         Start at  08:49:44
+         Duration  836ms (transform 165ms, setup 191ms, import 253ms, tests 143ms, environment 1.01s)
+    at: "2026-12-03T08:49:45Z"
+    tree: 747356e362ec3cc451249954b8142e65aeaa7bdf9bd005983d63ebd2766939eb
 ---
 
 ## Objective
-(describe the outcome in one paragraph)
+Job yang berstatus running saat worker crash/di-restart/OOM kini macet selamanya: claim hanya mengambil queued, dan admin harus UPDATE manual. Solusi: lease. Claim menulis lease_until dan token klaim; thread denyut worker memperpanjang lease job yang sedang dikerjakan; claim juga mengambil job running yang lease-nya habis (atau NULL, dari versi lama). Penyelesaian/retry dipagari token sehingga worker yang kehilangan lease tidak menimpa hasil worker lain. Job yang terus menjatuhkan worker berhenti di MAX_ATTEMPTS menjadi failed (rapat ikut failed). updated_at tetap = waktu klaim agar alert mm-job-stuck tetap menangkap job yang hidup tapi hang.
 
 ## Acceptance criteria
+- [ ] Given job running dengan lease habis (worker mati), when worker berikutnya claim, then job itu diproses ulang dan selesai tanpa SQL manual; job running tanpa lease (data versi lama) juga diambil
+- [ ] Given job yang lease-nya masih berlaku (sedang dikerjakan, denyut memperpanjang), when worker lain claim, then job tidak diambil dua kali dan updated_at tidak berubah (alert mm-job-stuck tetap bekerja)
+- [ ] Given worker kehilangan lease lalu job diambil worker lain, when worker lama selesai, then hasilnya dibatalkan (tidak menimpa) dan tercatat di log
+- [ ] Given job yang terus menjatuhkan worker, when attempts mencapai MAX_ATTEMPTS, then job failed, rekaman dan rapat failed, tercatat di audit
+- [ ] Given stack compose, when worker dibunuh (docker kill) di tengah job, then setelah restart job selesai sendiri; runbook diperbarui (langkah SQL manual dihapus)
 
 ## Risk
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)

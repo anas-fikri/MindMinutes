@@ -25,39 +25,71 @@ def _aware(dt):
     return dt if dt is None or dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+# Job yang sedang dikerjakan proses ini: thread denyut memperpanjang lease-nya.
+_current: dict = {}
+_current_lock = threading.Lock()
+
+
 def run_one(providers: Providers | None = None) -> bool:
     """Jalankan satu job bila ada. True bila ada job yang diproses."""
     s = SessionLocal()
     vs = VaultSession()
     try:
+        for dead in jobs.reap_exhausted(s):
+            log.error("job %s gagal: %s", dead.id, jobs.ORPHANED)
+            _mark_failed(s, dead.payload)
+        s.commit()
         job = jobs.claim(s)
         if job is None:
             return False
+        # Disalin sekarang: setelah rollback, atribut ORM dimuat ulang dan bisa berisi token worker lain.
+        jid, token, attempts, kind, payload = job.id, job.claim_token, job.attempts, job.kind, dict(job.payload)
+        with _current_lock:
+            _current.update(id=jid, token=token)
         try:
-            if job.kind == "process_recording":
-                summary = process_recording(s, vs, job.payload["recording_id"], providers)
-                log.info("recording %s: %s", job.payload["recording_id"], summary)
-            elif job.kind == "process_manual_notes":
-                process_manual_notes(s, job.payload["meeting_id"])
-            else:
-                raise ValueError(f"job tidak dikenal: {job.kind}")
-            jobs.complete(s, job)
-        except NotReady as e:
-            s.rollback()
-            job = s.merge(job)
-            jobs.retry_later(s, job, f"menunggu potongan: {e}", delay_s=10)
-        except Exception as e:  # noqa: BLE001 — job harus tercatat gagal, bukan menjatuhkan worker
-            log.exception("job %s gagal", job.id)
-            s.rollback()
-            job = s.merge(job)
-            jobs.retry_later(s, job, repr(e))
-            if job.status == "failed":
-                _mark_failed(s, job.payload)
-        s.commit()
+            try:
+                if kind == "process_recording":
+                    summary = process_recording(s, vs, payload["recording_id"], providers)
+                    log.info("recording %s: %s", payload["recording_id"], summary)
+                elif kind == "process_manual_notes":
+                    process_manual_notes(s, payload["meeting_id"])
+                else:
+                    raise ValueError(f"job tidak dikenal: {kind}")
+                ok = jobs.complete(s, jid, token)
+            except NotReady as e:
+                s.rollback()
+                ok = jobs.retry_later(s, jid, token, attempts, f"menunggu potongan: {e}", delay_s=10)
+            except Exception as e:  # noqa: BLE001 — job harus tercatat gagal, bukan menjatuhkan worker
+                log.exception("job %s gagal", jid)
+                s.rollback()
+                ok = jobs.retry_later(s, jid, token, attempts, repr(e))
+                if ok and attempts >= jobs.MAX_ATTEMPTS:
+                    _mark_failed(s, payload)
+            if ok:
+                s.commit()
+            else:  # lease diambil worker lain (dianggap mati): hasil proses ini dibatalkan agar tidak menimpa
+                s.rollback()
+                log.warning("job %s: lease hilang, hasil dibatalkan (diproses worker lain)", jid)
+        finally:
+            with _current_lock:
+                _current.clear()
         return True
     finally:
         s.close()
         vs.close()
+
+
+def renew_current_lease() -> None:
+    with _current_lock:
+        jid, token = _current.get("id"), _current.get("token")
+    if jid is None:
+        return
+    s = SessionLocal()
+    try:
+        if not jobs.renew(s, jid, token):
+            log.warning("job %s: lease tidak bisa diperpanjang (sudah diambil worker lain)", jid)
+    finally:
+        s.close()
 
 
 def _mark_failed(s: Session, payload: dict) -> None:
@@ -108,12 +140,17 @@ def heartbeat() -> None:
 
 
 def _heartbeat_forever(every_s: float = 15) -> None:  # pragma: no cover - thread jangka panjang
-    # Thread terpisah: transkripsi panjang memblokir loop utama; macet terdeteksi lewat umur job running, bukan denyut.
+    # Thread terpisah: transkripsi panjang memblokir loop utama. Denyut + lease = proses hidup; job hidup tapi hang tertangkap
+    # alert umur job running (updated_at tidak ikut diperpanjang).
     while True:
         try:
             heartbeat()
         except OSError as e:
             log.warning("denyut worker gagal: %s", e)
+        try:
+            renew_current_lease()
+        except Exception as e:  # noqa: BLE001 — DB sesaat mati: coba lagi di denyut berikut (lease 120 dtk)
+            log.warning("perpanjang lease gagal: %s", e)
         time.sleep(every_s)
 
 

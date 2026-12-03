@@ -35,11 +35,7 @@ Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pu
 Dampak: rekaman tidak ditranskripsi, retensi (penghapusan audio terjadwal) tidak jalan.
 
 1. `docker compose logs --tail 200 worker`. Cari traceback atau `Killed` (kehabisan memori saat transkripsi).
-2. `docker compose restart worker` (container yang masih "Up" tapi tidak sehat tidak dipulihkan oleh `up -d`). Job yang sedang berjalan saat worker mati tetap berstatus `running` (belum diperbaiki, task T-z603). **Setelah** worker di-restart (tidak ada worker lain yang memegang job), kembalikan ke antrean:
-
-```bash
-docker compose exec db psql -U mm -d mm -c "UPDATE jobs SET status='queued' WHERE status='running'"
-```
+2. `docker compose restart worker` (container yang masih "Up" tapi tidak sehat tidak dipulihkan oleh `up -d`). Job yang sedang berjalan saat worker mati diambil ulang otomatis paling lambat 2 menit setelah worker hidup (lease job habis karena tidak diperpanjang). Tidak perlu SQL manual. Tiap pengambilan ulang dihitung satu percobaan: job yang terus menjatuhkan worker (mis. kehabisan memori pada rekaman tertentu) berhenti setelah 6 percobaan menjadi `failed` dengan pesan `worker berhenti saat memproses`, dan rapatnya ikut gagal (lihat "Job baru gagal permanen").
 
 3. Kehabisan memori berulang: tambah RAM server atau pakai model ASR lebih kecil (`MM_ASR`, lihat `engine/README.md`).
 
@@ -54,7 +50,7 @@ Dampak: notulen terlambat tersedia untuk review.
 docker compose exec db psql -U mm -d mm -c "SELECT id, kind, status, attempts, run_after, updated_at FROM jobs WHERE status IN ('queued','running') ORDER BY id LIMIT 10"
 ```
 
-3. Satu job `running` berjam-jam pada rapat biasa (bukan rapat > 3 jam) berarti worker macet: `docker compose restart worker`, lalu kembalikan job ke antrean seperti di atas.
+3. Satu job `running` berjam-jam pada rapat biasa (bukan rapat > 3 jam) berarti worker hidup tapi macet (lease tetap diperpanjang, jadi tidak diambil ulang sendiri): `docker compose restart worker`. Job diambil ulang otomatis dalam 2 menit; `updated_at` berganti ke waktu klaim baru dan alert padam.
 
 ### Job baru gagal permanen
 
