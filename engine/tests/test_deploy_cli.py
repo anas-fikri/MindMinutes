@@ -133,6 +133,7 @@ def test_revoke_sessions_by_email_and_all(env, capsys):
     assert cli(["revoke-sessions", "--person", "a@contoh.id"]) == 0
     assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == {"revoked": 2}
     assert cli(["revoke-sessions", "--person", "x@contoh.id"]) == 1  # email tak dikenal: gagal, bukan "0 dicabut"
+    assert cli(["revoke-sessions", "--person", "u-salah-ketik"]) == 2  # id tak dikenal juga gagal (salah ketik saat insiden)
     assert cli(["revoke-sessions", "--all"]) == 0
     with session_scope() as s:
         assert s.scalars(select(WebSession).where(WebSession.revoked_at.is_(None))).all() == []

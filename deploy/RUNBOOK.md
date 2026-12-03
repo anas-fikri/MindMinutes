@@ -24,9 +24,9 @@ docker compose logs --since 30m engine worker db web | tail -200
 
 ### Engine tidak terjangkau atau DB mati
 
-Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pun. Rekaman yang sedang berjalan ditahan tablet (antrean lokal) dan dikirim ulang setelah pulih.
+Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pun. Rapat baru tidak bisa mulai direkam (id rekaman dari server). Potongan audio rekaman yang sedang berjalan disimpan tablet (IndexedDB) dan dikirim ulang setelah pulih, **tetapi sinyal "rekaman selesai" belum**: minta operator membiarkan aplikasi perekam terbuka sampai semua potongan terkirim. Setelah pulih, cek rekaman macet (bagian "Rekaman macet" di bawah).
 
-1. `docker compose ps engine db`. Bila `db` tidak sehat: `docker compose logs --tail 100 db`. Penyebab umum: disk penuh (lihat alert disk), kata sandi `db.env` diubah setelah volume dibuat.
+1. `docker compose ps -a engine db migrate`. Bila `db` tidak sehat: `docker compose logs --tail 100 db` (penyebab umum: disk penuh, lihat alert disk). Bila `db` sehat tapi `migrate` gagal atau engine tidak start: `docker compose logs migrate engine`; `password authentication failed` = `MM_DB_PASSWORD`/`MM_VAULT_DB_PASSWORD` di `.env` tidak sama dengan kata sandi role di DB (lihat rotasi kata sandi DB). Mengubah `db.env` setelah volume dibuat tidak berpengaruh apa pun.
 2. Bila `engine` restart terus: `docker compose logs --tail 100 engine`. `ValueError: MM_..._KEY wajib diisi` = `.env` kehilangan kunci; pulihkan `.env` dari cadangan kunci, jangan membuat kunci baru (data lama tidak akan terbaca).
 3. `docker compose up -d`, tunggu sehat, `./smoke.sh`.
 
@@ -35,7 +35,7 @@ Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pu
 Dampak: rekaman tidak ditranskripsi, retensi (penghapusan audio terjadwal) tidak jalan.
 
 1. `docker compose logs --tail 200 worker`. Cari traceback atau `Killed` (kehabisan memori saat transkripsi).
-2. `docker compose up -d worker`. Job yang sedang berjalan saat worker mati tetap berstatus `running` (diperbaiki di T-z603); kembalikan ke antrean bila tidak ada worker lain:
+2. `docker compose restart worker` (container yang masih "Up" tapi tidak sehat tidak dipulihkan oleh `up -d`). Job yang sedang berjalan saat worker mati tetap berstatus `running` (belum diperbaiki, task T-z603). **Setelah** worker di-restart (tidak ada worker lain yang memegang job), kembalikan ke antrean:
 
 ```bash
 docker compose exec db psql -U mm -d mm -c "UPDATE jobs SET status='queued' WHERE status='running'"
@@ -66,10 +66,10 @@ Dampak: satu rapat berstatus gagal; notulis tidak bisa me-review.
 docker compose exec db psql -U mm -d mm -c "SELECT id, kind, attempts, left(last_error, 300) FROM jobs WHERE status='failed' ORDER BY updated_at DESC LIMIT 5"
 ```
 
-2. Perbaiki penyebab (model ASR tidak ada, audio rusak, disk penuh). Coba ulang satu job setelah diperbaiki:
+2. Perbaiki penyebab (model ASR tidak ada, audio rusak, disk penuh). Coba ulang satu job setelah diperbaiki. Syarat `status='failed'` wajib: menjalankan ulang job yang sudah `done` menghapus transkrip dan hasil review rapat itu. Hasil harus `UPDATE 1`:
 
 ```bash
-docker compose exec db psql -U mm -d mm -c "UPDATE jobs SET status='queued', attempts=0, run_after=now() WHERE id=<ID>"
+docker compose exec db psql -U mm -d mm -c "UPDATE jobs SET status='queued', attempts=0, run_after=now() WHERE id=<ID> AND status='failed'"
 ```
 
 3. Audio memang rusak: beri tahu organizer; notulen bisa ditulis manual dari aplikasi review.
@@ -88,6 +88,16 @@ Dampak: saat penuh, potongan audio baru gagal disimpan dan DB bisa berhenti.
 Dampak: kewajiban UU PDP terhadap peserta terlambat.
 
 Ini tugas DPO, bukan admin server. Teruskan alert ke DPO; DPO menindaklanjuti di konsol DPO (antrean permintaan). Admin tidak mengubah status permintaan lewat DB.
+
+### Rekaman macet (belum ada alert, task T-erkr)
+
+Gejala: rapat tetap "sedang direkam" lama setelah selesai; tidak ada job, jadi tidak ada alert yang menyala dan audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim sinyal selesai (engine mati saat rapat berakhir, aplikasi ditutup). Cek setelah setiap gangguan engine:
+
+```bash
+docker compose exec db psql -U mm -d mm -c "SELECT id, meeting_id, started_at FROM recordings WHERE status='recording' AND finished_at IS NULL AND started_at < now() - interval '6 hours'"
+```
+
+Belum ada jalur aplikasi untuk menyelesaikannya dari server. Buka kembali aplikasi perekam di tablet ruang itu (antrean potongan terkirim saat terbuka), lalu laporkan ke tim pengembang dengan id rekamannya. Jangan mengubah tabel `recordings` dengan tangan.
 
 ### Banyak error server
 
@@ -112,8 +122,10 @@ Contoh: laptop admin berisi backup hilang, akun admin dipakai orang lain, server
    - Sesi satu orang: `docker compose exec engine mm-engine revoke-sessions --person <email-atau-id>`.
    - Semua sesi web (semua orang harus masuk ulang): `docker compose exec engine mm-engine revoke-sessions --all`.
    - Tablet hilang: konsol Admin → Perangkat ruangan → cabut, atau `docker compose exec engine mm-engine revoke-device <device_id>`.
-   - Peran admin/DPO: `mm-engine revoke-role --person <email> --role admin`.
-2. **Amankan bukti** sebelum memperbaiki: salin log (`docker compose logs > insiden-<tanggal>.log`), jalankan `docker compose exec engine mm-engine verify-audit`, buat backup. Simpan di tempat terbatas.
+   - Peran admin/DPO: `docker compose exec engine mm-engine revoke-role --person <email> --role admin`.
+   - Akun dipakai orang lain: konsol Admin → Pengguna → nonaktifkan akun (login diblokir, sesi dicabut, tercatat di audit). Mencabut sesi saja tidak cukup: kata sandi yang bocor bisa dipakai masuk lagi. Aktifkan kembali setelah pemiliknya mengganti kata sandi lewat "Lupa kata sandi".
+   - Tinjau apa yang dilakukan akun itu: konsol DPO → Audit, saring per pelaku. Perhatikan `role.changed`, perangkat dipasangkan, domain diizinkan, kebijakan pendaftaran, ekspor notulen.
+2. **Amankan bukti** sebelum memperbaiki: salin log ke folder terbatas di luar repo (`sudo install -d -m 700 /root/insiden && (umask 077; docker compose logs > /root/insiden/log-$(date +%F).txt)`; berisi nama dan email), jalankan `docker compose exec engine mm-engine verify-audit`, buat backup.
 3. **Beri tahu DPO segera.** UU PDP mewajibkan pemberitahuan tertulis kepada subjek data dan lembaga pengawas paling lambat 3 × 24 jam bila perlindungan data pribadi gagal (isi: data apa yang terungkap, kapan dan bagaimana, upaya penanganan dan pemulihan). Keputusan dan isi pemberitahuan di tangan DPO/legal; admin menyiapkan faktanya.
 4. **Kunci bocor** (isi `.env` atau `db.env` terungkap): lihat rotasi kunci di bawah. Backup terenkripsi age tetap aman selama kunci privat age tidak ikut bocor.
 5. **Catat** urutan kejadian dan tindakan di log insiden.
@@ -122,21 +134,22 @@ Contoh: laptop admin berisi backup hilang, akun admin dipakai orang lain, server
 
 Langkah lengkap di `README.md` → Backup & restore. Ringkasnya:
 
-1. Restore menimpa semua data. Bila server lama masih hidup dan datanya mungkin lebih baru, buat backup dulu (`./backup.sh`).
+1. Restore menimpa semua data dan **membatalkan semua yang terjadi sesudah backup**, termasuk penarikan persetujuan, penghapusan sidik suara, dan DSR yang sudah diselesaikan. Bila server lama masih hidup, buat backup dulu (`./backup.sh`) dan ambil daftar tindakan privasi sesudah waktu backup dari konsol DPO → Audit (persetujuan dicabut, sidik suara dihapus, DSR). Beri tahu DPO sebelum restore.
 2. Siapkan: `.env` dan `db.env` dengan kunci yang sama dengan saat backup, kunci privat age dari tempat penyimpanan offline, image versi yang sama atau lebih baru.
-3. `./restore.sh backups/mm-<waktu> <kunci-privat> --yes`. Skrip menolak sebelum menghapus apa pun bila backup diubah, kunci `.env` lain, skema lebih baru dari image, atau kunci privat salah.
+3. `./restore.sh backups/mm-<waktu> <kunci-privat> --yes`. Skrip menolak sebelum menghapus apa pun bila backup diubah, `MM_STORAGE_KEY`/`MM_VAULT_KEY` lain, skema lebih baru dari image, atau kunci privat salah. Kata sandi DB di `.env` tidak diperiksa lebih dulu: pastikan sama dengan kata sandi role di server ini.
 4. `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
-5. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
+5. Terapkan ulang tindakan privasi dari langkah 1 (cabut persetujuan, hapus sidik suara lewat konsol/DPO) agar orang yang sudah menarik persetujuan tidak dikenali lagi.
+6. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
 
 ## Rotasi kunci dan kata sandi
 
 | Rahasia | Cara ganti | Dampak |
 |---|---|---|
-| `MM_SESSION_KEY` | Ganti di `.env`, `docker compose up -d engine worker` | Kode verifikasi email yang belum dipakai jadi tidak berlaku. Sesi yang sudah masuk tetap jalan (cookie di-hash tanpa kunci); cabut semua sesi bila perlu dengan `mm-engine revoke-sessions --all`. |
-| `MM_STORAGE_KEY`, `MM_VAULT_KEY` | **Belum didukung.** Tidak ada alat enkripsi ulang; mengganti kunci membuat semua audio dan sidik suara lama tidak terbaca, dan backup lama hanya bisa dipulihkan dengan `.env` lama (MAC backup terikat kunci ini). | Bila bocor: lindungi server dan backup, beri tahu DPO. Alat enkripsi ulang: task T-smj0. |
-| Kata sandi DB aplikasi (`MM_DB_PASSWORD`, `MM_VAULT_DB_PASSWORD`) | `docker compose exec db psql -U postgres -c "ALTER ROLE mm PASSWORD '<baru>'"` (atau `mm_vault`), ubah di `.env`, `docker compose up -d` | Engine/worker restart singkat. |
+| `MM_SESSION_KEY` | Ganti di `.env`, `docker compose up -d engine worker` | Kode verifikasi email yang belum dipakai jadi tidak berlaku. Token SSO tersimpan tidak terbaca lagi, sehingga keluar dari sesi SSO lama tidak ikut mengakhiri sesi di IdP. Sesi yang sudah masuk tetap jalan (cookie di-hash tanpa kunci); cabut semua sesi bila perlu dengan `mm-engine revoke-sessions --all`. |
+| `MM_STORAGE_KEY`, `MM_VAULT_KEY` | **Belum didukung.** Tidak ada alat enkripsi ulang; mengganti kunci membuat semua audio, bukti persetujuan lisan (juga `MM_STORAGE_KEY`), dan sidik suara lama tidak terbaca, dan backup lama hanya bisa dipulihkan dengan `.env` lama (MAC backup terikat kunci ini). | Bila bocor: lindungi server dan backup, beri tahu DPO. Alat enkripsi ulang: task T-smj0. |
+| Kata sandi DB aplikasi (`MM_DB_PASSWORD`, `MM_VAULT_DB_PASSWORD`) | `docker compose exec db psql -U postgres -c "ALTER ROLE mm PASSWORD '<baru>'"` (atau `mm_vault`), ubah di `.env`, `docker compose up -d` | Container `db`, engine, dan worker dibuat ulang (kata sandi ikut di konfigurasi `db`); jeda beberapa detik. |
 | Superuser Postgres (`db.env`) | `ALTER ROLE postgres PASSWORD '<baru>'` lewat psql, lalu ubah `db.env` | Tidak ada; hanya untuk pemeliharaan. |
-| Grafana admin | `docker compose exec grafana grafana cli admin reset-admin-password <baru>` | Tidak ada. Berkas `grafana-admin.pass` hanya dipakai saat pertama start. |
+| Grafana admin | `docker compose exec grafana grafana cli admin reset-admin-password <baru>` | Tidak ada. Isi `grafana-admin.pass` hanya berlaku saat pertama start, tetapi berkasnya jangan dihapus atau dikosongkan: Grafana menolak start tanpa berkas itu. |
 | Kunci age backup | Buat pasangan baru (`age-keygen`), ganti `backup.recipients` | Backup lama tetap butuh kunci privat lama: simpan keduanya sampai backup lama habis masa simpannya. |
 
 Ketik kata sandi baru tanpa masuk ke riwayat shell (`set +o history`, atau lewat berkas sementara berizin 600 yang dihapus sesudahnya).
@@ -148,8 +161,8 @@ Ketik kata sandi baru tanpa masuk ke riwayat shell (`set +o history`, atau lewat
 3. `git pull && docker compose up -d --build`. `migrate` jalan sebelum engine/worker; bila gagal, layanan lama tidak diganti.
 4. `./smoke.sh`, buka aplikasi, cek alert 10 menit pertama.
 5. **Rollback** bila smoke gagal atau error 5xx naik:
-   - Migrasi baru belum mengubah data: `git checkout <versi-lama> && docker compose up -d --build`.
-   - Migrasi sudah jalan: image lama menolak skema yang lebih baru. Pulihkan backup langkah 2 dengan image lama (`restore.sh` memeriksa revisi skema). Data yang masuk sejak upgrade hilang: catat dan beri tahu organizer rapat terkait.
+   - Rilis tanpa migrasi baru: `git checkout <versi-lama> && docker compose up -d --build`.
+   - Rilis dengan migrasi: `migrate` di langkah 3 sudah menaikkan revisi skema, dan image lama menolaknya. `git checkout <versi-lama> && docker compose build`, lalu pulihkan backup langkah 2 (`restore.sh`). Data yang masuk sejak upgrade hilang, termasuk tindakan privasi: ikuti langkah 1 dan 5 bagian Restore, beri tahu organizer rapat terkait.
 
 ## Root CA (MM_TLS=internal)
 

@@ -226,6 +226,8 @@ def main(argv: list[str] | None = None) -> int:
                     if p is None:
                         print(f"tidak ada orang dengan email {a.person}", file=sys.stderr); return 1
                     a.person = p.id
+                if s.get(Person, a.person) is None:  # salah ketik id tidak boleh tampak sukses ("revoked": 0)
+                    print(f"orang {a.person} tidak ada", file=sys.stderr); return 2
                 n = revoke_all(s, a.person)
                 audit.record(s, "admin:cli", "auth.sessions_revoked", f"person:{a.person}", count=n)
         print(json.dumps({"revoked": n})); return 0

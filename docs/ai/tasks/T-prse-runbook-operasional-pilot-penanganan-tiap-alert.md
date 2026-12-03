@@ -1,20 +1,27 @@
 ---
 id: T-prse
 title: 'Runbook operasional pilot: penanganan tiap alert, insiden data (UU PDP), restore, rotasi kunci, upgrade/rollback, root …'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-03T07:05:52Z"
-updated: "2026-12-03T07:09:26Z"
+updated: "2026-12-03T07:17:19Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: 6870da7f4c34c189ad6e67611f279bb15be067b8
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T07:17:19Z"
+      findings: 14
+      tree: b74221f0a33058a1b5e57fe8146daa8c17062b3806262c613e445fd137bbf997
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 32088
+    duration_ms: 29527
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +47,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  07:09:21
-         Duration  1.19s (transform 434ms, setup 163ms, import 988ms, tests 554ms, environment 1.01s)
+         Start at  07:17:09
+         Duration  1.21s (transform 442ms, setup 201ms, import 1.06s, tests 554ms, environment 1.01s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -51,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  07:09:25
-         Duration  878ms (transform 201ms, setup 216ms, import 276ms, tests 177ms, environment 1.09s)
-    at: "2026-12-03T07:09:26Z"
-    tree: 27180095e290e97196bb671742b6ec3ae951468fc955e9b3df4edd7ac16f75db
+         Start at  07:17:13
+         Duration  839ms (transform 180ms, setup 188ms, import 247ms, tests 137ms, environment 1.04s)
+    at: "2026-12-03T07:17:14Z"
+    tree: b74221f0a33058a1b5e57fe8146daa8c17062b3806262c613e445fd137bbf997
 ---
 
 ## Objective
