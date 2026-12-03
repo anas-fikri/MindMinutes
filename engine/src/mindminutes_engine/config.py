@@ -33,6 +33,7 @@ class Settings:
     identify_margin: float = field(default_factory=lambda: float(_env("IDENTIFY_MARGIN", "0.08")))
     max_chunk_bytes: int = field(default_factory=lambda: int(_env("MAX_CHUNK_BYTES", str(5 * 1024 * 1024))))
     timezone: str = field(default_factory=lambda: _env("TIMEZONE", "Asia/Jakarta"))
+    pdf_font: str = field(default_factory=lambda: _env("PDF_FONT", ""))  # .ttf untuk Unicode penuh di ekspor PDF; kosong = Helvetica
     guest_link_minutes: int = field(default_factory=lambda: int(_env("GUEST_LINK_MINUTES", "15")))
     voiceprint_idle_days: int = field(default_factory=lambda: int(_env("VOICEPRINT_IDLE_DAYS", "365")))
     # LLM generatif: TIDAK diimplementasikan; nilai selain "off" ditolak (D-006).

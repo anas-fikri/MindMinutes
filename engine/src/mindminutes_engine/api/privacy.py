@@ -40,7 +40,7 @@ from .deps import get_db, get_vault_db
 router = APIRouter(prefix="/v1/privacy")
 
 # Aksi audit yang menyangkut data pemohon bila terjadi di rapat yang ia hadiri.
-MEETING_ACTIONS = ("audio.played", "speaker.renamed", "segment.edited", "segment.not_me", "minutes.published", "minutes.reopened",
+MEETING_ACTIONS = ("audio.played", "speaker.renamed", "segment.edited", "segment.not_me", "minutes.published", "minutes.reopened", "minutes.exported",
                    "retention.audio_purged")
 SELF_ACTIONS = ("auth.login", "auth.logout", "privacy.exported", "dsr.created")
 
@@ -156,7 +156,7 @@ def _access_log(s: Session, u: Person, limit: int = 300) -> list[AccessEvent]:
             else:
                 keep = True
         if keep:
-            detail = {k: v for k, v in (ev.detail or {}).items() if k in ("start", "end", "version", "reason", "method", "kind", "purpose")}
+            detail = {k: v for k, v in (ev.detail or {}).items() if k in ("start", "end", "version", "reason", "method", "kind", "purpose", "format")}
             out.append(AccessEvent(at=ev.at, actor=_actor_label(s, ev.actor, u), action=ev.action,
                                    meeting_title=meetings[mid].title if mid in meetings else None, detail=detail))
         if len(out) >= limit:

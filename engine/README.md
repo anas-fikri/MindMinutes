@@ -223,6 +223,7 @@ Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bu
 | `PUT /meetings/{id}/notes` | Catatan notulis | — |
 | `GET …/publish-check`, `POST …/publish` `{correctionNote?}` | Cek & terbit | 409 `checks_failed`; snapshot berversi; rapat rahasia → audio dihapus saat terbit. Versi 2 dst. wajib `correctionNote` ≥10 karakter (422 `correction_note_required`), disimpan di snapshot & audit |
 | `POST …/reopen` | Organizer membuka lagi notulen terbit untuk koreksi | 409 `not_published`; audit `minutes.reopened`; peserta tetap melihat versi terbit terakhir sampai versi koreksi terbit |
+| `GET …/minutes/export?format=pdf\|docx&version=N` | Unduh notulen dari snapshot (PDF arsip, DOCX bisa diedit) | Organizer + peserta; audit `minutes.exported` (tampil di riwayat akses peserta); `Cache-Control: no-store` |
 | `GET …/minutes?version=N`, `GET …/minutes/versions` | Notulen (terbaru atau versi tertentu) & riwayat versi + catatan koreksi | Organizer + peserta; `canReopen` untuk organizer saat notulen terbit |
 | `GET /meetings/{id}/minutes` | Notulen terbit | Organizer atau peserta hadir |
 | `POST /segments/{id}/not-me` | Laporan "bukan saya" | Hanya orang yang diatribusikan |
@@ -295,7 +296,8 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `SCRYPT_LOG_N` | 17 | Biaya scrypt; parameter ikut tersimpan di hash, jadi bisa dinaikkan tanpa memutus hash lama |
 | `SESSION_KEY` | dibuat di `data/keys/` (dev) | Kunci AES-256 (base64) untuk ID token per sesi. **Produksi wajib** dari secret manager. |
 | `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |
-| `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini" |
+| `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini"; zona waktu di ekspor notulen |
+| `PDF_FONT` | kosong | Path `.ttf` untuk ekspor PDF dengan Unicode penuh. Kosong: Helvetica bawaan (karakter di luar WinAnsi, mis. emoji, jadi "?") |
 | `LLM` | `off` | Satu-satunya nilai yang diterima (D-006) |
 
 ## Stack & lisensi

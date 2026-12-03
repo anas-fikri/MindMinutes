@@ -1,10 +1,10 @@
 ---
 id: T-adn4
 title: Koreksi notulen setelah terbit sebagai versi baru
-status: in_review
+status: blocked
 profile: strict
 created: "2026-12-03T01:15:39Z"
-updated: "2026-12-03T01:34:54Z"
+updated: "2026-12-03T04:17:18Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -129,6 +129,8 @@ Rollback: alembic downgrade 0005 (melepas constraint, data tetap) lalu revert co
 Validation: engine test_minutes_correction (4) + test_review_api + test_privacy_api; migrasi upgrade/check/downgrade/upgrade di SQLite; e2e review.spec (koreksi end-to-end) + 12/12; aitk check/audit; review independen.
 
 ## Notes
+
+- 2026-12-03T04:17:18Z Blocked: Menunggu review bersih oleh tool lain (strict); 3 pass claude-code: 6, 3, 0
 
 ## Security checklist (OWASP ASVS 4.0.3)
 <!-- Check each item when verified, or write "N/A: <reason>" after the text and check it. -->

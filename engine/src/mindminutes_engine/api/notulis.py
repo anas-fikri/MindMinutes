@@ -7,6 +7,7 @@ ACL:
 from __future__ import annotations
 
 import io
+from typing import Literal
 import wave
 
 import numpy as np
@@ -250,6 +251,28 @@ def get_minutes(meeting_id: str, version: int | None = Query(default=None, ge=1)
         raise HTTPException(404, "notulen belum terbit" if version is None else "versi tidak ada")
     return MinutesOut(id=mom.id, version=mom.version, published_at=mom.published_at, snapshot=mom.snapshot,
                       can_reopen=m.organizer_person_id == u.id and m.status == "published")
+
+
+@router.get("/meetings/{meeting_id}/minutes/export")
+def export_minutes(meeting_id: str, format: Literal["pdf", "docx"] = Query(...), version: int | None = Query(default=None, ge=1),
+                   u: Person = Depends(current_user), s: Session = Depends(get_db)):
+    """Unduh notulen terbit (snapshot, bukan draf) sebagai PDF atau DOCX. Dicatat di audit: dokumen memuat nama orang."""
+    from .. import minutes_export
+    from ..config import get_settings
+    m = _meeting(s, meeting_id)
+    if not _member(m, u):
+        raise HTTPException(403, "hanya peserta rapat")
+    mom = minutes_version(s, m.id, version) if version else latest_minutes(s, m.id)
+    if mom is None:
+        raise HTTPException(404, "notulen belum terbit" if version is None else "versi tidak ada")
+    cfg = get_settings()
+    if format == "pdf":
+        body, media = minutes_export.to_pdf(mom.snapshot, mom.version, mom.published_at, cfg.timezone, cfg.pdf_font), "application/pdf"
+    else:
+        body, media = minutes_export.to_docx(mom.snapshot, mom.version, mom.published_at, cfg.timezone), minutes_export.DOCX_TYPE
+    audit.record(s, _actor(u), "minutes.exported", f"minutes:{mom.id}", meeting=m.id, version=mom.version, format=format)
+    name = minutes_export.filename(mom.snapshot, mom.version, format)
+    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 
 @router.get("/meetings/{meeting_id}/minutes/versions", response_model=list[MinutesVersionOut])

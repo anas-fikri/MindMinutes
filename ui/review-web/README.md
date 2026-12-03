@@ -136,5 +136,5 @@ Mode token PoC (hanya dev tanpa IdP) menyimpan token di `localStorage['mm.userTo
 - [x] Peringatan sesi akan habis: dialog 5 menit sebelum habis ("Tetap masuk" / "Keluar"), sesi habis → layar masuk lalu kembali ke halaman yang sama; catatan review tersimpan otomatis 2,5 detik setelah berhenti mengetik.
 - [ ] "Tugas saya" lintas rapat + pengingat tenggat.
 - [x] Koreksi pasca-terbit sebagai versi baru: "Koreksi notulen" (organizer) → review lagi → terbit versi N+1 dengan catatan koreksi wajib; peserta melihat versi lama sampai koreksi terbit; riwayat versi di halaman notulen.
-- [ ] Ekspor notulen (PDF/DOCX) dari snapshot.
+- [x] Ekspor notulen PDF/DOCX dari snapshot (unduh per versi di halaman notulen; dibuat engine, tercatat di audit). Mode demo tanpa engine hanya menampilkan keterangan.
 - [ ] Storybook komponen review.

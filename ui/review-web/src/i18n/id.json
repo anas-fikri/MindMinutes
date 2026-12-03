@@ -145,7 +145,12 @@
     "owner": "PIC",
     "due": "Tenggat",
     "back": "Rapat saya",
-    "participants": "Peserta: {{names}}"
+    "participants": "Peserta: {{names}}",
+    "export": {
+      "pdf": "Unduh PDF (versi {{v}})",
+      "docx": "Unduh DOCX (versi {{v}})",
+      "demo": "Mode demo: unduh PDF/DOCX tersedia bila terhubung ke engine."
+    }
   },
   "badge": {
     "aiDefault": "Transkripsi lokal, tanpa AI generatif",
@@ -345,7 +350,8 @@
         "meeting.manual_notes": "Memakai Catatan Manual",
         "voiceprint.enrolled": "Membuat sidik suara",
         "voiceprint.rejected": "Rekaman sidik suara ditolak (kualitas)",
-        "minutes.reopened": "Membuka notulen untuk dikoreksi"
+        "minutes.reopened": "Membuka notulen untuk dikoreksi",
+        "minutes.exported": "Mengunduh notulen"
       },
       "seconds": "detik {{start}}–{{end}}"
     }

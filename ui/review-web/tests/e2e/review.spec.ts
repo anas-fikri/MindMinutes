@@ -146,6 +146,7 @@ test("review → terbit → notulen (D-006: manusia memutuskan, PIC wajib, cek d
 
   // Koreksi setelah terbit: versi baru, catatan koreksi wajib, riwayat versi terlihat
   await page.evaluate(() => { location.hash = "#/minutes/m-ops-kemarin"; });
+  await expect(page.getByText("Mode demo: unduh PDF/DOCX tersedia bila terhubung ke engine.")).toBeVisible();
   await page.getByRole("button", { name: "Koreksi notulen" }).click();
   const reopen = page.getByRole("dialog", { name: "Buka notulen untuk dikoreksi?" });
   await expect(reopen).toContainText("Peserta tetap melihat versi 1 sampai Anda menerbitkan versi 2");

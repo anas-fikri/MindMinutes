@@ -66,6 +66,14 @@ test("SSO → review & terbit (Rina) → Privasi Saya (Budi) → akun tak terdaf
   await rina.getByRole("dialog").getByRole("button", { name: "Terbitkan", exact: true }).click();
   await expect(rina).toHaveURL(new RegExp(`#/minutes/${MID}$`));
   await expect(rina.locator("article.minutes")).toContainText("versi 1");
+  // Unduh PDF & DOCX dari snapshot (tautan GET dengan cookie sesi), nama berkas dari engine
+  for (const [label, ext, magic] of [["Unduh PDF (versi 1)", "pdf", "%PDF-"], ["Unduh DOCX (versi 1)", "docx", "PK"]] as const) {
+    const dl = rina.waitForEvent("download");
+    await rina.getByRole("link", { name: label }).click();
+    const file = await dl;
+    expect(file.suggestedFilename()).toBe(`notulen-rapat-operasional-hub-surabaya-kemarin-v1.${ext}`);
+    expect(readFileSync((await file.path())!).subarray(0, magic.length).toString("latin1")).toBe(magic);
+  }
 
   // --- Budi (peserta) masuk lewat SSO → Privasi Saya ---
   const budi = await ssoLogin(browser, "Budi Santoso");
