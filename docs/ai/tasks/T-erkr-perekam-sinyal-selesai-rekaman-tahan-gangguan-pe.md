@@ -1,15 +1,22 @@
 ---
 id: T-erkr
 title: 'Perekam: sinyal selesai rekaman tahan gangguan (persist recordingId/totalChunks, kirim ulang) + deteksi rekaman macet d…'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-03T07:15:05Z"
-updated: "2026-12-03T10:38:29Z"
+updated: "2026-12-03T10:38:43Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: ecca6eef23dc8fd678cc6d2a98f45eb9eaecb932
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T10:38:43Z"
+      findings: 5
+      tree: f92719a1693384e19e1afe533fdb3682d8655a6274eece663de754573b300fd8
 evidence:
   check:
     cmd: ./scripts/check.sh
