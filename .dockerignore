@@ -14,4 +14,5 @@ deploy/.env
 deploy/db.env
 deploy/backups/
 deploy/backup.recipients
+deploy/grafana-admin.pass
 docs

@@ -258,6 +258,10 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 
 **Pemisahan tugas:** admin mendapat 403 di `/v1/dpo/*` (tidak membaca audit maupun isi DSR); DPO mendapat 403 di `/v1/admin/*`. Tidak ada endpoint yang mengubah atau menghapus log audit.
 
+## Operasional
+
+`GET /healthz` (healthcheck container) dan `GET /metrics` (Prometheus, format teks 0.0.4, tanpa dependensi). Keduanya hanya untuk jaringan internal; Caddy menolak keduanya dari luar. Label metrik hanya nilai tetap (metode, template rute, kode status, status job): tidak ada id, email, atau nama. Metrik: `mm_up`, `mm_jobs{status}`, umur job antre/berjalan tertua, `mm_dsr_open`/`mm_dsr_overdue`, ruang disk volume data, `mm_worker_heartbeat_age_seconds` (thread worker menyentuh `DATA_DIR/worker.heartbeat` tiap 15 detik), `mm_backup_last_age_seconds` (`deploy/backup.sh` menyentuh `DATA_DIR/backup.last`), counter dan histogram HTTP. Dasbor dan alert: `deploy/README.md`.
+
 ## Keamanan & privasi yang sudah ada
 
 - **Consent gate di engine**: rekaman ditolak (409) tanpa persetujuan semua peserta hadir (D-003, P2).

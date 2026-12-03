@@ -1,9 +1,13 @@
 """FastAPI app factory: `uvicorn mindminutes_engine.api:create_app --factory`."""
 from __future__ import annotations
 
+import time
+
 from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from .. import metrics
 from ..config import get_settings
 from . import admin, auth, auth_email, dpo, guest, notulis, privacy, recorder, review
 
@@ -15,6 +19,14 @@ def create_app() -> FastAPI:
                   description="Engine headless on-prem. Kontrak: docs/architecture/00-pemisahan-engine-dan-uiux.md")
     app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins), allow_credentials=False,
                        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+
+    @app.middleware("http")
+    async def http_metrics(request, call_next):
+        t0 = time.perf_counter()
+        resp = await call_next(request)
+        route = request.scope.get("route")
+        metrics.observe(request.method, getattr(route, "path", "other"), resp.status_code, time.perf_counter() - t0)
+        return resp
 
     @app.middleware("http")
     async def security_headers(request, call_next):
@@ -32,6 +44,10 @@ def create_app() -> FastAPI:
     app.include_router(admin.router)
     app.include_router(dpo.router)
     app.include_router(guest.router)
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics():  # jaringan internal saja: Caddy tidak meneruskan /metrics
+        return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
     @app.get("/healthz")
     def healthz():

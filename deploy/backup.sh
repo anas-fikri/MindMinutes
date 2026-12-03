@@ -50,6 +50,8 @@ dc exec -T engine mm-engine backup-mac < "$PART/SHA256SUMS" > "$PART/SHA256SUMS.
 
 mv "$PART" "$DEST"; trap - EXIT
 echo "backup: $DEST ($(du -sh "$DEST" | cut -f1))"
+# Tanda backup sukses untuk metrik mm_backup_last_age_seconds (alert bila > 26 jam)
+dc exec -T engine touch /data/backup.last || echo "backup: peringatan: tanda backup.last gagal ditulis" >&2
 
 # Retensi: hanya direktori buatan skrip ini (mm-YYYYmmddTHHMMSSZ), terbaru disimpan.
 ls -1d "$ROOT"/mm-????????T??????Z 2>/dev/null | sort -r | tail -n +"$((KEEP + 1))" | while read -r old; do

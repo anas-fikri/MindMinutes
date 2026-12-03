@@ -30,6 +30,8 @@ expect "$WEB" /v1/privacy 401  # path persis (ringkasan Privasi Saya) sampai ke 
 expect "$WEB" /v1/review/me 401
 expect "$WEB" /v1/rooms/x/meetings 404
 expect "$WEB" /healthz 404
+expect "$WEB" /metrics 404
+expect "$REC" /metrics 404
 expect "$WEB" /openapi.json 404
 
 echo "Host perekam ($REC)"

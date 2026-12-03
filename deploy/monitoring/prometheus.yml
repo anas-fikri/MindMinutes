@@ -1,0 +1,9 @@
+# Prometheus pilot: hanya men-scrape engine di jaringan internal compose (port engine tidak dibuka ke host).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+scrape_configs:
+  - job_name: engine
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["engine:8000"]

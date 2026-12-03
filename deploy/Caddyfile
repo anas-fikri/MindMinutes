@@ -28,7 +28,7 @@
 		reverse_proxy engine:8000
 	}
 	# API milik host lain (atau tidak dikenal) tidak diteruskan dan tidak jatuh ke index.html
-	@lain path /v1/* /auth/* /s/* /healthz /docs* /openapi.json
+	@lain path /v1/* /auth/* /s/* /healthz /metrics /docs* /openapi.json
 	handle @lain {
 		respond 404
 	}
@@ -47,7 +47,7 @@
 	handle @api {
 		reverse_proxy engine:8000
 	}
-	@lain path /v1/* /auth/* /s/* /healthz /docs* /openapi.json
+	@lain path /v1/* /auth/* /s/* /healthz /metrics /docs* /openapi.json
 	handle @lain {
 		respond 404
 	}

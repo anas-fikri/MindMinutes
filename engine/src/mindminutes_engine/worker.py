@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import threading
 import time
 from datetime import timedelta, timezone
 
@@ -97,8 +99,27 @@ def purge_expired(s: Session, vs: Session) -> dict:
     return {"audio": purged_audio, "voiceprints": purged_vp, **purge_stale(s)}
 
 
+def heartbeat() -> None:
+    """Tanda proses worker hidup (dibaca /metrics engine dan healthcheck container lewat volume data bersama)."""
+    from .metrics import HEARTBEAT_FILE
+    p = get_settings().data_dir / HEARTBEAT_FILE
+    p.touch()
+    os.utime(p)
+
+
+def _heartbeat_forever(every_s: float = 15) -> None:  # pragma: no cover - thread jangka panjang
+    # Thread terpisah: transkripsi panjang memblokir loop utama; macet terdeteksi lewat umur job running, bukan denyut.
+    while True:
+        try:
+            heartbeat()
+        except OSError as e:
+            log.warning("denyut worker gagal: %s", e)
+        time.sleep(every_s)
+
+
 def loop(poll_s: float = 2.0, purge_every_s: float = 3600) -> None:  # pragma: no cover - proses jangka panjang
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    threading.Thread(target=_heartbeat_forever, daemon=True, name="heartbeat").start()
     last_purge = 0.0
     providers = Providers.default()
     log.info("worker mulai (ASR=%s, embedder=%s, LLM=off)", providers.asr.name, providers.embedder.name if providers.embedder else "none")

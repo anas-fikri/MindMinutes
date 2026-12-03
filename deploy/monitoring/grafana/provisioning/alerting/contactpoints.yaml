@@ -1,0 +1,18 @@
+# Alert ke email tim ops lewat SMTP kantor (variabel dari deploy/.env).
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: email-ops
+    receivers:
+      - uid: mm-email-ops
+        type: email
+        settings:
+          addresses: ${MM_ALERT_EMAIL}
+          singleEmail: true
+policies:
+  - orgId: 1
+    receiver: email-ops
+    group_by: ["alertname"]
+    group_wait: 1m
+    group_interval: 10m
+    repeat_interval: 12h

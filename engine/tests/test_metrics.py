@@ -1,0 +1,73 @@
+"""/metrics untuk Prometheus: kesehatan operasional pilot tanpa data pribadi di label."""
+import re
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+
+from mindminutes_engine.db import session_scope
+from mindminutes_engine.models import DataRequest, Job, Person, utcnow
+
+
+def _metrics(env) -> str:
+    from mindminutes_engine.api import create_app
+    r = TestClient(create_app()).get("/metrics")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain; version=0.0.4")
+    return r.text
+
+
+def _val(text: str, name: str) -> float:
+    m = re.search(rf"^{re.escape(name)} (\S+)$", text, re.M)
+    assert m, f"{name} tidak ada"
+    return float(m.group(1))
+
+
+def test_metrics_queue_dsr_disk(env):
+    old = utcnow() - timedelta(minutes=10)
+    with session_scope() as s:
+        s.add(Person(id="u-x", display_name="Rahasia Orang", email="rahasia@contoh.id"))
+        s.add_all([Job(kind="process_recording", payload={}, status="queued", run_after=old),
+                   Job(kind="process_recording", payload={}, status="failed", run_after=old)])
+        s.flush()
+        s.add_all([DataRequest(person_id="u-x", kind="erasure", due_at=utcnow() - timedelta(hours=1)),
+                   DataRequest(person_id="u-x", kind="correction", due_at=utcnow() + timedelta(days=2)),
+                   DataRequest(person_id="u-x", kind="other", status="done", due_at=old)])
+    t = _metrics(env)
+    assert _val(t, "mm_up") == 1
+    assert _val(t, 'mm_jobs{status="queued"}') == 1 and _val(t, 'mm_jobs{status="failed"}') == 1
+    assert _val(t, 'mm_jobs{status="running"}') == 0  # status tetap ada walau nol: alert tidak "hilang"
+    assert 590 < _val(t, "mm_job_oldest_queued_age_seconds") < 700
+    assert _val(t, "mm_dsr_open") == 2 and _val(t, "mm_dsr_overdue") == 1
+    assert _val(t, "mm_data_disk_free_bytes") > 0 and _val(t, "mm_data_disk_total_bytes") >= _val(t, "mm_data_disk_free_bytes")
+    assert "rahasia" not in t.lower() and "u-x" not in t  # tanpa data pribadi
+
+
+def test_worker_heartbeat_age(env):
+    from mindminutes_engine import worker
+    assert _val(_metrics(env), "mm_worker_heartbeat_age_seconds") == -1  # belum pernah berdenyut
+    worker.heartbeat()
+    assert 0 <= _val(_metrics(env), "mm_worker_heartbeat_age_seconds") < 5
+
+
+def test_backup_age(env):
+    t = _metrics(env)
+    assert _val(t, "mm_backup_last_age_seconds") == -1  # belum pernah backup: alert menyala
+    (env["data"] / "backup.last").touch()
+    assert 0 <= _val(_metrics(env), "mm_backup_last_age_seconds") < 5
+
+
+def test_db_down_reports_up_zero(env, monkeypatch):
+    """DB mati: scrape tetap berhasil dengan mm_up=0, agar alert menyala (bukan target hilang diam-diam)."""
+    from mindminutes_engine import db
+
+    def boom():
+        raise RuntimeError("db mati")
+    monkeypatch.setattr(db, "SessionLocal", boom)
+    assert _val(_metrics(env), "mm_up") == 0
+
+
+def test_http_counter_uses_route_template(client):
+    client.get("/v1/review/meetings/m-tidak-ada-123")
+    t = client.get("/metrics").text
+    assert 'route="/v1/review/meetings/{meeting_id}"' in t
+    assert "m-tidak-ada-123" not in t  # id tidak jadi label (kardinalitas & privasi)
+    assert re.search(r'mm_http_request_duration_seconds_bucket\{le="\+Inf"\} [1-9]', t)

@@ -113,6 +113,36 @@ Urutan skrip. Sebelum ada yang dihapus: checksum, `SHA256SUMS.mac` (HMAC dengan 
 
 **RPO** 24 jam (backup harian; perketat dengan cron lebih sering). **RTO** terukur di drill pilot: restore 51 detik untuk data uji, ditambah waktu build image di server baru dan ukuran audio. **Drill restore bulanan** di server cadangan/VM: restore backup terbaru, `./smoke.sh`, masuk admin, buka satu rapat lama. Catat hasilnya.
 
+## Monitoring
+
+Opsional, profil `monitoring`: Prometheus men-scrape `engine:8000/metrics` di jaringan internal; Grafana memegang dasbor dan alert email (SMTP di `.env`, tanpa Alertmanager). `/metrics` tidak diteruskan Caddy (404 dari luar) dan tidak berisi data pribadi.
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+Grafana hanya di `127.0.0.1:3000`. Dari laptop: `ssh -L 3000:127.0.0.1:3000 admin@server`, lalu buka `http://localhost:3000`, masuk `admin` dengan isi `grafana-admin.pass`. Kata sandi itu hanya dipakai saat Grafana pertama kali start; ganti sesudahnya dengan `docker compose exec grafana grafana cli admin reset-admin-password <baru>`. Instalasi lama (sebelum berkas ini ada):
+
+```bash
+(umask 077; openssl rand -hex 18 > grafana-admin.pass) && sudo chown 472 grafana-admin.pass
+```
+
+Isi `MM_ALERT_EMAIL`, `MM_ALERT_FROM`, `MM_ALERT_STARTTLS_POLICY` di `.env`. Grafana menolak start bila `grafana-admin.pass` tidak terbaca uid 472, agar tidak jatuh ke login bawaan `admin/admin`.
+
+| Alert | Kondisi | Tingkat |
+|---|---|---|
+| Engine tidak terjangkau atau DB mati | `up` atau `mm_up` = 0 selama 2 menit | kritis |
+| Worker tidak berdenyut | denyut > 2 menit selama 5 menit | kritis |
+| Backup tidak berjalan | tidak ada backup sukses 26 jam (atau belum pernah) | kritis |
+| Ruang disk data hampir habis | kosong < 15% selama 10 menit | kritis |
+| Antrean job tertahan | job antre tertua > 15 menit | peringatan |
+| Job berjalan terlalu lama | > 2 jam | peringatan |
+| Job gagal permanen | ada job `failed` | peringatan |
+| Permintaan hak subjek data lewat tenggat | ada DSR lewat tenggat (UU PDP) | peringatan |
+| Banyak error server | 5xx > 5% selama 10 menit | peringatan |
+
+Tindakan per alert: `RUNBOOK.md`. Retensi metrik 30 hari. Ambang ada di `monitoring/grafana/provisioning/alerting/rules.yaml`.
+
 ## Catatan
 
 - **Transkripsi nyata:** build engine dengan `MM_ENGINE_EXTRAS=postgres,audio,whisper,embed`, mount model ke worker (mis. `- /srv/models:/models:ro`), isi `MM_ASR=whisper` dan `MM_WESPEAKER_ONNX=/models/…`. Default pilot `MM_ASR=fake` hanya untuk uji alur.

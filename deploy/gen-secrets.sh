@@ -17,5 +17,8 @@ sed -e "s|^MM_DB_PASSWORD=.*|MM_DB_PASSWORD=$app_pw|" \
     -e "s|^MM_SESSION_KEY=.*|MM_SESSION_KEY=$k_session|" \
     -e "s|^MM_STORAGE_KEY=.*|MM_STORAGE_KEY=$k_storage|" \
     -e "s|^MM_VAULT_KEY=.*|MM_VAULT_KEY=$k_vault|" .env.example > .env
+openssl rand -hex 18 > grafana-admin.pass  # login Grafana "admin" (profil monitoring)
+# Grafana berjalan sebagai uid 472 dan membaca berkas ini lewat bind mount; tetap 600, hanya pemiliknya yang diganti.
+chown 472 grafana-admin.pass 2>/dev/null || echo "gen-secrets: jalankan 'sudo chown 472 grafana-admin.pass' sebelum memakai profil monitoring" >&2
 printf '# Hanya untuk layanan db (superuser Postgres). Jangan disalin ke .env.\nPOSTGRES_PASSWORD=%s\n' "$admin_pw" > db.env
-echo "gen-secrets: .env dan db.env dibuat (izin 600). Isi host, domain, SMTP; cadangkan MM_*_KEY di tempat terpisah."
+echo "gen-secrets: .env, db.env, grafana-admin.pass dibuat (izin 600). Isi host, domain, SMTP; cadangkan MM_*_KEY di tempat terpisah."

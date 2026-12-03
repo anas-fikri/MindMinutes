@@ -1,0 +1,298 @@
+# Aturan alert Grafana untuk pilot (dievaluasi tiap menit, dikirim ke contact point email-ops).
+# Ambang ada di model C (threshold). Kondisi gabungan pakai 'bool' (selalu 0/1): filter PromQL biasa
+# mengembalikan nilai asli (mis. -1) atau hasil kosong (NoData) sehingga alert salah menyala/diam. Tindakan tiap alert: deploy/RUNBOOK.md.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: mindminutes
+  folder: MindMinutes
+  interval: 1m
+  rules:
+  - uid: mm-engine-down
+    title: Engine tidak terjangkau atau DB mati
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: min(up{job="engine"}) * min(mm_up)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+    for: 2m
+    noDataState: Alerting
+    execErrState: Alerting
+    labels:
+      severity: critical
+    annotations:
+      summary: Engine tidak bisa di-scrape atau tidak bisa membaca database.
+      runbook: 'Runbook: Engine/DB mati. docker compose ps; docker compose logs --tail 200 engine db.'
+  - uid: mm-worker-stale
+    title: Worker tidak berdenyut
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (mm_worker_heartbeat_age_seconds < bool 0) + (mm_worker_heartbeat_age_seconds > bool 120)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    for: 5m
+    noDataState: Alerting
+    execErrState: Alerting
+    labels:
+      severity: critical
+    annotations:
+      summary: 'Proses worker mati: rekaman tidak ditranskripsi, retensi tidak jalan.'
+      runbook: 'Runbook: Worker mati. docker compose logs --tail 200 worker; docker compose up -d worker.'
+  - uid: mm-job-backlog
+    title: Antrean job tertahan
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_job_oldest_queued_age_seconds
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 900
+    for: 5m
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Job tertua menunggu lebih dari 15 menit.
+      runbook: 'Runbook: Antrean tertahan. Cek worker dan job running yang lama.'
+  - uid: mm-job-stuck
+    title: Job berjalan terlalu lama
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_job_oldest_running_age_seconds
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 7200
+    for: 0s
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Ada job berjalan lebih dari 2 jam (macet atau rapat sangat panjang).
+      runbook: 'Runbook: Job macet.'
+  - uid: mm-job-failed
+    title: Job gagal permanen
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_jobs{status="failed"}
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    for: 0s
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Ada job yang gagal setelah semua percobaan; rapat terkait berstatus gagal.
+      runbook: 'Runbook: Job gagal. Lihat last_error di tabel jobs.'
+  - uid: mm-disk-low
+    title: Ruang disk data hampir habis
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_data_disk_free_bytes / mm_data_disk_total_bytes
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 0.15
+    for: 10m
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: critical
+    annotations:
+      summary: Ruang kosong volume data di bawah 15%. Saat penuh, rekaman baru gagal disimpan.
+      runbook: 'Runbook: Disk penuh.'
+  - uid: mm-dsr-overdue
+    title: Permintaan hak subjek data lewat tenggat
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_dsr_overdue
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    for: 0s
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Ada permintaan DSR yang melewati tenggat (UU PDP). DPO perlu menindaklanjuti.
+      runbook: 'Konsol DPO: antrean permintaan.'
+  - uid: mm-http-5xx
+    title: Banyak error server
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum(rate(mm_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(mm_http_requests_total[5m])), 1e-9)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.05
+    for: 10m
+    noDataState: OK
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Lebih dari 5% permintaan berakhir error 5xx.
+      runbook: 'Runbook: Error 5xx. docker compose logs --tail 200 engine.'
+  - uid: mm-backup-stale
+    title: Backup tidak berjalan
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (mm_backup_last_age_seconds < bool 0) + (mm_backup_last_age_seconds > bool 93600)
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    for: 30m
+    noDataState: Alerting
+    execErrState: Alerting
+    labels:
+      severity: critical
+    annotations:
+      summary: Tidak ada backup sukses dalam 26 jam terakhir (atau belum pernah).
+      runbook: 'Runbook: Backup gagal. Cek /var/log/mindminutes-backup.log.'
