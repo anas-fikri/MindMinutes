@@ -4,7 +4,7 @@ title: 'Backup & restore pilot: pg_dump mm + mm_vault, volume data terenkripsi, 
 status: in_review
 profile: standard
 created: "2026-12-03T05:37:15Z"
-updated: "2026-12-03T05:53:34Z"
+updated: "2026-12-03T05:58:38Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,11 +17,16 @@ review:
       at: "2026-12-03T05:53:34Z"
       findings: 6
       tree: 064f824929c0a989aadd495994ca78edeb35f02156cf8d1d11a5b497deb6841a
+    - "n": 2
+      by: claude-code
+      at: "2026-12-03T05:58:38Z"
+      findings: 3
+      tree: 487695685a0abf326303bdd78c54d1f7d904327fc3fee2e37f229b9a15acadfb
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 26903
+    duration_ms: 24620
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -47,8 +52,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  05:53:20
-         Duration  1.12s (transform 289ms, setup 162ms, import 880ms, tests 515ms, environment 959ms)
+         Start at  05:58:34
+         Duration  1.10s (transform 339ms, setup 175ms, import 870ms, tests 521ms, environment 943ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -58,10 +63,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  05:53:24
-         Duration  832ms (transform 166ms, setup 201ms, import 242ms, tests 136ms, environment 1.05s)
-    at: "2026-12-03T05:53:24Z"
-    tree: cd0d6709a350a9da418583a53f58475d31eac8811bb19c6c7fdd651957324d09
+         Start at  05:58:37
+         Duration  733ms (transform 137ms, setup 159ms, import 200ms, tests 110ms, environment 924ms)
+    at: "2026-12-03T05:58:38Z"
+    tree: 487695685a0abf326303bdd78c54d1f7d904327fc3fee2e37f229b9a15acadfb
 ---
 
 ## Objective

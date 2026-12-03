@@ -180,10 +180,13 @@ def main(argv: list[str] | None = None) -> int:
 
         from alembic.config import Config
         from alembic.script import ScriptDirectory
-        from alembic.util import CommandError
+        if not a.revision.strip():
+            print("revisi kosong (manifest backup tidak lengkap)", file=sys.stderr); return 1
         try:
-            ScriptDirectory.from_config(Config(os.environ.get("MM_ALEMBIC_INI", "alembic.ini"))).get_revision(a.revision)
-        except CommandError:
+            found = ScriptDirectory.from_config(Config(os.environ.get("MM_ALEMBIC_INI", "alembic.ini"))).get_revision(a.revision)
+        except Exception:  # alembic melempar CommandError/AssertionError/KeyError tergantung bentuk string
+            found = None
+        if found is None:
             print(f"revisi {a.revision} tidak dikenal image ini (backup dari versi lebih baru?)", file=sys.stderr); return 1
         return 0
     if a.cmd == "set-email":

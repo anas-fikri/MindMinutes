@@ -17,8 +17,15 @@ done
 dc() { docker compose "$@"; }
 eng() { dc run --rm --no-deps -T engine mm-engine "$@"; }   # container sekali pakai; stack belum disentuh
 # Keaslian + kunci: MAC dihitung ulang dengan kunci .env ini. Beda = backup diubah ATAU .env bukan kunci saat backup.
-[ "$(eng backup-mac < "$SRC/SHA256SUMS" 2>/dev/null)" = "$(cat "$SRC/SHA256SUMS.mac")" ] || {
+ERR=$(mktemp); trap 'rm -f "$ERR"' EXIT
+mac=$(eng backup-mac < "$SRC/SHA256SUMS" 2>"$ERR") || {  # docker/.env/image gagal: tampilkan penyebabnya, bukan "backup diubah"
+  echo "restore: tidak bisa menjalankan engine untuk memeriksa backup:" >&2; tail -5 "$ERR" >&2; exit 1; }
+[ "$mac" = "$(cat "$SRC/SHA256SUMS.mac")" ] || {
   echo "restore: SHA256SUMS.mac tidak cocok: backup diubah, atau MM_STORAGE_KEY/MM_VAULT_KEY di .env bukan kunci saat backup. Tidak ada yang dihapus." >&2; exit 1; }
+# Nama direktori harus sesuai waktu di manifest (yang dilindungi MAC): backup lama yang diganti nama jadi "terbaru" ketahuan.
+created=$(sed -n 's/^created=//p' "$SRC/manifest.txt")
+[ "$(basename "$SRC")" = "mm-$created" ] || {
+  echo "restore: nama direktori $(basename "$SRC") tidak cocok dengan created=$created di manifest. Tidak ada yang dihapus." >&2; exit 1; }
 rev=$(sed -n 's/^alembic=//p' "$SRC/manifest.txt")
 eng has-revision "$rev" || { echo "restore: backup dari skema $rev yang lebih baru dari image ini; bangun image versi itu dulu. Tidak ada yang dihapus." >&2; exit 1; }
 # Kunci privat cocok? (gagal di sini lebih baik daripada setelah DB dihapus)

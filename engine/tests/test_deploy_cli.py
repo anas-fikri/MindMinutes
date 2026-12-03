@@ -112,3 +112,4 @@ def test_backup_mac_binds_backup_to_keys(env, monkeypatch, capsys):
 def test_has_revision(env, capsys):
     assert cli(["has-revision", "0006"]) == 0
     assert cli(["has-revision", "9999"]) == 1  # backup dari skema lebih baru dari image ini
+    assert cli(["has-revision", ""]) == 1  # manifest tanpa revisi (psql gagal saat backup): tolak, jangan crash

@@ -35,10 +35,13 @@ done
 dc exec -T engine sh -c 'tar -C /data --exclude=./keys --exclude="*.tmp" --warning=no-file-changed --warning=no-file-removed -cf - . || [ $? -eq 1 ]' | seal data.tar.age
 dc exec -T web tar -C /data -cf - . | seal caddy.tar.age
 
+# Di luar echo agar set -e menangkap kegagalan psql; manifest tanpa revisi = backup yang tidak bisa di-restore.
+rev=$(dc exec -T db psql -U postgres -d mm -Atc 'SELECT version_num FROM alembic_version')
+[ -n "$rev" ] || { echo "backup: revisi skema (alembic_version) kosong" >&2; exit 1; }
 {
   echo "created=$STAMP"
   echo "image=${MM_VERSION:-local}"
-  echo "alembic=$(dc exec -T db psql -U postgres -d mm -Atc 'SELECT version_num FROM alembic_version')"
+  echo "alembic=$rev"
   echo "git=$(git rev-parse --short HEAD 2>/dev/null || echo -)"
 } > "$PART/manifest.txt"
 (cd "$PART" && sha256sum ./*.age manifest.txt > SHA256SUMS)
