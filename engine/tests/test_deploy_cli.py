@@ -190,3 +190,14 @@ def test_deactivate_guards_last_admin_and_activate(env, capsys):
         assert s.get(Person, "u-adm").active is True
         acts = s.scalars(select(AuditEvent.action).where(AuditEvent.resource == "person:u-adm").order_by(AuditEvent.id)).all()
         assert [x for x in acts if x.startswith("person.")] == ["person.deactivated", "person.activated"]
+
+
+def test_cli_commands_using_module_imports_still_run(env, capsys):
+    """Regresi: import lokal nama modul (mis. select) di main() membuat cabang lain UnboundLocalError."""
+    from mindminutes_engine.db import session_scope
+    from mindminutes_engine.models import Person
+    with session_scope() as s:
+        s.add(Person(id="u-a", display_name="A", email="a@contoh.id"))
+    assert cli(["unbind-sso", "--person", "u-a"]) in (0, 1)
+    assert cli(["dsr-list", "--all"]) == 0
+    assert cli(["show", "m-tidak-ada"]) in (0, 1, 2)

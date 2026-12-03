@@ -4,7 +4,7 @@ title: 'Runbook operasional pilot: penanganan tiap alert, insiden data (UU PDP),
 status: in_review
 profile: standard
 created: "2026-12-03T07:05:52Z"
-updated: "2026-12-03T07:32:13Z"
+updated: "2026-12-03T07:34:31Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -47,11 +47,16 @@ review:
       at: "2026-12-03T07:32:13Z"
       findings: 1
       tree: b69fd60ab2f1fe12315c17277b9a1cd875814b41a0eaa2acdd7d57b56661a6d2
+    - "n": 8
+      by: claude-code
+      at: "2026-12-03T07:34:31Z"
+      findings: 1
+      tree: 05417c3104d887144afadd77289975fa562836ecb2ed515560aa642b2cf41a44
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 29874
+    duration_ms: 29937
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -77,8 +82,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  07:32:08
-         Duration  1.17s (transform 427ms, setup 170ms, import 983ms, tests 548ms, environment 1.01s)
+         Start at  07:34:26
+         Duration  1.18s (transform 362ms, setup 163ms, import 988ms, tests 553ms, environment 990ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -88,10 +93,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  07:32:12
-         Duration  834ms (transform 157ms, setup 220ms, import 251ms, tests 125ms, environment 1.03s)
-    at: "2026-12-03T07:32:13Z"
-    tree: b69fd60ab2f1fe12315c17277b9a1cd875814b41a0eaa2acdd7d57b56661a6d2
+         Start at  07:34:30
+         Duration  799ms (transform 151ms, setup 200ms, import 229ms, tests 110ms, environment 956ms)
+    at: "2026-12-03T07:34:31Z"
+    tree: 05417c3104d887144afadd77289975fa562836ecb2ed515560aa642b2cf41a44
 ---
 
 ## Objective

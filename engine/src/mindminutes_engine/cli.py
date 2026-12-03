@@ -215,8 +215,6 @@ def main(argv: list[str] | None = None) -> int:
             audit.record(s, "admin:cli", "auth.identity_unbound", f"person:{a.person}", identities=n, sessions_revoked=revoked)
         print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
     if a.cmd in ("deactivate", "activate"):  # sama dengan PATCH /v1/admin/users/{id} active=false/true
-        from sqlalchemy import select
-
         from .auth.sessions import revoke_all
         from .models import Person, PersonRole
         on = a.cmd == "activate"
