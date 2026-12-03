@@ -12,6 +12,7 @@ created_by: claude-code
 Restore/rollback membatalkan penarikan persetujuan sesudah backup. recording_gate (consent.py) lalu menerima persetujuan rekaman lama, sehingga orang yang sudah menarik bisa terekam tanpa prompt. Perlu perintah CLI/konsol DPO untuk mencatat penarikan per tujuan (recording, voiceprint, local_ai_summary) atas nama subjek, tercatat di audit, berdasarkan ekspor audit sebelum restore. Ditemukan di review runbook T-prse.
 
 ## Acceptance criteria
+- [ ] Given DSR diajukan sesudah backup lalu restore, when DPO mengimpor dsr-*.csv dari runbook, then permintaan muncul lagi dengan created_at/due_at asli dan tercatat di audit
 - [ ] Given restore membatalkan penarikan, when DPO menjalankan jalur baru untuk subjek+tujuan, then state_of mengembalikan withdrawn, recording_gate menolak, dan audit mencatat pelaku DPO
 
 ## Risk

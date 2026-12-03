@@ -134,14 +134,25 @@ Contoh: laptop admin berisi backup hilang, akun admin dipakai orang lain, server
 
 Langkah lengkap di `README.md` → Backup & restore. Ringkasnya:
 
-1. Restore menimpa semua data dan **membatalkan semua yang terjadi sesudah backup**, termasuk penarikan persetujuan, penghapusan sidik suara, dan DSR yang sudah diselesaikan. Bila server lama masih hidup, buat backup dulu (`./backup.sh`) dan minta DPO mengambil daftar tindakan privasi sesudah waktu backup dari konsol DPO → Audit (persetujuan dicabut, sidik suara dihapus, DSR). Beri tahu DPO sebelum restore.
+1. Restore menimpa semua data dan **membatalkan semua yang terjadi sesudah backup**, termasuk penarikan persetujuan, penghapusan sidik suara, dan DSR yang sudah diselesaikan. Beri tahu DPO sebelum restore. Bila server lama masih hidup, buat backup dulu (`./backup.sh`), lalu simpan semua yang berubah sesudah waktu backup yang akan dipulihkan (`created=` di `manifest.txt`) ke folder insiden terbatas. Hanya tabel ini yang menyimpan catatan penyelesaian DSR dan penarikan persetujuan; audit hanya mencatat status:
+
+   ```bash
+   T=20261203T020000Z   # created= dari manifest backup yang akan dipulihkan
+   sudo install -d -m 700 /root/insiden
+   ekspor() { docker compose exec -T db psql -U mm -d mm -c "\copy ($2) TO STDOUT WITH CSV HEADER" </dev/null | sudo sh -c "umask 077; cat > /root/insiden/$1-$T.csv"; }
+   ekspor dsr "SELECT id, person_id, kind, meeting_id, details, status, created_at, due_at, resolved_at, resolution FROM data_requests WHERE created_at >= '$T' OR resolved_at >= '$T' ORDER BY created_at"
+   ekspor persetujuan "SELECT subject_key, purpose, scope, granted, decided_at, withdrawn_at FROM consent_records WHERE decided_at >= '$T' OR withdrawn_at >= '$T' ORDER BY decided_at"
+   ekspor audit "SELECT id, at, actor, action, resource, detail FROM audit_events WHERE at >= '$T' ORDER BY id"
+   ```
+
+   Berkas berisi data pribadi: hanya DPO dan admin yang membukanya, hapus setelah langkah 5 selesai dan dicatat.
 2. Siapkan: `.env` dan `db.env` dengan kunci yang sama dengan saat backup, kunci privat age dari tempat penyimpanan offline, image versi yang sama atau lebih baru.
 3. `./restore.sh backups/mm-<waktu> <kunci-privat> --yes`. Skrip menolak sebelum menghapus apa pun bila backup diubah, `MM_STORAGE_KEY`/`MM_VAULT_KEY` lain, skema lebih baru dari image, atau kunci privat salah. Kata sandi DB di `.env` tidak diperiksa lebih dulu: pastikan sama dengan kata sandi role di server ini.
 4. `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
 5. Terapkan ulang tindakan privasi dari langkah 1 agar orang yang sudah menarik persetujuan tidak dikenali lagi:
    - Sidik suara yang sudah dihapus: `docker compose exec engine mm-engine delete-voiceprint --person <id>` (tercatat `voiceprint.deleted`).
-   - Penarikan persetujuan (rekaman, sidik suara, ringkasan AI lokal): belum ada jalur operator (task T-c3gd). Tanpa ini perekam menerima lagi persetujuan rekaman lama dan orang itu terekam tanpa ditanya. DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, DPO memberi tahu organizer rapat yang dihadiri orang itu agar menganggapnya tidak setuju (notulen manual, atau minta persetujuan per rapat), dan sidik suaranya dihapus dengan perintah di atas.
-   - DSR yang sudah selesai: status dari konsol DPO tidak menjalankan apa pun. DPO mengulang tindakan yang dulu dilakukan (koreksi, penghapusan, pembatasan) berdasarkan catatan penyelesaian di ekspor audit langkah 1, lalu menutupnya lagi di konsol DPO.
+   - Penarikan persetujuan (rekaman, sidik suara, ringkasan AI lokal) di `persetujuan-*.csv` (`withdrawn_at` terisi atau `granted=f`): belum ada jalur operator (task T-c3gd). Tanpa ini perekam menerima lagi persetujuan rekaman lama dan orang itu terekam tanpa ditanya. DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, DPO memberi tahu organizer rapat yang dihadiri orang itu agar menganggapnya tidak setuju (notulen manual, atau minta persetujuan per rapat), dan sidik suaranya dihapus dengan perintah di atas.
+   - DSR di `dsr-*.csv` hilang semua dari aplikasi, termasuk yang masih terbuka; belum ada jalur operator untuk mendaftarkannya ulang (task T-c3gd). DPO menghubungi tiap pemohon agar mengajukan ulang di "Privasi Saya" (tenggat dihitung dari pengajuan awal di CSV). Untuk yang sudah selesai: status di konsol DPO tidak menjalankan apa pun, jadi DPO mengulang tindakan yang tertulis di kolom `resolution` (koreksi, penghapusan, pembatasan), lalu menutupnya lagi.
 6. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
 
 ## Rotasi kunci dan kata sandi
