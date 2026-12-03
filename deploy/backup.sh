@@ -5,7 +5,8 @@
 #   mm_vault.dump.age  pg_dump vault biometrik (vektor sudah terenkripsi MM_VAULT_KEY)
 #   data.tar.age       volume engine-data (audio terenkripsi MM_STORAGE_KEY)
 #   caddy.tar.age      volume caddy-data (sertifikat + CA internal; tanpa ini tablet harus memasang root CA lagi)
-#   manifest.txt, SHA256SUMS
+#   manifest.txt, SHA256SUMS, SHA256SUMS.mac (HMAC dengan kunci turunan MM_STORAGE_KEY+MM_VAULT_KEY: restore menolak
+#   backup yang diubah, mis. di NAS, atau .env berkunci lain, SEBELUM data dihapus)
 # TIDAK berisi .env/db.env (MM_*_KEY, kata sandi): cadangkan terpisah. Tanpa kunci yang sama, audio & sidik suara hilang.
 # Env: MM_BACKUP_DIR (default ./backups), MM_BACKUP_KEEP (default 14 backup terakhir disimpan).
 set -euo pipefail
@@ -30,7 +31,8 @@ for db in mm mm_vault; do
   dc exec -T db pg_dump -U postgres -Fc "$db" | seal "$db.dump.age"
 done
 # Audio sesudah DB: berkas audio yang lebih baru dari dump hanya jadi yatim, bukan rujukan DB ke audio yang hilang.
-dc exec -T engine tar -C /data --exclude=./keys -cf - . | seal data.tar.age
+# GNU tar exit 1 = berkas berubah/terhapus saat dibaca (unggahan, retensi): wajar di sistem hidup; exit 2 = gagal sungguhan.
+dc exec -T engine sh -c 'tar -C /data --exclude=./keys --exclude="*.tmp" --warning=no-file-changed --warning=no-file-removed -cf - . || [ $? -eq 1 ]' | seal data.tar.age
 dc exec -T web tar -C /data -cf - . | seal caddy.tar.age
 
 {
@@ -40,6 +42,8 @@ dc exec -T web tar -C /data -cf - . | seal caddy.tar.age
   echo "git=$(git rev-parse --short HEAD 2>/dev/null || echo -)"
 } > "$PART/manifest.txt"
 (cd "$PART" && sha256sum ./*.age manifest.txt > SHA256SUMS)
+dc exec -T engine mm-engine backup-mac < "$PART/SHA256SUMS" > "$PART/SHA256SUMS.mac"
+[ -s "$PART/SHA256SUMS.mac" ] || { echo "backup: gagal membuat SHA256SUMS.mac" >&2; exit 1; }
 
 mv "$PART" "$DEST"; trap - EXIT
 echo "backup: $DEST ($(du -sh "$DEST" | cut -f1))"

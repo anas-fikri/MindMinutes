@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="jalankan retensi sekarang")
     sub.add_parser("verify-audit", help="periksa integritas rantai hash audit")
     sub.add_parser("verify-keys", help="setelah restore: MM_STORAGE_KEY/MM_VAULT_KEY bisa membuka data yang ada?")
+    sub.add_parser("backup-mac", help="HMAC stdin dengan kunci turunan MM_STORAGE_KEY+MM_VAULT_KEY (keaslian backup)")
+    p = sub.add_parser("has-revision", help="exit 0 bila revisi alembic dikenal image ini"); p.add_argument("revision")
     p = sub.add_parser("show", help="tampilkan transkrip & kandidat rapat"); p.add_argument("meeting_id")
     p = sub.add_parser("set-email", help="email direktori untuk mengikat akun SSO pertama kali")
     p.add_argument("--person", required=True); p.add_argument("--email", required=True)
@@ -164,6 +166,26 @@ def main(argv: list[str] | None = None) -> int:
         print("rantai audit utuh" if ok else f"RUSAK mulai event #{bad}"); return 0 if ok else 1
     if a.cmd == "verify-keys":
         return _verify_keys()
+    if a.cmd == "backup-mac":
+        import hashlib
+        import hmac
+
+        from .config import get_settings as _settings
+        cfg = _settings()
+        # Kunci MAC diturunkan dari kedua kunci data: MAC cocok = backup tidak diubah DAN .env memakai kunci yang sama.
+        mac_key = hashlib.sha256(b"mindminutes-backup-mac-v1\0" + cfg.key("storage") + cfg.key("vault")).digest()
+        print(hmac.new(mac_key, sys.stdin.buffer.read(), hashlib.sha256).hexdigest()); return 0
+    if a.cmd == "has-revision":
+        import os
+
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+        from alembic.util import CommandError
+        try:
+            ScriptDirectory.from_config(Config(os.environ.get("MM_ALEMBIC_INI", "alembic.ini"))).get_revision(a.revision)
+        except CommandError:
+            print(f"revisi {a.revision} tidak dikenal image ini (backup dari versi lebih baru?)", file=sys.stderr); return 1
+        return 0
     if a.cmd == "set-email":
         from .models import Person
         with session_scope() as s:
@@ -270,10 +292,6 @@ def main(argv: list[str] | None = None) -> int:
     return 1
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 def _verify_keys() -> int:
     """Dekripsi satu sampel per kunci. Kunci salah setelah restore = audio & sidik suara tak terbaca, jadi harus gagal keras."""
     from cryptography.exceptions import InvalidTag
@@ -304,3 +322,7 @@ def _verify_keys() -> int:
     finally:
         vs.close()
     return bad
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

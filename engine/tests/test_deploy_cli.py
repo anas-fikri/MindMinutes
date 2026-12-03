@@ -81,3 +81,34 @@ def test_verify_keys_detects_wrong_keys_after_restore(env, monkeypatch, capsys):
     override_settings(Settings())
     assert cli(["verify-keys"]) == 1
     assert "MM_VAULT_KEY" in capsys.readouterr().err
+
+
+def _keys(monkeypatch, storage=b"s", vault=b"v"):
+    for n, k in (("SESSION", b"x"), ("STORAGE", storage), ("VAULT", vault)):
+        monkeypatch.setenv(f"MM_{n}_KEY", base64.b64encode(k * 32).decode())
+    override_settings(Settings())
+
+
+def test_backup_mac_binds_backup_to_keys(env, monkeypatch, capsys):
+    """MAC SHA256SUMS: backup yang diubah, atau .env berkunci lain, ditolak restore sebelum data dihapus."""
+    import io
+    import sys
+    sums = b"abc  ./mm.dump.age\n"
+
+    def mac(data=sums):
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(data)))
+        assert cli(["backup-mac"]) == 0
+        return capsys.readouterr().out.strip()
+    _keys(monkeypatch)
+    m = mac()
+    assert len(m) == 64 and mac() == m
+    assert mac(sums + b"x") != m  # isi diubah
+    _keys(monkeypatch, vault=b"w")
+    assert mac() != m  # kunci vault lain
+    _keys(monkeypatch, storage=b"t")
+    assert mac() != m  # kunci storage lain
+
+
+def test_has_revision(env, capsys):
+    assert cli(["has-revision", "0006"]) == 0
+    assert cli(["has-revision", "9999"]) == 1  # backup dari skema lebih baru dari image ini

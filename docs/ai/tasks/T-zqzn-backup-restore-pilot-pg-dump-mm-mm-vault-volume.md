@@ -1,20 +1,27 @@
 ---
 id: T-zqzn
 title: 'Backup & restore pilot: pg_dump mm + mm_vault, volume data terenkripsi, drill restore teruji'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-03T05:37:15Z"
-updated: "2026-12-03T05:45:03Z"
+updated: "2026-12-03T05:53:34Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: 49f6feb2d9a8b327f23de4caf4ab81fa3e385a84
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T05:53:34Z"
+      findings: 6
+      tree: 064f824929c0a989aadd495994ca78edeb35f02156cf8d1d11a5b497deb6841a
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 29142
+    duration_ms: 26903
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +47,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  05:44:58
-         Duration  1.17s (transform 376ms, setup 203ms, import 906ms, tests 532ms, environment 980ms)
+         Start at  05:53:20
+         Duration  1.12s (transform 289ms, setup 162ms, import 880ms, tests 515ms, environment 959ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -51,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  05:45:02
-         Duration  834ms (transform 178ms, setup 184ms, import 272ms, tests 131ms, environment 1.05s)
-    at: "2026-12-03T05:45:03Z"
-    tree: 31b09ac672c253cab0a748c3b89b5c3653b41741aaf7aba2c95b8b629871d8a5
+         Start at  05:53:24
+         Duration  832ms (transform 166ms, setup 201ms, import 242ms, tests 136ms, environment 1.05s)
+    at: "2026-12-03T05:53:24Z"
+    tree: cd0d6709a350a9da418583a53f58475d31eac8811bb19c6c7fdd651957324d09
 ---
 
 ## Objective

@@ -109,7 +109,7 @@ Restore (menimpa SEMUA data; stack dihentikan sementara):
 ./restore.sh backups/mm-20261203T010000Z /media/usb/mindminutes-backup.key --yes
 ```
 
-Urutan skrip: cek checksum dan kunci privat (sebelum ada yang dihapus) → hentikan engine/worker/web → buat ulang DB `mm` dan `mm_vault` → pulihkan volume → `up` (migrate meng-upgrade backup versi lama) → `verify-audit` → `verify-keys`. Lalu jalankan `./smoke.sh` dan coba masuk sebagai admin. Server baru: salin repo, `.env`, `db.env`, `docker compose build`, lalu restore.
+Urutan skrip. Sebelum ada yang dihapus: checksum, `SHA256SUMS.mac` (HMAC dengan kunci turunan `MM_STORAGE_KEY`+`MM_VAULT_KEY`: menolak backup yang diubah, mis. di NAS, dan `.env` berkunci lain), revisi skema dikenal image ini, kunci privat age. Lalu hentikan engine/worker/web → buat ulang DB `mm` dan `mm_vault` (pg_restore sebagai role pemilik, bukan superuser) → job `running` dikembalikan ke antrean → pulihkan volume → `verify-keys` (engine/worker belum hidup) → `up` (migrate meng-upgrade backup versi lama) → `verify-audit`. Lalu jalankan `./smoke.sh` dan coba masuk sebagai admin. Server baru: salin repo, `.env`, `db.env`, `docker compose build`, lalu restore.
 
 **RPO** 24 jam (backup harian; perketat dengan cron lebih sering). **RTO** terukur di drill pilot: restore 51 detik untuk data uji, ditambah waktu build image di server baru dan ukuran audio. **Drill restore bulanan** di server cadangan/VM: restore backup terbaru, `./smoke.sh`, masuk admin, buka satu rapat lama. Catat hasilnya.
 
