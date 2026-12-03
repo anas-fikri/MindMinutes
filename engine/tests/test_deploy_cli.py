@@ -1,0 +1,56 @@
+"""Perintah & setelan yang dipakai stack deploy (deploy/): migrate, MM_REQUIRE_KEYS, bootstrap admin lewat email."""
+import base64
+import json
+
+import pytest
+from sqlalchemy import create_engine, inspect
+
+from mindminutes_engine.cli import main as cli
+from mindminutes_engine.config import Settings, override_settings
+
+
+def test_migrate_creates_main_schema_with_alembic_and_vault_schema(env, tmp_path, monkeypatch):
+    data = tmp_path / "fresh"  # database baru, seperti volume produksi pertama kali (fixture env sudah memakai create_all)
+    monkeypatch.setenv("MM_DATA_DIR", str(data))
+    override_settings(Settings())
+    assert cli(["migrate"]) == 0
+    main = inspect(create_engine(f"sqlite:///{data / 'engine.db'}"))
+    vault = inspect(create_engine(f"sqlite:///{data / 'vault.db'}"))
+    assert "alembic_version" in main.get_table_names() and "minutes" in main.get_table_names()
+    assert "voiceprints" in vault.get_table_names() and "minutes" not in vault.get_table_names()
+    assert cli(["migrate"]) == 0  # idempoten (dijalankan setiap deploy)
+
+
+def test_require_keys_refuses_generated_dev_keys(env, monkeypatch):
+    monkeypatch.setenv("MM_REQUIRE_KEYS", "1")
+    override_settings(Settings())
+    from mindminutes_engine.config import get_settings
+    with pytest.raises(ValueError, match="MM_SESSION_KEY"):
+        get_settings().key("session")
+    assert not (env["data"] / "keys" / "session.key").exists()  # tidak ada kunci yang dibuat diam-diam di volume data
+    monkeypatch.setenv("MM_SESSION_KEY", base64.b64encode(b"k" * 32).decode())
+    assert get_settings().key("session") == b"k" * 32
+
+
+def test_grant_role_by_email(env, capsys):
+    cli(["seed-demo"])
+    capsys.readouterr()
+    assert cli(["grant-role", "--person", "rina@mindminutes.example", "--role", "admin"]) == 0
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert out == {"personId": "u-rina", "roles": ["admin"]}
+    assert cli(["grant-role", "--person", "tidak.ada@mindminutes.example", "--role", "admin"]) == 1
+
+
+def test_require_keys_fails_at_startup_not_first_use(env, monkeypatch):
+    """Engine/worker tanpa kunci harus gagal saat start (healthcheck tidak boleh hijau lalu gagal di request pertama)."""
+    monkeypatch.setenv("MM_REQUIRE_KEYS", "1")
+    for n in ("SESSION", "STORAGE", "VAULT"):
+        monkeypatch.delenv(f"MM_{n}_KEY", raising=False)
+    override_settings(Settings())
+    from mindminutes_engine.api import create_app
+    with pytest.raises(ValueError, match="MM_SESSION_KEY"):
+        create_app()
+    for n in ("SESSION", "STORAGE", "VAULT"):
+        monkeypatch.setenv(f"MM_{n}_KEY", base64.b64encode(n.encode().ljust(32, b"x")).decode())
+    override_settings(Settings())
+    create_app()  # semua kunci ada: start normal

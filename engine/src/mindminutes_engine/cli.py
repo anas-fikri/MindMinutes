@@ -12,7 +12,8 @@ from sqlalchemy import select
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="mm-engine", description="MindMinutes Engine — CLI admin")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init-db", help="buat skema (dev). Produksi: alembic upgrade head")
+    sub.add_parser("init-db", help="buat skema (dev). Produksi: migrate")
+    sub.add_parser("migrate", help="produksi: alembic upgrade head (DB utama) + skema vault biometrik; idempoten")
     p = sub.add_parser("seed-demo", help="isi data demo fiktif (ruang Merapi, 2 rapat)")
     p.add_argument("--review-sample", action="store_true", help="tambah rapat kemarin yang sudah diproses (untuk aplikasi review)")
     p = sub.add_parser("issue-user-token", help="token pengguna dev/PoC untuk aplikasi review (produksi: OIDC)")
@@ -33,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("unbind-sso", help="lepas ikatan akun SSO (mis. akun IdP diganti)"); p.add_argument("--person", required=True)
     p = sub.add_parser("revoke-sessions", help="cabut semua sesi web seseorang (insiden/offboarding)"); p.add_argument("--person", required=True)
     p = sub.add_parser("grant-role", help="beri peran admin/dpo (bootstrap; selanjutnya lewat konsol admin)")
-    p.add_argument("--person", required=True); p.add_argument("--role", choices=["admin", "dpo"], required=True)
+    p.add_argument("--person", required=True, help="id orang atau email"); p.add_argument("--role", choices=["admin", "dpo"], required=True)
     p = sub.add_parser("revoke-role"); p.add_argument("--person", required=True); p.add_argument("--role", choices=["admin", "dpo"], required=True)
     p = sub.add_parser("allow-domain", help="izinkan domain email untuk daftar/masuk"); p.add_argument("domain")
     p = sub.add_parser("disallow-domain"); p.add_argument("domain")
@@ -50,6 +51,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "init-db":
         create_all(); print("skema dibuat"); return 0
+    if a.cmd == "migrate":
+        import os
+
+        from alembic import command
+        from alembic.config import Config
+
+        from . import vault  # noqa: F401  (registrasi tabel vault)
+        from .db import VaultBase, vault_engine
+        command.upgrade(Config(os.environ.get("MM_ALEMBIC_INI", "alembic.ini")), "head")
+        VaultBase.metadata.create_all(vault_engine())  # vault terpisah, tanpa alembic (lihat migrations/env.py)
+        print("migrasi selesai"); return 0
     if a.cmd == "seed-demo":
         create_all()
         from .seed import seed_demo, seed_review_sample
@@ -129,7 +141,9 @@ def main(argv: list[str] | None = None) -> int:
             finally:
                 vs.close()
     if a.cmd == "worker":
+        from .config import get_settings
         from .worker import loop
+        get_settings().check_keys()
         loop(); return 0
     if a.cmd == "run-once":
         from .worker import run_one
@@ -174,6 +188,13 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"revoked": n})); return 0
     if a.cmd in ("grant-role", "revoke-role"):
         from .auth.roles import roles_of, set_roles
+        if "@" in a.person:  # bootstrap admin pertama setelah ia mendaftar dengan email kantor
+            from .models import Person
+            with session_scope() as s:
+                p = s.query(Person).filter(Person.email == a.person.strip().lower()).first()
+                if p is None:
+                    print(f"tidak ada orang dengan email {a.person}", file=sys.stderr); return 1
+                a.person = p.id
         from .models import Person
         with session_scope() as s:
             if not s.get(Person, a.person):

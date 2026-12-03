@@ -31,6 +31,7 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 |---|---|---|
 | [`engine/`](engine/) | Layanan headless (FastAPI, kerangka v0.1): consent gate, ingest terenkripsi, pipeline ASR/diarization/identifikasi, rule engine, audit, retensi. Plus `experiments/` akurasi. | Tim engine |
 | [`ui/`](ui/) | Client React: [`room-recorder/`](ui/room-recorder/) (PWA, scaffold v0.1), [`review-web/`](ui/review-web/) (aplikasi web v0.4: review, Privasi Saya, konsol Admin & DPO), [`design-system/`](ui/design-system/) (v0.4) | Tim UI/UX |
+| [`deploy/`](deploy/) | Stack pilot satu server: Docker Compose (Caddy, engine, worker, PostgreSQL), `gen-secrets.sh`, `smoke.sh` (D-011) | TI / ops |
 | [`docs/architecture/`](docs/architecture/) | Batas & kontrak Engine ↔ UI, kebijakan AI, log keputusan | Bersama |
 | [`docs/engine/`](docs/engine/) | Riset akurasi, hasil eksperimen, campuran bahasa | Tim engine |
 | [`docs/ux/`](docs/ux/) | Kebutuhan UX + PDP, design system | Tim UI/UX |

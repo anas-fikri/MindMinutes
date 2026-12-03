@@ -10,6 +10,7 @@ from . import admin, auth, auth_email, dpo, guest, notulis, privacy, recorder, r
 
 def create_app() -> FastAPI:
     cfg = get_settings()
+    cfg.check_keys()
     app = FastAPI(title="MindMinutes Engine", version="0.1.0",
                   description="Engine headless on-prem. Kontrak: docs/architecture/00-pemisahan-engine-dan-uiux.md")
     app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins), allow_credentials=False,

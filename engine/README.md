@@ -166,8 +166,9 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | Perintah | Fungsi |
 |---|---|
 | `init-db` / `seed-demo [--review-sample]` | Skema dev / data demo fiktif (+ rapat kemarin berstatus siap review) |
+| `migrate` | Produksi: `alembic upgrade head` (DB utama) + skema vault; idempoten, dijalankan setiap deploy (`deploy/`) |
 | `issue-user-token --person P` | Token pengguna PoC (SHA-256). Hanya berlaku bila `MM_ALLOW_USER_TOKENS=1` (default mati). |
-| `grant-role` / `revoke-role --person P --role admin\|dpo` | Bootstrap peran (selanjutnya lewat konsol Admin) |
+| `grant-role` / `revoke-role --person P --role admin\|dpo` | Bootstrap peran (selanjutnya lewat konsol Admin). `P` = id orang atau email |
 | `allow-domain D` / `disallow-domain D` | Domain email yang boleh daftar/masuk |
 | `set-registration open\|directory\|off` | Kebijakan pendaftaran |
 | `set-email --person P --email E` | Email direktori untuk mengikat akun SSO pertama kali |
@@ -297,6 +298,7 @@ Prefiks `/v1/privacy`. Hak subjek data swalayan (UU PDP); pemetaan pasal ada di 
 | `SESSION_KEY` | dibuat di `data/keys/` (dev) | Kunci AES-256 (base64) untuk ID token per sesi. **Produksi wajib** dari secret manager. |
 | `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |
 | `TIMEZONE` | `Asia/Jakarta` | Filter "rapat hari ini"; zona waktu di ekspor notulen |
+| `REQUIRE_KEYS` | `0` | `1` = `MM_SESSION_KEY`, `MM_STORAGE_KEY`, `MM_VAULT_KEY` wajib dari env; API/worker gagal start bila kosong (default di image `deploy/`). `0` = dev: kunci dibuat di `DATA_DIR/keys` |
 | `PDF_FONT` | kosong | Path `.ttf` untuk ekspor PDF dengan Unicode penuh. Kosong: Helvetica bawaan (karakter di luar WinAnsi, mis. emoji, jadi "?") |
 | `LLM` | `off` | Satu-satunya nilai yang diterima (D-006) |
 

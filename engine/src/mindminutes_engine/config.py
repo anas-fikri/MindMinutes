@@ -33,7 +33,8 @@ class Settings:
     identify_margin: float = field(default_factory=lambda: float(_env("IDENTIFY_MARGIN", "0.08")))
     max_chunk_bytes: int = field(default_factory=lambda: int(_env("MAX_CHUNK_BYTES", str(5 * 1024 * 1024))))
     timezone: str = field(default_factory=lambda: _env("TIMEZONE", "Asia/Jakarta"))
-    pdf_font: str = field(default_factory=lambda: _env("PDF_FONT", ""))  # .ttf untuk Unicode penuh di ekspor PDF; kosong = Helvetica
+    pdf_font: str = field(default_factory=lambda: _env("PDF_FONT", ""))
+    require_keys: bool = field(default_factory=lambda: _env("REQUIRE_KEYS", "0") == "1")  # produksi: kunci wajib dari env  # .ttf untuk Unicode penuh di ekspor PDF; kosong = Helvetica
     guest_link_minutes: int = field(default_factory=lambda: int(_env("GUEST_LINK_MINUTES", "15")))
     voiceprint_idle_days: int = field(default_factory=lambda: int(_env("VOICEPRINT_IDLE_DAYS", "365")))
     # LLM generatif: TIDAK diimplementasikan; nilai selain "off" ditolak (D-006).
@@ -101,6 +102,14 @@ class Settings:
     def vault_db_url(self) -> str:
         return self.vault_database_url or f"sqlite:///{self.data_dir / 'vault.db'}"
 
+    KEY_NAMES = ("session", "storage", "vault")
+
+    def check_keys(self) -> None:
+        """Dipanggil saat start API/worker: dengan MM_REQUIRE_KEYS=1, kunci yang hilang menggagalkan start, bukan request pertama."""
+        if self.require_keys:
+            for name in self.KEY_NAMES:
+                self.key(name)
+
     def key(self, name: str) -> bytes:
         """Kunci AES-256 dari MM_<NAME>_KEY (base64). Dev: dibuat sekali di data/keys/ (JANGAN untuk produksi)."""
         raw = os.environ.get(f"MM_{name.upper()}_KEY")
@@ -109,6 +118,8 @@ class Settings:
             if len(k) != 32:
                 raise ValueError(f"MM_{name.upper()}_KEY harus 32 byte (base64)")
             return k
+        if self.require_keys:  # produksi: jangan pernah membuat kunci di volume data yang sama dengan data terenkripsinya
+            raise ValueError(f"MM_{name.upper()}_KEY wajib diisi (MM_REQUIRE_KEYS=1); buat dengan deploy/gen-secrets.sh")
         path = self.data_dir / "keys" / f"{name}.key"
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)

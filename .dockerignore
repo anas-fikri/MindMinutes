@@ -1,0 +1,14 @@
+# Konteks build image (deploy/*.Dockerfile, konteks = akar repo): hanya sumber, tanpa data/rahasia/hasil build.
+.git
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/.venv
+**/__pycache__
+**/*.pyc
+engine/data
+engine/experiments
+engine/tests
+deploy/.env
+docs

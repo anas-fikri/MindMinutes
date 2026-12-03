@@ -1,0 +1,112 @@
+# Stack pilot MindMinutes (satu server on-premise). Jalankan dari folder deploy/:
+#   ./gen-secrets.sh            # sekali: membuat .env (kunci & kata sandi acak)
+#   docker compose up -d --build
+# Hanya Caddy (80/443) yang terbuka ke jaringan; PostgreSQL & engine hanya di jaringan internal compose.
+name: mindminutes
+
+x-engine: &engine
+  image: mindminutes-engine:${MM_VERSION:-local}
+  build:
+    context: ..
+    dockerfile: deploy/engine.Dockerfile
+    args:
+      EXTRAS: ${MM_ENGINE_EXTRAS:-postgres,audio}
+    secrets:
+      - build_ca
+  env_file: .env
+  environment:
+    MM_DATABASE_URL: postgresql+psycopg://mm:${MM_DB_PASSWORD:?jalankan ./gen-secrets.sh}@db:5432/mm
+    MM_VAULT_DATABASE_URL: postgresql+psycopg://mm_vault:${MM_VAULT_DB_PASSWORD:?jalankan ./gen-secrets.sh}@db:5432/mm_vault
+    MM_WEB_ORIGINS: https://${MM_WEB_HOST:?isi MM_WEB_HOST di .env}
+    MM_PUBLIC_BASE_URL: https://${MM_RECORDER_HOST:?isi MM_RECORDER_HOST di .env}
+    MM_CORS_ORIGINS: https://${MM_RECORDER_HOST}
+  volumes:
+    - engine-data:/data
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # superuser hanya untuk init/pemeliharaan; aplikasi memakai role mm & mm_vault (bukan superuser, saling terpisah)
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${MM_DB_ADMIN_PASSWORD:?jalankan ./gen-secrets.sh}
+      APP_DB_PASSWORD: ${MM_DB_PASSWORD:?jalankan ./gen-secrets.sh}
+      VAULT_DB_PASSWORD: ${MM_VAULT_DB_PASSWORD:?jalankan ./gen-secrets.sh}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *engine
+    command: ["mm-engine", "migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  engine:
+    <<: *engine
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *engine
+    command: ["mm-engine", "worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: mindminutes-web:${MM_VERSION:-local}
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_ROOM_ID: ${MM_ROOM_ID:-room-merapi-3}
+      secrets:
+        - build_ca
+    environment:
+      MM_WEB_HOST: ${MM_WEB_HOST}
+      MM_RECORDER_HOST: ${MM_RECORDER_HOST}
+      MM_TLS: ${MM_TLS:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+secrets:
+  # CA proxy kantor untuk build (pip/npm di balik TLS inspection). Kosong = /dev/null = tidak dipakai.
+  build_ca:
+    file: ${MM_BUILD_CA:-/dev/null}
+
+volumes:
+  db-data:
+  engine-data:
+  caddy-data:
+  caddy-config:

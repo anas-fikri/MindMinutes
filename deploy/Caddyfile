@@ -1,0 +1,54 @@
+# Dua host, satu origin per aplikasi (cookie sesi SameSite=Strict, tanpa CORS kredensial).
+# Tiap host hanya meneruskan API yang dipakai aplikasinya.
+# MM_TLS: "internal" (CA lokal Caddy; pasang root CA-nya di perangkat kantor) atau "/certs/fullchain.pem /certs/privkey.pem".
+
+(keamanan) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+	encode zstd gzip
+}
+
+{$MM_WEB_HOST} {
+	tls {$MM_TLS}
+	import keamanan
+	# path persis juga (mis. GET /v1/privacy = ringkasan Privasi Saya), bukan hanya subpath
+	@api path /v1/review /v1/review/* /v1/privacy /v1/privacy/* /v1/admin /v1/admin/* /v1/dpo /v1/dpo/* /auth/*
+	handle @api {
+		reverse_proxy engine:8000
+	}
+	# API milik host lain (atau tidak dikenal) tidak diteruskan dan tidak jatuh ke index.html
+	@lain path /v1/* /auth/* /s/* /healthz /docs* /openapi.json
+	handle @lain {
+		respond 404
+	}
+	handle {
+		root * /srv/review-web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$MM_RECORDER_HOST} {
+	tls {$MM_TLS}
+	import keamanan
+	# API perangkat ruangan + halaman persetujuan tamu (QR dibuka di ponsel tamu)
+	@api path /v1/rooms/* /v1/meetings/* /v1/recordings/* /s/*
+	handle @api {
+		reverse_proxy engine:8000
+	}
+	@lain path /v1/* /auth/* /s/* /healthz /docs* /openapi.json
+	handle @lain {
+		respond 404
+	}
+	handle {
+		root * /srv/room-recorder
+		try_files {path} /index.html
+		file_server
+	}
+}
