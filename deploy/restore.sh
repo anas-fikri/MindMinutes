@@ -54,6 +54,8 @@ open caddy.tar.age | dc run --rm --no-deps -T --entrypoint sh web -c 'find /data
 
 # Sebelum engine/worker hidup: kunci salah tidak boleh sempat menggagalkan job atau mengenkripsi unggahan baru.
 eng verify-keys || { echo "restore: kunci .env tidak membuka data hasil restore; engine/worker TIDAK dinyalakan" >&2; exit 1; }
-dc up -d --wait   # migrate jalan dulu (backup dari versi lebih lama ikut di-upgrade)
+# web (Caddy) sengaja TIDAK dinyalakan: restore menghidupkan lagi tablet, sesi, akun, peran, dan kata sandi yang dicabut
+# sesudah backup. Pengguna baru bisa masuk setelah admin menerapkan ulang tindakan itu (RUNBOOK.md -> Restore).
+dc up -d --wait engine worker   # migrate jalan dulu (backup dari versi lebih lama ikut di-upgrade)
 dc exec -T engine mm-engine verify-audit
-echo "restore: selesai. Jalankan ./smoke.sh lalu periksa login admin."
+echo "restore: data pulih; web BELUM dinyalakan. Terapkan ulang pencabutan akses (RUNBOOK.md -> Restore langkah 4), lalu: docker compose up -d --wait web && ./smoke.sh"

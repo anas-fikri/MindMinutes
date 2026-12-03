@@ -148,10 +148,20 @@ Langkah lengkap di `README.md` → Backup & restore. Ringkasnya:
    Berkas berisi data pribadi: hanya DPO dan admin yang membukanya, hapus setelah langkah 5 selesai dan dicatat.
 2. Siapkan: `.env` dan `db.env` dengan kunci yang sama dengan saat backup, kunci privat age dari tempat penyimpanan offline, image versi yang sama atau lebih baru.
 3. `./restore.sh backups/mm-<waktu> <kunci-privat> --yes`. Skrip menolak sebelum menghapus apa pun bila backup diubah, `MM_STORAGE_KEY`/`MM_VAULT_KEY` lain, skema lebih baru dari image, atau kunci privat salah. Kata sandi DB di `.env` tidak diperiksa lebih dulu: pastikan sama dengan kata sandi role di server ini.
-4. `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
+4. **Terapkan ulang pencabutan akses** sebelum `web` dinyalakan (`restore.sh` membiarkannya mati). Restore menghidupkan lagi semua yang dicabut sesudah backup: tablet, sesi, akun nonaktif, peran, kata sandi lama. Dari `audit-*.csv`:
+   - Selalu: `docker compose exec engine mm-engine revoke-sessions --all`.
+   - `device.revoked`: `docker compose exec engine mm-engine revoke-device <device_id>`.
+   - `role.changed` yang mencabut peran: `docker compose exec engine mm-engine revoke-role --person <id> --role <admin|dpo>`.
+   - `domain.removed`: `docker compose exec engine mm-engine disallow-domain <domain>`. `settings.registration`: `docker compose exec engine mm-engine set-registration <open|directory|off>` (nilai terakhir).
+   - `auth.identity_unbound`: `docker compose exec engine mm-engine unbind-sso --person <id>`.
+   - `person.deactivated` dan `auth.password_reset` (kata sandi lama kembali berlaku): catat id-nya; nonaktifkan lewat konsol Admin begitu `web` hidup, sebelum mengumumkan layanan pulih. Pemilik yang sudah reset diminta reset lagi (urutan di "Akun dipakai orang lain").
+
+   Lalu `docker compose up -d --wait web`, `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
 5. Terapkan ulang tindakan privasi dari langkah 1 agar orang yang sudah menarik persetujuan tidak dikenali lagi:
    - Sidik suara yang sudah dihapus: `docker compose exec engine mm-engine delete-voiceprint --person <id>` (tercatat `voiceprint.deleted`).
    - Penarikan persetujuan (rekaman, sidik suara, ringkasan AI lokal) di `persetujuan-*.csv` (`withdrawn_at` terisi atau `granted=f`): belum ada jalur operator (task T-c3gd). Tanpa ini perekam menerima lagi persetujuan rekaman lama dan orang itu terekam tanpa ditanya. DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, DPO memberi tahu organizer rapat yang dihadiri orang itu agar menganggapnya tidak setuju (notulen manual, atau minta persetujuan per rapat), dan sidik suaranya dihapus dengan perintah di atas.
+   - `voiceprint.paused` di `audit-*.csv` (jeda sidik suara hilang, orang itu dikenali lagi): belum ada jalur operator (task T-c3gd). DPO menghubungi orangnya untuk menjeda ulang di "Privasi Saya"; sampai itu berlaku aturan sementara yang sama dengan penarikan persetujuan, atau hapus sidik suaranya bila orangnya setuju.
+   - `segment.not_me` ("Ini bukan saya" hilang, nama salah kembali di transkrip): organizer rapat mengulang koreksi di aplikasi review; rapat dan ucapannya ada di kolom `resource`.
    - DSR di `dsr-*.csv` hilang semua dari aplikasi, termasuk yang masih terbuka; belum ada jalur operator untuk mendaftarkannya ulang (task T-c3gd). DPO menghubungi tiap pemohon agar mengajukan ulang di "Privasi Saya" (tenggat dihitung dari pengajuan awal di CSV). Untuk yang sudah selesai: status di konsol DPO tidak menjalankan apa pun, jadi DPO mengulang tindakan yang tertulis di kolom `resolution` (koreksi, penghapusan, pembatasan), lalu menutupnya lagi.
 6. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
 
@@ -176,7 +186,7 @@ Ketik kata sandi baru tanpa masuk ke riwayat shell (`set +o history`, atau lewat
 4. `./smoke.sh`, buka aplikasi, cek alert 10 menit pertama.
 5. **Rollback** bila smoke gagal atau error 5xx naik:
    - Rilis tanpa migrasi baru: `git checkout <versi-lama> && docker compose up -d --build`.
-   - Rilis dengan migrasi: `migrate` di langkah 3 sudah menaikkan revisi skema, dan image lama menolaknya. `git checkout <versi-lama> && docker compose build`, lalu pulihkan backup langkah 2 (`restore.sh`). Data yang masuk sejak upgrade hilang, termasuk tindakan privasi: ikuti langkah 1 dan 5 bagian Restore, beri tahu organizer rapat terkait.
+   - Rilis dengan migrasi: `migrate` di langkah 3 sudah menaikkan revisi skema, dan image lama menolaknya. `git checkout <versi-lama> && docker compose build`, lalu pulihkan backup langkah 2 (`restore.sh`). Data yang masuk sejak upgrade hilang, termasuk pencabutan akses dan tindakan privasi: ikuti langkah 1, 4, dan 5 bagian Restore, beri tahu organizer rapat terkait.
 
 ## Root CA (MM_TLS=internal)
 
