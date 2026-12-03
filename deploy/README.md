@@ -65,7 +65,7 @@ git pull && docker compose up -d --build
 **Dari instalasi sebelum `db.env` ada** (`.env` masih berisi `MM_DB_ADMIN_PASSWORD`): pindahkan nilainya ke `db.env` sebagai `POSTGRES_PASSWORD=` lalu hapus barisnya dari `.env`, sebelum `up`. Pakai nilai yang sama: Postgres menyimpan kata sandi superuser di volume saat init pertama, jadi mengganti nilai di berkas tidak berpengaruh. `gen-secrets.sh` menolak jalan bila `.env` sudah ada.
 
 ```bash
-umask 077; grep '^MM_DB_ADMIN_PASSWORD=' .env | sed 's/^MM_DB_ADMIN_PASSWORD=/POSTGRES_PASSWORD=/' > db.env && sed -i '/^MM_DB_ADMIN_PASSWORD=/d' .env
+[ ! -e db.env ] && v=$(grep '^MM_DB_ADMIN_PASSWORD=' .env) && (umask 077; printf 'POSTGRES_PASSWORD=%s\n' "${v#*=}" > db.env) && sed -i '/^MM_DB_ADMIN_PASSWORD=/d' .env
 ```
 
 `migrate` berjalan sebelum `engine`/`worker`; bila gagal, layanan lama tidak diganti. Jalankan `./smoke.sh` sesudahnya. Rollback: checkout versi sebelumnya lalu `up -d --build` (migrasi yang sudah jalan perlu `alembic downgrade` manual; lihat catatan tiap migrasi).
