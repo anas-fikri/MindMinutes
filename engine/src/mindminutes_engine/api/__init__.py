@@ -22,11 +22,17 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def http_metrics(request, call_next):
+        if request.url.path in metrics.UNMEASURED_PATHS:  # probe internal: tidak mengencerkan rasio 5xx/latensi
+            return await call_next(request)
         t0 = time.perf_counter()
-        resp = await call_next(request)
-        route = request.scope.get("route")
-        metrics.observe(request.method, getattr(route, "path", "other"), resp.status_code, time.perf_counter() - t0)
-        return resp
+        status = 500  # exception tak tertangani = 500 di ServerErrorMiddleware; harus tetap terhitung
+        try:
+            resp = await call_next(request)
+            status = resp.status_code
+            return resp
+        finally:
+            route = request.scope.get("route")
+            metrics.observe(request.method, getattr(route, "path", "other"), status, time.perf_counter() - t0)
 
     @app.middleware("http")
     async def security_headers(request, call_next):

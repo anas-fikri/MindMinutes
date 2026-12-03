@@ -137,7 +137,7 @@ Isi `MM_ALERT_EMAIL`, `MM_ALERT_FROM`, `MM_ALERT_STARTTLS_POLICY` di `.env`. Gra
 | Ruang disk data hampir habis | kosong < 15% selama 10 menit | kritis |
 | Antrean job tertahan | job antre tertua > 15 menit | peringatan |
 | Job berjalan terlalu lama | > 2 jam | peringatan |
-| Job gagal permanen | ada job `failed` | peringatan |
+| Job baru gagal permanen | job `failed` bertambah dalam 15 menit | peringatan |
 | Permintaan hak subjek data lewat tenggat | ada DSR lewat tenggat (UU PDP) | peringatan |
 | Banyak error server | 5xx > 5% selama 10 menit | peringatan |
 

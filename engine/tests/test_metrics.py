@@ -71,3 +71,30 @@ def test_http_counter_uses_route_template(client):
     assert 'route="/v1/review/meetings/{meeting_id}"' in t
     assert "m-tidak-ada-123" not in t  # id tidak jadi label (kardinalitas & privasi)
     assert re.search(r'mm_http_request_duration_seconds_bucket\{le="\+Inf"\} [1-9]', t)
+
+
+def _counts(text: str) -> dict:
+    return {m.group(1): float(m.group(2)) for m in re.finditer(r"^mm_http_requests_total(\{.*\}) (\S+)$", text, re.M)}
+
+
+def test_unhandled_exception_counted_as_500(env):
+    """Crash di handler harus tercatat 500, kalau tidak alert 5xx diam saat API mati total."""
+    from mindminutes_engine.api import create_app
+    app = create_app()
+
+    @app.get("/v1/uji-crash")
+    def crash():
+        raise RuntimeError("bug")
+    c = TestClient(app, raise_server_exceptions=False)
+    assert c.get("/v1/uji-crash").status_code == 500
+    assert any('route="/v1/uji-crash",status="500"' in k for k in _counts(c.get("/metrics").text))
+
+
+def test_method_label_bounded_and_probes_excluded(client):
+    for i in range(5):
+        client.request(f"ACAK{i}", "/v1/review/meetings/x")
+    client.get("/healthz"); client.get("/metrics")
+    keys = _counts(client.get("/metrics").text)
+    assert not any("ACAK" in k for k in keys)  # method di luar daftar tetap -> "other", tidak menambah series
+    assert any('method="other"' in k for k in keys)
+    assert not any('route="/healthz"' in k or 'route="/metrics"' in k for k in keys)  # probe internal tidak mengencerkan rasio 5xx

@@ -1,6 +1,7 @@
 # Aturan alert Grafana untuk pilot (dievaluasi tiap menit, dikirim ke contact point email-ops).
 # Ambang ada di model C (threshold). Kondisi gabungan pakai 'bool' (selalu 0/1): filter PromQL biasa
 # mengembalikan nilai asli (mis. -1) atau hasil kosong (NoData) sehingga alert salah menyala/diam. Tindakan tiap alert: deploy/RUNBOOK.md.
+# Alert job gagal memakai delta 15 menit: jumlah job failed tidak pernah turun, ambang > 0 akan menyala selamanya.
 apiVersion: 1
 groups:
 - orgId: 1
@@ -65,7 +66,7 @@ groups:
             params:
             - 0
     for: 5m
-    noDataState: Alerting
+    noDataState: OK
     execErrState: Alerting
     labels:
       severity: critical
@@ -137,7 +138,7 @@ groups:
       summary: Ada job berjalan lebih dari 2 jam (macet atau rapat sangat panjang).
       runbook: 'Runbook: Job macet.'
   - uid: mm-job-failed
-    title: Job gagal permanen
+    title: Job baru gagal permanen
     condition: C
     data:
     - refId: A
@@ -147,7 +148,7 @@ groups:
       datasourceUid: prometheus
       model:
         refId: A
-        expr: mm_jobs{status="failed"}
+        expr: delta(mm_jobs{status="failed"}[15m])
         instant: true
     - refId: C
       datasourceUid: __expr__
@@ -166,7 +167,7 @@ groups:
     labels:
       severity: warning
     annotations:
-      summary: Ada job yang gagal setelah semua percobaan; rapat terkait berstatus gagal.
+      summary: Ada job baru yang gagal setelah semua percobaan dalam 15 menit terakhir; rapat terkait berstatus gagal.
       runbook: 'Runbook: Job gagal. Lihat last_error di tabel jobs.'
   - uid: mm-disk-low
     title: Ruang disk data hampir habis
@@ -289,7 +290,7 @@ groups:
             params:
             - 0
     for: 30m
-    noDataState: Alerting
+    noDataState: OK
     execErrState: Alerting
     labels:
       severity: critical

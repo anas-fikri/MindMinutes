@@ -18,6 +18,10 @@ JOB_STATUSES = ("queued", "running", "done", "failed")
 HEARTBEAT_FILE = "worker.heartbeat"
 BACKUP_FILE = "backup.last"  # disentuh deploy/backup.sh setelah backup sukses
 
+# Label dari klien dibatasi ke himpunan tetap: method acak (h11 menerima token apa pun) tidak boleh menambah series.
+METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+UNMEASURED_PATHS = frozenset({"/healthz", "/metrics"})
+
 _lock = threading.Lock()
 _requests: dict[tuple[str, str, int], int] = {}
 _buckets = [0] * (len(BUCKETS) + 1)
@@ -26,6 +30,7 @@ _sum = 0.0
 
 def observe(method: str, route: str, status: int, seconds: float) -> None:
     global _sum
+    method = method if method in METHODS else "other"
     with _lock:
         key = (method, route, status)
         _requests[key] = _requests.get(key, 0) + 1

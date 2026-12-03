@@ -179,6 +179,7 @@ services:
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"  # tanpa "Publish to snapshots.raintank.io"
       GF_SMTP_ENABLED: "true"
       GF_SMTP_HOST: ${MM_SMTP_HOST:-}:${MM_SMTP_PORT:-587}
       GF_SMTP_USER: ${MM_SMTP_USER:-}
