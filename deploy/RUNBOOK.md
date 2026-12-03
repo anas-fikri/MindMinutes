@@ -91,7 +91,7 @@ Ini tugas DPO, bukan admin server. Teruskan alert ke DPO; DPO menindaklanjuti di
 
 ### Rekaman macet (belum ada alert, task T-erkr)
 
-Gejala: rapat tetap "sedang direkam" lama setelah selesai; tidak ada job, jadi tidak ada alert yang menyala dan audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim sinyal selesai (engine mati saat rapat berakhir, aplikasi ditutup). Cek setelah setiap gangguan engine:
+Gejala: rapat tidak muncul di "Rapat saya" dan organizer melapor notulen tidak pernah keluar (aplikasi review tidak menampilkan rapat yang masih berstatus merekam; query di bawah satu-satunya cara cek); tidak ada job, jadi tidak ada alert yang menyala dan audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim sinyal selesai (engine mati saat rapat berakhir, aplikasi ditutup). Cek setelah setiap gangguan engine:
 
 ```bash
 docker compose exec db psql -U mm -d mm -c "SELECT id, meeting_id, started_at FROM recordings WHERE status='recording' AND finished_at IS NULL AND started_at < now() - interval '6 hours'"
@@ -123,9 +123,9 @@ Contoh: laptop admin berisi backup hilang, akun admin dipakai orang lain, server
    - Semua sesi web (semua orang harus masuk ulang): `docker compose exec engine mm-engine revoke-sessions --all`.
    - Tablet hilang: konsol Admin → Perangkat ruangan → cabut, atau `docker compose exec engine mm-engine revoke-device <device_id>`.
    - Peran admin/DPO: `docker compose exec engine mm-engine revoke-role --person <email> --role admin`.
-   - Akun dipakai orang lain: konsol Admin → Pengguna → nonaktifkan akun (login diblokir, sesi dicabut, tercatat di audit). Mencabut sesi saja tidak cukup: kata sandi yang bocor bisa dipakai masuk lagi. Aktifkan kembali setelah pemiliknya mengganti kata sandi lewat "Lupa kata sandi".
-   - Tinjau apa yang dilakukan akun itu: konsol DPO → Audit, saring per pelaku. Perhatikan `role.changed`, perangkat dipasangkan, domain diizinkan, kebijakan pendaftaran, ekspor notulen.
-2. **Amankan bukti** sebelum memperbaiki: salin log ke folder terbatas di luar repo (`sudo install -d -m 700 /root/insiden && (umask 077; docker compose logs > /root/insiden/log-$(date +%F).txt)`; berisi nama dan email), jalankan `docker compose exec engine mm-engine verify-audit`, buat backup.
+   - Akun dipakai orang lain: konsol Admin → Pengguna → nonaktifkan akun (login diblokir, sesi dicabut, tercatat di audit). Mencabut sesi saja tidak cukup: kata sandi yang bocor bisa dipakai masuk lagi. Kode "Lupa kata sandi" tidak dikirim ke akun nonaktif, jadi: aktifkan kembali saat pemiliknya siap, pemilik langsung meminta "Lupa kata sandi" dan menggantinya (semua sesi lama ikut keluar), lalu DPO cek audit untuk login di jeda itu. Akun SSO: ganti kata sandi di IdP dulu, baru aktifkan kembali.
+   - Tinjau apa yang dilakukan akun itu: DPO membuka konsol DPO → Audit (perlu peran DPO; admin saja mendapat 403), saring per pelaku. Perhatikan `role.changed`, perangkat dipasangkan, domain diizinkan, kebijakan pendaftaran, ekspor notulen.
+2. **Amankan bukti** sebelum memperbaiki: salin log ke folder terbatas di luar repo (`sudo install -d -m 700 /root/insiden && docker compose logs | sudo sh -c 'umask 077; cat > /root/insiden/log-$(date +%F).txt'`; berisi nama dan email), jalankan `docker compose exec engine mm-engine verify-audit`, buat backup.
 3. **Beri tahu DPO segera.** UU PDP mewajibkan pemberitahuan tertulis kepada subjek data dan lembaga pengawas paling lambat 3 × 24 jam bila perlindungan data pribadi gagal (isi: data apa yang terungkap, kapan dan bagaimana, upaya penanganan dan pemulihan). Keputusan dan isi pemberitahuan di tangan DPO/legal; admin menyiapkan faktanya.
 4. **Kunci bocor** (isi `.env` atau `db.env` terungkap): lihat rotasi kunci di bawah. Backup terenkripsi age tetap aman selama kunci privat age tidak ikut bocor.
 5. **Catat** urutan kejadian dan tindakan di log insiden.
@@ -134,11 +134,14 @@ Contoh: laptop admin berisi backup hilang, akun admin dipakai orang lain, server
 
 Langkah lengkap di `README.md` → Backup & restore. Ringkasnya:
 
-1. Restore menimpa semua data dan **membatalkan semua yang terjadi sesudah backup**, termasuk penarikan persetujuan, penghapusan sidik suara, dan DSR yang sudah diselesaikan. Bila server lama masih hidup, buat backup dulu (`./backup.sh`) dan ambil daftar tindakan privasi sesudah waktu backup dari konsol DPO → Audit (persetujuan dicabut, sidik suara dihapus, DSR). Beri tahu DPO sebelum restore.
+1. Restore menimpa semua data dan **membatalkan semua yang terjadi sesudah backup**, termasuk penarikan persetujuan, penghapusan sidik suara, dan DSR yang sudah diselesaikan. Bila server lama masih hidup, buat backup dulu (`./backup.sh`) dan minta DPO mengambil daftar tindakan privasi sesudah waktu backup dari konsol DPO → Audit (persetujuan dicabut, sidik suara dihapus, DSR). Beri tahu DPO sebelum restore.
 2. Siapkan: `.env` dan `db.env` dengan kunci yang sama dengan saat backup, kunci privat age dari tempat penyimpanan offline, image versi yang sama atau lebih baru.
 3. `./restore.sh backups/mm-<waktu> <kunci-privat> --yes`. Skrip menolak sebelum menghapus apa pun bila backup diubah, `MM_STORAGE_KEY`/`MM_VAULT_KEY` lain, skema lebih baru dari image, atau kunci privat salah. Kata sandi DB di `.env` tidak diperiksa lebih dulu: pastikan sama dengan kata sandi role di server ini.
 4. `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
-5. Terapkan ulang tindakan privasi dari langkah 1 (cabut persetujuan, hapus sidik suara lewat konsol/DPO) agar orang yang sudah menarik persetujuan tidak dikenali lagi.
+5. Terapkan ulang tindakan privasi dari langkah 1 agar orang yang sudah menarik persetujuan tidak dikenali lagi:
+   - Sidik suara yang sudah dihapus: `docker compose exec engine mm-engine delete-voiceprint --person <id>` (tercatat `voiceprint.deleted`).
+   - Penarikan persetujuan: belum ada jalur operator (task T-c3gd). DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, hapus sidik suaranya dengan perintah di atas.
+   - DSR yang sudah selesai: DPO menyelesaikan ulang di konsol DPO.
 6. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
 
 ## Rotasi kunci dan kata sandi
