@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { UploadQueue } from "../../src/recorder/uploadQueue";
-import type { ChunkStoreLike } from "../../src/recorder/chunkStore";
+import { UploadQueue, resumeSeq } from "../../src/recorder/uploadQueue";
+import type { ChunkStoreLike, FinishIntent } from "../../src/recorder/chunkStore";
+import { EngineError } from "../../src/engine/http";
 
 class MemStore implements ChunkStoreLike {
   m = new Map<string, Blob>();
@@ -8,7 +9,13 @@ class MemStore implements ChunkStoreLike {
   async pending() { return [...this.m.keys()].map((k) => { const [recordingId, seq] = k.split("#"); return { recordingId: recordingId!, seq: Number(seq) }; }).sort((a, b) => a.seq - b.seq); }
   async take(r: string, s: number) { return this.m.get(`${r}#${s}`)!; }
   async remove(r: string, s: number) { this.m.delete(`${r}#${s}`); }
+  f = new Map<string, number>();
+  async markFinished(r: string, total: number) { this.f.set(r, total); }
+  async finishes(): Promise<FinishIntent[]> { return [...this.f].map(([recordingId, totalChunks]) => ({ recordingId, totalChunks })); }
+  async clearFinished(r: string) { this.f.delete(r); }
 }
+
+const noFinish = { finishRecording: async () => undefined };
 
 afterEach(() => vi.useRealTimers());
 
@@ -17,7 +24,7 @@ describe("UploadQueue", () => {
     const store = new MemStore();
     for (const i of [2, 0, 1]) await store.put("r1", i, new Blob([`c${i}`]));
     const sent: number[] = [];
-    const q = new UploadQueue({ uploadChunk: async (_r, seq) => { sent.push(seq); } }, store);
+    const q = new UploadQueue({ ...noFinish, uploadChunk: async (_r, seq) => { sent.push(seq); } }, store);
     await q.kick();
     expect(sent).toEqual([0, 1, 2]);
     expect(store.m.size).toBe(0);
@@ -29,7 +36,7 @@ describe("UploadQueue", () => {
     const store = new MemStore();
     await store.put("r1", 0, new Blob(["x"]));
     let fail = 2;
-    const q = new UploadQueue({ uploadChunk: async () => { if (fail-- > 0) throw new Error("offline"); } }, store, { baseDelayMs: 1000, random: () => 0 });
+    const q = new UploadQueue({ ...noFinish, uploadChunk: async () => { if (fail-- > 0) throw new Error("offline"); } }, store, { baseDelayMs: 1000, random: () => 0 });
     await q.kick();
     expect(q.status.failures).toBe(1);
     expect(store.m.size).toBe(1); // masih tersimpan
@@ -42,7 +49,7 @@ describe("UploadQueue", () => {
   });
 
   it("backoff dibatasi maxDelayMs", () => {
-    const q = new UploadQueue({ uploadChunk: async () => undefined }, new MemStore(), { baseDelayMs: 1000, maxDelayMs: 30_000, random: () => 1 });
+    const q = new UploadQueue({ ...noFinish, uploadChunk: async () => undefined }, new MemStore(), { baseDelayMs: 1000, maxDelayMs: 30_000, random: () => 1 });
     expect(q.backoffMs(1)).toBe(1000);
     expect(q.backoffMs(4)).toBe(8000);
     expect(q.backoffMs(20)).toBe(30_000);
@@ -51,9 +58,69 @@ describe("UploadQueue", () => {
   it("waitIdle selesai setelah antrean kosong", async () => {
     const store = new MemStore();
     await store.put("r1", 0, new Blob(["x"]));
-    const q = new UploadQueue({ uploadChunk: async () => undefined }, store);
+    const q = new UploadQueue({ ...noFinish, uploadChunk: async () => undefined }, store);
     const idle = q.waitIdle();
     await q.kick();
     await expect(idle).resolves.toBeUndefined();
+  });
+
+  it("niat selesai dikirim SETELAH semua potongan rekaman itu terunggah, lalu dihapus", async () => {
+    const store = new MemStore();
+    const log: string[] = [];
+    await store.put("r1", 0, new Blob(["a"]));
+    await store.put("r1", 1, new Blob(["b"]));
+    await store.markFinished("r1", 2);
+    const q = new UploadQueue({ uploadChunk: async (_r, seq) => { log.push(`chunk${seq}`); }, finishRecording: async (r, n) => { log.push(`finish:${r}:${n}`); } }, store);
+    await q.kick();
+    expect(log).toEqual(["chunk0", "chunk1", "finish:r1:2"]);
+    expect(store.f.size).toBe(0);
+    expect(q.status.pending).toBe(0);
+  });
+
+  it("finish gagal (engine mati) → tetap tersimpan, dicoba ulang dengan backoff", async () => {
+    vi.useFakeTimers();
+    const store = new MemStore();
+    await store.markFinished("r1", 3);
+    let fail = 1;
+    const sent: string[] = [];
+    const q = new UploadQueue({ uploadChunk: async () => undefined, finishRecording: async (r) => { if (fail-- > 0) throw new Error("offline"); sent.push(r); } },
+      store, { baseDelayMs: 1000, random: () => 0 });
+    await q.kick();
+    expect(q.status.failures).toBe(1);
+    expect(q.status.pending).toBe(1); // niat selesai ikut dihitung: layar tidak bilang "semua terkirim"
+    expect(store.f.size).toBe(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sent).toEqual(["r1"]);
+    expect(store.f.size).toBe(0);
+    q.dispose();
+  });
+
+  it("tahan reload: antrean baru dengan store yang sama mengirim niat selesai yang tertinggal", async () => {
+    const store = new MemStore();
+    await store.put("r1", 0, new Blob(["a"]));
+    await store.markFinished("r1", 1);
+    const sent: string[] = [];
+    await new UploadQueue({ uploadChunk: async () => undefined, finishRecording: async (r) => { sent.push(r); } }, store).kick();
+    expect(sent).toEqual(["r1"]);
+  });
+
+  it("finish ditolak 409 (status/total lain) → dibuang, tidak diulang selamanya", async () => {
+    const store = new MemStore();
+    await store.markFinished("r1", 2);
+    let calls = 0;
+    const q = new UploadQueue({ uploadChunk: async () => undefined, finishRecording: async () => { calls++; throw new EngineError(409, "rekaman berstatus processed"); } }, store);
+    await q.kick();
+    expect(calls).toBe(1);
+    expect(store.f.size).toBe(0);
+    expect(q.status.failures).toBe(0);
+    expect(q.status.lastError).toContain("409");
+  });
+});
+
+describe("resumeSeq", () => {
+  it("melanjutkan setelah potongan tertinggi di server ATAU di perangkat (belum terunggah)", () => {
+    expect(resumeSeq(0, [], "r1")).toBe(0);
+    expect(resumeSeq(3, [{ recordingId: "r1", seq: 1 }], "r1")).toBe(3);
+    expect(resumeSeq(3, [{ recordingId: "r1", seq: 5 }, { recordingId: "r2", seq: 9 }], "r1")).toBe(6);
   });
 });

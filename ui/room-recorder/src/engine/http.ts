@@ -58,11 +58,11 @@ export class HttpEngineClient implements EngineClient {
     return (await this.req<Participant[]>(`/meetings/${meetingId}/participants`)).body;
   }
   async startRecording(meetingId: string): Promise<StartRecordingResult> {
-    const { status, body } = await this.req<{ recordingId?: string; participantIds?: string[] }>(
+    const { status, body } = await this.req<{ recordingId?: string; nextSeq?: number; participantIds?: string[] }>(
       `/meetings/${meetingId}/recordings`, { method: "POST" }, [409],
     );
     if (status === 409) return { ok: false, reason: "consent_missing", participantIds: body.participantIds ?? [] };
-    return { ok: true, recordingId: body.recordingId! };
+    return { ok: true, recordingId: body.recordingId!, nextSeq: body.nextSeq ?? 0 };
   }
   async uploadChunk(recordingId: string, seq: number, chunk: Blob) {
     await this.req(`/recordings/${recordingId}/chunks/${seq}`, { method: "PUT", body: chunk, headers: { "Content-Type": chunk.type || "audio/webm" } });

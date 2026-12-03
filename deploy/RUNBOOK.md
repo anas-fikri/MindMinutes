@@ -24,7 +24,7 @@ docker compose logs --since 30m engine worker db web | tail -200
 
 ### Engine tidak terjangkau atau DB mati
 
-Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pun. Rapat baru tidak bisa mulai direkam (id rekaman dari server). Potongan audio rekaman yang sedang berjalan disimpan tablet (IndexedDB) dan dikirim ulang setelah pulih, **tetapi sinyal "rekaman selesai" belum**: minta operator membiarkan aplikasi perekam terbuka sampai semua potongan terkirim. Setelah pulih, cek rekaman macet (bagian "Rekaman macet" di bawah).
+Dampak: aplikasi review dan perekam tidak bisa menyimpan atau menampilkan apa pun. Rapat baru tidak bisa mulai direkam (id rekaman dari server). Potongan audio rekaman yang sedang berjalan disimpan tablet (IndexedDB) dan dikirim ulang setelah pulih, begitu juga sinyal "rekaman selesai" (dikirim setelah semua potongan terunggah, juga setelah aplikasi dibuka ulang). Minta operator membuka lagi aplikasi perekam di tablet setelah engine pulih. Rekaman yang tetap tertinggal ditangkap alert "Rekaman macet".
 
 1. `docker compose ps -a engine db migrate`. Bila `db` tidak sehat: `docker compose logs --tail 100 db` (penyebab umum: disk penuh, lihat alert disk). Bila `db` sehat tapi `migrate` gagal atau engine tidak start: `docker compose logs migrate engine`; `password authentication failed` = `MM_DB_PASSWORD`/`MM_VAULT_DB_PASSWORD` di `.env` tidak sama dengan kata sandi role di DB (lihat rotasi kata sandi DB). Mengubah `db.env` setelah volume dibuat tidak berpengaruh apa pun.
 2. Bila `engine` restart terus: `docker compose logs --tail 100 engine`. `ValueError: MM_..._KEY wajib diisi` = `.env` kehilangan kunci; pulihkan `.env` dari cadangan kunci, jangan membuat kunci baru (data lama tidak akan terbaca).
@@ -85,15 +85,24 @@ Dampak: kewajiban UU PDP terhadap peserta terlambat.
 
 Ini tugas DPO, bukan admin server. Teruskan alert ke DPO; DPO menindaklanjuti di konsol DPO (antrean permintaan). Admin tidak mengubah status permintaan lewat DB.
 
-### Rekaman macet (belum ada alert, task T-erkr)
+### Rekaman macet
 
-Gejala: rapat tidak muncul di "Rapat saya" dan organizer melapor notulen tidak pernah keluar (aplikasi review tidak menampilkan rapat yang masih berstatus merekam; query di bawah satu-satunya cara cek); tidak ada job, jadi tidak ada alert yang menyala dan audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim sinyal selesai (engine mati saat rapat berakhir, aplikasi ditutup). Cek setelah setiap gangguan engine:
+Alert: rekaman berstatus merekam tanpa potongan baru lebih dari 3 jam (`mm_recordings_stale`). Dampak: rapat tidak muncul di "Rapat saya", notulen tidak pernah keluar, audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim potongan terakhir atau sinyal selesai (aplikasi ditutup, tablet mati, data browser dihapus).
+
+1. Cari rekamannya:
 
 ```bash
-docker compose exec db psql -U mm -d mm -c "SELECT id, meeting_id, started_at FROM recordings WHERE status='recording' AND finished_at IS NULL AND started_at < now() - interval '6 hours'"
+docker compose exec db psql -U mm -d mm -c "SELECT r.id, r.meeting_id, r.started_at, count(c.seq) AS potongan, max(c.received_at) AS terakhir FROM recordings r LEFT JOIN chunks c ON c.recording_id = r.id WHERE r.status='recording' GROUP BY r.id ORDER BY r.started_at"
 ```
 
-Belum ada jalur aplikasi untuk menyelesaikannya dari server. Buka kembali aplikasi perekam di tablet ruang itu (antrean potongan terkirim saat terbuka), lalu laporkan ke tim pengembang dengan id rekamannya. Jangan mengubah tabel `recordings` dengan tangan.
+2. Buka aplikasi perekam di tablet ruang itu dan biarkan terbuka beberapa menit: potongan dan sinyal selesai yang tersimpan di tablet terkirim sendiri. Cek lagi query di atas.
+3. Bila tablet tidak bisa dipakai lagi (rusak, data browser terhapus), selesaikan dari server dengan potongan yang sudah diterima:
+
+```bash
+docker compose exec engine mm-engine finish-recording --recording <id>
+```
+
+Rekaman lalu diproses seperti biasa dan tercatat `recording.finished` oleh `admin:cli`. Exit 3 = urutan potongan bolong (ada potongan yang belum sampai) atau tidak ada potongan sama sekali: kembali ke langkah 2, potongan yang hilang hanya ada di tablet. Jangan mengubah tabel `recordings` dengan tangan.
 
 ### Banyak error server
 

@@ -27,7 +27,7 @@ Buka http://localhost:5173. Tanpa `VITE_ENGINE_URL`, app memakai engine tiruan (
 | `npm run build` | Typecheck + build PWA ke `dist/` |
 | `npm test` | Unit test (Vitest): state machine, meter kualitas, antrean unggah, penyimpanan terenkripsi, check-in |
 | `npm run e2e` | End-to-end + audit aksesibilitas axe (Playwright, mikrofon palsu, tema terang & gelap) memakai mock engine |
-| `VITE_ENGINE_URL=… MM_ENGINE_URL=… MM_DEVICE_TOKEN=… npm run e2e` | Integrasi dengan engine sungguhan: QR tamu asli, consent gate, unggah webm, finish |
+| `VITE_ENGINE_URL=… MM_ENGINE_URL=… MM_DEVICE_TOKEN=… npm run e2e` | Integrasi dengan engine sungguhan: QR tamu asli, consent gate, unggah webm, finish; `resilience.spec.ts`: reload di tengah rapat + finish gagal lalu terkirim sendiri |
 
 Variabel lingkungan:
 

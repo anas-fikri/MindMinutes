@@ -68,6 +68,7 @@ def render() -> str:
     jobs = {st: 0 for st in JOB_STATUSES}
     oldest_queued = oldest_running = 0.0
     dsr_open = dsr_overdue = 0
+    rec_stale = 0
     now = utcnow()
     s = None
     try:
@@ -80,6 +81,8 @@ def render() -> str:
         open_ = DataRequest.status.in_(("open", "in_progress"))
         dsr_open = s.scalar(select(func.count()).select_from(DataRequest).where(open_)) or 0
         dsr_overdue = s.scalar(select(func.count()).select_from(DataRequest).where(open_, DataRequest.due_at < now)) or 0
+        from .recordings import stale_count
+        rec_stale = stale_count(s, now)
     except Exception:  # DB mati: mm_up=0 tetap terkirim agar alert menyala, bukan scrape gagal diam-diam
         up = 0
     finally:
@@ -100,6 +103,7 @@ def render() -> str:
         metric("mm_job_oldest_running_age_seconds", "gauge", "Lama job berjalan tertua (0 = tidak ada)", [("", oldest_running)])
         metric("mm_dsr_open", "gauge", "Permintaan hak subjek data yang belum selesai", [("", dsr_open)])
         metric("mm_dsr_overdue", "gauge", "Permintaan hak subjek data yang lewat tenggat", [("", dsr_overdue)])
+        metric("mm_recordings_stale", "gauge", "Rekaman berstatus merekam tanpa potongan baru > 3 jam (sinyal selesai hilang)", [("", rec_stale)])
     metric("mm_data_disk_free_bytes", "gauge", "Ruang kosong volume data (audio)", [("", disk.free)])
     metric("mm_data_disk_total_bytes", "gauge", "Ukuran volume data", [("", disk.total)])
     metric("mm_worker_heartbeat_age_seconds", "gauge", "Detik sejak denyut worker terakhir (-1 = belum pernah)", [("", round(hb_age, 1))])

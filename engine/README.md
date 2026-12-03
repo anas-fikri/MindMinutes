@@ -175,6 +175,7 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | `unbind-sso --person P` | Lepas ikatan akun SSO + cabut sesinya (mis. akun IdP diganti) |
 | `deactivate --person P [--force]` / `activate --person P` | Nonaktifkan (cabut sesi) atau aktifkan kembali akun (id atau email) tanpa web, seperti konsol Admin; tercatat `person.deactivated`/`person.activated`. Admin aktif terakhir ditolak (exit 3) kecuali `--force` |
 | `revoke-sessions --person P\|--all` | Cabut semua sesi web seseorang (id atau email) atau semua orang; tercatat di audit (insiden/offboarding) |
+| `finish-recording --recording R` | Selesaikan rekaman macet (tablet tak bisa mengirim sinyal selesai) dengan potongan yang sudah diterima; tercatat `recording.finished` oleh `admin:cli`. Ditolak (exit 3) bila urutan potongan bolong atau kosong |
 | `dsr-list [--all]` / `dsr-resolve ID --status S --note N` | Antrean permintaan hak subjek data + tenggat SLA (sementara, sebelum konsol DPO) |
 | `pair-device --room R` / `revoke-device ID` | Pairing & pencabutan token perangkat ruangan |
 | `enroll-voiceprint --person P --audio f.wav` | Voiceprint dari audio bersih. **Ditolak tanpa consent voiceprint aktif.** |
@@ -203,9 +204,9 @@ Vault memakai database terpisah (`MM_VAULT_DATABASE_URL`).
 | `POST …/guests` | Tambah tamu | Tamu tidak pernah punya voiceprint |
 | `POST …/participants/{pid}/consent-link` | Kode QR 6 karakter, berlaku 15 menit | — |
 | `POST …/consents/verbal` (multipart) | Persetujuan lisan terekam | Klip bukti terenkripsi, terpisah dari rekaman. Versi notice harus cocok. |
-| `POST /v1/meetings/{id}/recordings` | Mulai rekam | **409 `consent_missing`** bila ada peserta hadir yang belum setuju. Idempoten. |
+| `POST /v1/meetings/{id}/recordings` | Mulai rekam | **409 `consent_missing`** bila ada peserta hadir yang belum setuju. Idempoten: rekaman aktif yang sama dikembalikan dengan `nextSeq` (seq berikutnya), perekam melanjutkan dari situ. |
 | `PUT /v1/recordings/{rid}/chunks/{seq}` | Unggah potongan | Hanya `audio/*`, ≤5 MB, idempoten, disimpan AES-256-GCM |
-| `POST /v1/recordings/{rid}/finish` | Selesai → job | Job menunggu sampai semua potongan lengkap |
+| `POST /v1/recordings/{rid}/finish` | Selesai → job | Job menunggu sampai semua potongan lengkap. Idempoten: ulangan dengan total sama tetap 202 tanpa job ganda; total lain 409 |
 | `POST/DELETE …/bookmarks` | Tombol Tandai | Idempoten (UUID client) |
 | `PUT …/manual-notes` | Catatan Manual | Diproses aturan yang sama |
 | `GET …/status`, `…/transcript`, `…/candidates` | Status & hasil untuk perangkat ruangan | Perangkat hanya untuk ruangannya |

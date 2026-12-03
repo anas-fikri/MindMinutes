@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createEngine, ROOM_ID, type BookmarkKind, type EngineClient, type Meeting, type Participant } from "./engine";
 import { canRecord, elapsedMs, initialState, reducer } from "./recorder/machine";
 import { EncryptedChunkStore, type ChunkStoreLike } from "./recorder/chunkStore";
-import { UploadQueue, type UploadStatus } from "./recorder/uploadQueue";
+import { UploadQueue, resumeSeq, type UploadStatus } from "./recorder/uploadQueue";
 import { startCapture, type CaptureSession } from "./recorder/capture";
 import { formatDuration, useAudioQuality, useNow, useOnline, useWakeLock } from "./recorder/hooks";
 import { Toast } from "./components/basics";
@@ -66,8 +66,11 @@ export default function App({ engine: injectedEngine, store: injectedStore }: Ap
         return;
       }
       const recordingId = res.recordingId;
-      totalChunks.current = 0;
-      capture.current = await startCapture((seq, blob) => {
+      // Rekaman yang dilanjutkan (tablet di-reload): seq lama sudah dipakai di server/antrean; menimpa = audio dibuang.
+      const base = resumeSeq(res.nextSeq, await store.pending(), recordingId);
+      totalChunks.current = base;
+      capture.current = await startCapture((localSeq, blob) => {
+        const seq = base + localSeq;
         totalChunks.current = seq + 1;
         putChain.current = putChain.current
           .then(() => store.put(recordingId, seq, blob))
@@ -104,11 +107,17 @@ export default function App({ engine: injectedEngine, store: injectedStore }: Ap
       capture.current = null;
       setAnalyser(null);
       await putChain.current;
+      // Niat selesai disimpan di perangkat; antrean mengirimnya setelah semua potongan terunggah, juga setelah
+      // engine/jaringan pulih atau aplikasi dibuka ulang.
+      const total = totalChunks.current;
+      try {
+        await store.markFinished(recordingId, total);
+      } catch {
+        // Penyimpanan perangkat menolak (penuh/mode privat): jalur memori, hilang bila aplikasi ditutup sebelum terkirim.
+        void queue.waitIdle().then(() => engine.finishRecording(recordingId, total)).catch(() => undefined);
+      }
       dispatch({ type: "FINISHED" });
       void queue.kick();
-      // Beri tahu engine setelah semua potongan terunggah (bisa menunggu jaringan).
-      const total = totalChunks.current;
-      void queue.waitIdle().then(() => engine.finishRecording(recordingId, total)).catch(() => undefined);
     } else {
       dispatch({ type: "FINISHED" });
     }

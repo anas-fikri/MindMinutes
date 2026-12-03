@@ -9,12 +9,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import audit, jobs
 from ..config import get_settings
 from ..consent import RECORDING, grant, recording_gate
+from ..recordings import FinishConflict, finish, next_seq
 from ..models import Bookmark, Chunk, Device, GuestLink, Meeting, Participant, Recording, utcnow
 from ..schemas import AttendanceIn, BookmarkIn, FinishIn, GuestIn, GuestLinkOut, ManualNotesIn, MeetingOut, ParticipantOut, StartRecordingOut
 from ..storage import audio_store, evidence_store
@@ -122,8 +123,8 @@ def start_recording(m: Meeting = Depends(meeting_for_device), dev: Device = Depe
         s.commit()
         return JSONResponse(status_code=409, content={"reason": "consent_missing", "participantIds": gate.missing})
     active = s.scalars(select(Recording).where(Recording.meeting_id == m.id, Recording.status == "recording")).first()
-    if active:  # idempoten: client retry tidak membuat rekaman ganda
-        return StartRecordingOut(recording_id=active.id)
+    if active:  # idempoten: client retry / tablet di-reload melanjutkan rekaman yang sama, dari potongan berikutnya
+        return StartRecordingOut(recording_id=active.id, next_seq=next_seq(s, active.id))
     rec = Recording(meeting_id=m.id)
     s.add(rec)
     m.status, m.mode = "recording", "recorded"
@@ -158,16 +159,10 @@ async def upload_chunk(seq: int, request: Request, rec: Recording = Depends(reco
 
 @router.post("/recordings/{recording_id}/finish", status_code=202)
 def finish_recording(body: FinishIn, rec: Recording = Depends(recording_for_device), dev: Device = Depends(current_device), s: Session = Depends(get_db)):
-    if rec.status not in ("recording", "finishing"):
-        raise HTTPException(409, f"rekaman berstatus {rec.status}")
-    rec.status, rec.total_chunks, rec.finished_at = "finishing", body.total_chunks, utcnow()
-    m = s.get(Meeting, rec.meeting_id)
-    assert m is not None
-    m.status = "processing"
-    received = s.scalar(select(func.count()).select_from(Chunk).where(Chunk.recording_id == rec.id)) or 0
-    jobs.enqueue(s, "process_recording", recording_id=rec.id)
-    audit.record(s, _actor(dev), "recording.finished", f"recording:{rec.id}", total_chunks=body.total_chunks, received=received)
-    return {"status": "queued", "received": received, "total": body.total_chunks}
+    try:
+        return finish(s, rec, body.total_chunks, _actor(dev))
+    except FinishConflict as e:
+        raise HTTPException(409, str(e)) from e
 
 
 @router.post("/meetings/{meeting_id}/bookmarks", status_code=204)

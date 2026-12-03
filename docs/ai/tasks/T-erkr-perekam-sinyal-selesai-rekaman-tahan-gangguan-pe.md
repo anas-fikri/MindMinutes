@@ -1,17 +1,71 @@
 ---
 id: T-erkr
 title: 'Perekam: sinyal selesai rekaman tahan gangguan (persist recordingId/totalChunks, kirim ulang) + deteksi rekaman macet d…'
-status: todo
+status: in_progress
 profile: standard
 created: "2026-12-03T07:15:05Z"
-updated: "2026-12-03T07:15:05Z"
+updated: "2026-12-03T10:32:23Z"
 created_by: claude-code
+workers:
+  - claude-code
+branch: claude/ecstatic-cori-jm9pxw
+base: ecca6eef23dc8fd678cc6d2a98f45eb9eaecb932
+evidence:
+  check:
+    cmd: ./scripts/check.sh
+    exit_code: 0
+    duration_ms: 45471
+    summary: |-
+      …e RFC 7518 Section 3.2.
+          return self._jws.encode(
+
+      tests/test_session_status.py::test_extend_requires_csrf_and_resets_idle
+        /home/user/MindMinutes/engine/tests/test_session_status.py:44: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          assert idle > datetime.utcnow() + timedelta(minutes=59)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:51: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          ws.expires_at = datetime.utcnow() + timedelta(minutes=2)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          s.query(WebSession).one().expires_at = datetime.utcnow() - timedelta(seconds=1)
+
+      -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/review-web
+
+
+       Test Files  4 passed (4)
+            Tests  24 passed (24)
+         Start at  10:32:18
+         Duration  1.62s (transform 482ms, setup 236ms, import 1.06s, tests 558ms, environment 1.98s)
+
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/room-recorder
+
+
+       Test Files  5 passed (5)
+            Tests  32 passed (32)
+         Start at  10:32:22
+         Duration  841ms (transform 206ms, setup 209ms, import 268ms, tests 124ms, environment 1.04s)
+    at: "2026-12-03T10:32:23Z"
+    tree: d054b74ea59474d2a1ec52042d36126cbdae137e1ff7eef89ddbc7ffc859ce9d
 ---
 
 ## Objective
-(describe the outcome in one paragraph)
+Sinyal "rekaman selesai" kini hanya di memori: engine mati saat rapat berakhir atau tablet di-reload = rekaman menggantung di status recording selamanya, tanpa job, tanpa alert, audio tidak ikut retensi. Ditemukan juga: tablet di-reload lalu "Mulai" lagi -> server mengembalikan rekaman aktif yang sama, perekam mulai dari seq 0, dan server membuang potongan baru sebagai unggahan ulang (audio hilang diam-diam). Solusi: niat selesai disimpan di IndexedDB dan dikirim antrean unggah setelah potongannya habis (tahan reload/jaringan putus); finish idempoten di engine; start mengembalikan nextSeq agar rekaman yang dilanjutkan tidak menimpa; metrik + alert rekaman tanpa potongan baru; CLI finish-recording untuk admin.
 
 ## Acceptance criteria
+- [ ] Given rapat selesai saat engine/jaringan mati atau tablet di-reload sebelum finish terkirim, when engine/jaringan kembali atau aplikasi dibuka lagi, then finish terkirim sendiri setelah semua potongan terunggah, dan rekaman diproses
+- [ ] Given finish terkirim dua kali (respons pertama hilang), when engine menerimanya lagi, then tidak ada job ganda dan respons tetap sukses; total berbeda ditolak 409
+- [ ] Given tablet di-reload di tengah rapat lalu Mulai lagi, when server mengembalikan rekaman aktif yang sama, then perekam melanjutkan dari nextSeq dan tidak ada potongan yang terbuang
+- [ ] Given rekaman berstatus recording tanpa potongan baru lebih dari 3 jam, when Prometheus scrape, then mm_recordings_stale > 0 dan alert mm-recording-stale menyala; runbook memberi langkah perbaikan
+- [ ] Given rekaman macet, when admin menjalankan mm-engine finish-recording --recording <id>, then rekaman diselesaikan dengan potongan yang diterima (ditolak bila urutan potongan bolong), tercatat di audit, job diproses
 
 ## Risk
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)

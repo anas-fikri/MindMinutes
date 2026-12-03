@@ -49,6 +49,7 @@ class GuestLinkOut(Camel):
 
 class StartRecordingOut(Camel):
     recording_id: str
+    next_seq: int = 0  # rekaman aktif dilanjutkan (tablet di-reload): potongan baru mulai dari sini, tidak menimpa
 
 
 class BookmarkIn(Camel):

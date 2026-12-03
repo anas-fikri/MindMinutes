@@ -5,13 +5,19 @@
  *   JavaScript (termasuk ekstensi/serangan XSS biasa) tidak bisa membaca bahan kuncinya.
  * - Potongan dihapus segera setelah berhasil diunggah (minimisasi data, Ps. 16).
  * - Tujuan: rekaman tidak hilang saat jaringan putus, tanpa menyimpan audio plaintext di disk tablet.
+ * - Niat "rekaman selesai" juga disimpan di sini (bukan di memori): engine mati atau tablet di-reload sebelum sinyal
+ *   selesai terkirim tidak lagi membuat rekaman menggantung tanpa diproses.
  */
 export interface ChunkRef { recordingId: string; seq: number }
+export interface FinishIntent { recordingId: string; totalChunks: number }
 export interface ChunkStoreLike {
   put(recordingId: string, seq: number, blob: Blob): Promise<void>;
   pending(): Promise<ChunkRef[]>;
   take(recordingId: string, seq: number): Promise<Blob>;
   remove(recordingId: string, seq: number): Promise<void>;
+  markFinished(recordingId: string, totalChunks: number): Promise<void>;
+  finishes(): Promise<FinishIntent[]>;
+  clearFinished(recordingId: string): Promise<void>;
 }
 
 interface StoredChunk extends ChunkRef { iv: Uint8Array; data: ArrayBuffer; mime: string; createdAt: number }
@@ -34,11 +40,14 @@ export class EncryptedChunkStore implements ChunkStoreLike {
 
   private db(): Promise<IDBDatabase> {
     this.dbP ??= new Promise((resolve, reject) => {
-      const req = this.idb.open(DB_NAME, 1);
-      req.onupgradeneeded = () => {
+      const req = this.idb.open(DB_NAME, 2);
+      req.onupgradeneeded = (ev) => {
         const db = req.result;
-        db.createObjectStore("keys");
-        db.createObjectStore("chunks", { keyPath: ["recordingId", "seq"] });
+        if (ev.oldVersion < 1) {
+          db.createObjectStore("keys");
+          db.createObjectStore("chunks", { keyPath: ["recordingId", "seq"] });
+        }
+        if (ev.oldVersion < 2) db.createObjectStore("finishes", { keyPath: "recordingId" }); // potongan lama tetap ada
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -87,6 +96,23 @@ export class EncryptedChunkStore implements ChunkStoreLike {
   async remove(recordingId: string, seq: number): Promise<void> {
     const db = await this.db();
     await promisify(db.transaction("chunks", "readwrite").objectStore("chunks").delete([recordingId, seq]));
+  }
+
+  async markFinished(recordingId: string, totalChunks: number): Promise<void> {
+    const db = await this.db();
+    const rec: FinishIntent & { createdAt: number } = { recordingId, totalChunks, createdAt: Date.now() };
+    await promisify(db.transaction("finishes", "readwrite").objectStore("finishes").put(rec));
+  }
+
+  async finishes(): Promise<FinishIntent[]> {
+    const db = await this.db();
+    const all = (await promisify(db.transaction("finishes").objectStore("finishes").getAll())) as FinishIntent[];
+    return all.map(({ recordingId, totalChunks }) => ({ recordingId, totalChunks }));
+  }
+
+  async clearFinished(recordingId: string): Promise<void> {
+    const db = await this.db();
+    await promisify(db.transaction("finishes", "readwrite").objectStore("finishes").delete(recordingId));
   }
 
   /** Untuk tes/audit: data mentah yang tersimpan (harus ciphertext). */

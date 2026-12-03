@@ -236,6 +236,38 @@ groups:
     annotations:
       summary: Ada permintaan DSR yang melewati tenggat (UU PDP). DPO perlu menindaklanjuti.
       runbook: 'Konsol DPO: antrean permintaan.'
+  - uid: mm-recording-stale
+    title: Rekaman macet (sinyal selesai hilang)
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: mm_recordings_stale
+        instant: true
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    for: 0s
+    noDataState: KeepLast
+    execErrState: Alerting
+    labels:
+      severity: warning
+    annotations:
+      summary: Ada rekaman berstatus merekam tanpa potongan baru lebih dari 3 jam. Notulennya tidak akan diproses sampai diselesaikan.
+      runbook: 'Runbook: Rekaman macet.'
   - uid: mm-http-5xx
     title: Banyak error server
     condition: C

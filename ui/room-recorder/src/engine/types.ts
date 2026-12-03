@@ -38,7 +38,7 @@ export interface Bookmark {
 }
 
 export type StartRecordingResult =
-  | { ok: true; recordingId: string }
+  | { ok: true; recordingId: string; /** Rekaman aktif dilanjutkan (tablet di-reload): potongan baru mulai dari sini. */ nextSeq: number }
   | { ok: false; reason: "consent_missing"; participantIds: string[] };
 
 export interface GuestConsentLink {

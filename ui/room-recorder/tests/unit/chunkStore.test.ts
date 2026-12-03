@@ -1,5 +1,6 @@
 // @vitest-environment node
 import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { EncryptedChunkStore } from "../../src/recorder/chunkStore";
 
@@ -35,5 +36,31 @@ describe("EncryptedChunkStore", () => {
     const key: CryptoKey = await store.key();
     expect(key.extractable).toBe(false);
     await expect(crypto.subtle.exportKey("raw", key)).rejects.toThrow();
+  });
+
+  it("niat selesai tersimpan di perangkat (tahan reload) dan bisa dihapus", async () => {
+    const a = new EncryptedChunkStore();
+    await a.markFinished("rec-f", 7);
+    const b = new EncryptedChunkStore(); // instans baru = halaman dimuat ulang
+    expect(await b.finishes()).toContainEqual({ recordingId: "rec-f", totalChunks: 7 });
+    await b.clearFinished("rec-f");
+    expect((await b.finishes()).some((f) => f.recordingId === "rec-f")).toBe(false);
+  });
+
+  it("update aplikasi (DB v1 -> v2) tidak menghapus potongan yang belum terunggah", async () => {
+    const idb = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const req = idb.open("mindminutes-recorder", 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("keys");
+        req.result.createObjectStore("chunks", { keyPath: ["recordingId", "seq"] }).put({ recordingId: "rec-lama", seq: 4, iv: new Uint8Array(12), data: new ArrayBuffer(1), mime: "audio/webm", createdAt: 0 });
+      };
+      req.onsuccess = () => { req.result.close(); resolve(); };
+      req.onerror = () => reject(req.error);
+    });
+    const store = new EncryptedChunkStore(idb);
+    expect(await store.pending()).toEqual([{ recordingId: "rec-lama", seq: 4 }]);
+    await store.markFinished("rec-lama", 5);
+    expect(await store.finishes()).toEqual([{ recordingId: "rec-lama", totalChunks: 5 }]);
   });
 });

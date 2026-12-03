@@ -10,6 +10,9 @@ export class MockEngine implements EngineClient {
   private meetings = new Map<string, Meeting>();
   private seq = 0;
   readonly uploaded = new Map<string, number[]>();
+  /** Rekaman aktif per rapat (seperti engine): Mulai lagi setelah reload melanjutkan rekaman yang sama. */
+  private readonly active = new Map<string, string>();
+  readonly finished: string[] = [];
   readonly bookmarks = new Map<string, Bookmark[]>();
   readonly verbalClips: Array<{ meetingId: string; participantIds: string[]; bytes: number }> = [];
   /** Untuk demo: tamu yang "memindai QR" akan setuju setelah refresh berikutnya. */
@@ -96,7 +99,11 @@ export class MockEngine implements EngineClient {
   startRecording(meetingId: string): Promise<StartRecordingResult> {
     const missing = this.m(meetingId).participants.filter((x) => x.present && x.recordingConsent !== "granted").map((x) => x.id);
     if (missing.length) return this.wait({ ok: false as const, reason: "consent_missing" as const, participantIds: missing });
-    return this.wait({ ok: true as const, recordingId: `rec-${meetingId}-${++this.seq}` });
+    const active = this.active.get(meetingId);
+    if (active) return this.wait({ ok: true as const, recordingId: active, nextSeq: Math.max(-1, ...(this.uploaded.get(active) ?? [])) + 1 });
+    const recordingId = `rec-${meetingId}-${++this.seq}`;
+    this.active.set(meetingId, recordingId);
+    return this.wait({ ok: true as const, recordingId, nextSeq: 0 });
   }
 
   async uploadChunk(recordingId: string, seq: number) {
@@ -111,6 +118,10 @@ export class MockEngine implements EngineClient {
     await this.wait(null);
     this.bookmarks.set(meetingId, (this.bookmarks.get(meetingId) ?? []).filter((b) => b.id !== id));
   }
-  async finishRecording() { await this.wait(null); }
+  async finishRecording(recordingId: string) {
+    await this.wait(null);
+    for (const [m, r] of this.active) if (r === recordingId) this.active.delete(m);
+    this.finished.push(recordingId);
+  }
   async saveManualNotes() { await this.wait(null); }
 }
