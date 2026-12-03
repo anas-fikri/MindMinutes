@@ -2,14 +2,26 @@
 id: T-z603
 title: 'Worker: pulihkan job ''running'' yang macet setelah worker crash/restart (claim hanya ambil queued)'
 status: in_review
-profile: standard
+profile: strict
 created: "2026-12-03T05:52:57Z"
-updated: "2026-12-03T09:11:22Z"
+updated: "2026-12-03T09:12:15Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: b6916b9d397ebcfcc120fd435851a35cb9c98e08
+paths:
+  - deploy/RUNBOOK.md
+  - deploy/restore.sh
+  - engine/README.md
+  - engine/migrations/versions/0007_lease_job.py
+  - engine/src/mindminutes_engine/jobs.py
+  - engine/src/mindminutes_engine/models.py
+  - engine/src/mindminutes_engine/pipeline/run.py
+  - engine/src/mindminutes_engine/worker.py
+  - engine/tests/test_jobs_lease.py
+  - scripts/check.sh
+  - ui/review-web/src/i18n/id.json
 review:
   passes:
     - "n": 1
@@ -72,6 +84,42 @@ evidence:
          Duration  814ms (transform 169ms, setup 194ms, import 256ms, tests 130ms, environment 978ms)
     at: "2026-12-03T09:11:22Z"
     tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
+  commits:
+    - 03abf70
+    - 09ebb39
+    - 1959c49
+    - 1d57235
+    - 25d880d
+    - "3166521"
+    - 3a869f0
+    - 48cdea7
+    - 4b627d1
+    - 4c0141e
+    - 4faeed9
+    - 54cd695
+    - 6870da7
+    - "7294225"
+    - 9693a76
+    - a2fed25
+    - b46afdf
+    - b6916b9
+    - bd143eb
+    - c8e5232
+    - d7aee2a
+    - d942e83
+    - dadef33
+    - e3183c6
+    - fe59b69
+  acceptance:
+    total: 6
+    done: 6
+  audit:
+    at: "2026-12-03T09:12:07Z"
+    passed: true
+    tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
+    results:
+      - name: aitk secret scan (tracked files)
+        exit_code: 0
 ---
 
 ## Objective
@@ -86,6 +134,35 @@ Job yang berstatus running saat worker crash/di-restart/OOM kini macet selamanya
 - [x] Given stack compose, when worker dibunuh (docker kill) di tengah job, then setelah restart job selesai sendiri; runbook diperbarui (langkah SQL manual dihapus)
 
 ## Risk
-(Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)
+Impact: semua job pipeline (rekaman, catatan manual) lewat antrean baru; migrasi 0007 menambah 2 kolom nullable di jobs (metadata-only di PostgreSQL, tanpa kunci tabel panjang). Job running dari versi lama (lease NULL) langsung diambil ulang setelah upgrade: aman karena compose menghentikan worker lama sebelum yang baru jalan.
+Security (STRIDE): Tampering/Repudiation: hasil worker yang kehilangan lease di-rollback (pagar token), kegagalan tercatat di audit (recording.failed, manual_notes.failed). DoS: job beracun dibatasi 6 percobaan; perpanjangan lease di thread terpisah sehingga DB lambat tidak membuat worker tampak mati. Tidak ada data pribadi baru, tidak ada permukaan API baru.
+Rollback: git checkout versi sebelumnya + docker compose up -d --build; kolom 0007 nullable dan diabaikan kode lama (alembic downgrade 0006 teruji bolak-balik di PostgreSQL oleh reviewer). Job running yang tertinggal saat rollback perlu langkah SQL lama di runbook versi itu.
+Validation: 9 tes lease (gagal pada kode lama, 1 dibuktikan gagal di Python 3.12 pada bug _stop), seluruh suite di venv 3.12 = versi image; reviewer menguji konkurensi 6 thread x 30 putaran di PostgreSQL 17 (0 klaim ganda); drill compose: docker kill worker di tengah job -> selesai setelah lease habis; restore backup 0006 -> migrate 0007 -> smoke lolos.
 
 ## Notes
+
+## Security checklist (OWASP ASVS 4.0.3)
+<!-- Check each item when verified, or write "N/A: <reason>" after the text and check it. -->
+- [x] V1 Architecture: trust boundaries and the components handling sensitive data are identified for this change: hanya worker <-> PostgreSQL di jaringan internal compose; tidak ada batas kepercayaan baru.
+- [x] V2 Authentication: N/A: tidak menyentuh autentikasi; claim_token bukan kredensial (pagar konkurensi internal, secrets.token_hex).
+- [x] V3 Session management: N/A: tidak menyentuh sesi web.
+- [x] V4 Access control: N/A: tidak ada endpoint baru; antrean hanya diakses proses worker dengan role DB mm.
+- [x] V5 Validation, sanitization and encoding: semua query lewat SQLAlchemy terparametrisasi; SQL restore.sh konstan tanpa input.
+- [x] V6 Stored cryptography: N/A: tidak ada data terenkripsi baru; token klaim acak dari secrets.
+- [x] V7 Error handling and logging: log worker hanya id job dan id rekaman/rapat; kehilangan lease dan kegagalan tercatat (log + audit recording.failed/manual_notes.failed); token tidak dicatat.
+- [x] V8 Data protection: tidak ada data pribadi baru; hasil worker yang kehilangan lease di-rollback (tidak ada salinan ganda transkrip); vault commit tetap sebelum pagar agar penghapusan sidik suara tidak terblokir.
+- [x] V9 Communication: N/A: tidak ada lalu lintas eksternal baru.
+- [x] V10 Malicious code: tidak ada dependensi baru; tidak ada panggilan jaringan baru.
+- [x] V11 Business logic: balapan klaim/perpanjang/selesai dipagari WHERE status+token (diuji 6 thread x 30 putaran di PostgreSQL 17); job beracun dibatasi MAX_ATTEMPTS=6.
+- [x] V12 Files and resources: N/A: tidak menyentuh unggahan atau berkas.
+- [x] V13 API and web service: N/A: tidak ada perubahan API (hanya label audit di UI DPO).
+- [x] V14 Configuration: tidak ada konfigurasi baru; check.sh kini memaksa versi Python tes = image produksi.
+
+## Evidence
+<!-- Generated by aitk close. -->
+- Check: `./scripts/check.sh` → exit 0 at 2026-12-03T09:11:22Z (36765 ms)
+- Acceptance criteria: 6/6 satisfied
+- Commits: 03abf70, 09ebb39, 1959c49, 1d57235, 25d880d, 3166521, 3a869f0, 48cdea7, 4b627d1, 4c0141e, 4faeed9, 54cd695, 6870da7, 7294225, 9693a76, a2fed25, b46afdf, b6916b9, bd143eb, c8e5232, d7aee2a, d942e83, dadef33, e3183c6, fe59b69
+- Review pass 1 by claude-code: 7 findings
+- Review pass 2 by claude-code: 2 findings
+- Review pass 3 by claude-code: 0 findings
