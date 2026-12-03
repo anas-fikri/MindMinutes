@@ -1,11 +1,22 @@
 ---
 id: T-aqgs
 title: 'Monitoring pilot: /metrics engine (HTTP, antrean job, DSR, disk, heartbeat worker) + Prometheus/Grafana profil compose …'
-status: todo
+status: in_review
 profile: standard
 created: "2026-12-03T06:00:00Z"
-updated: "2026-12-03T06:00:00Z"
+updated: "2026-12-03T06:41:49Z"
 created_by: claude-code
+workers:
+  - claude-code
+branch: claude/ecstatic-cori-jm9pxw
+base: fe59b69f9bc3e05f0cb7ad33ccd68c2dce2400ab
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T06:41:49Z"
+      findings: 6
+      tree: 9c9813d2a4e1546c2d671824d15119e16f4899cd76971cf7f4d34c4da7de42b4
 ---
 
 ## Objective
