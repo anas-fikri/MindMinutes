@@ -140,8 +140,8 @@ Langkah lengkap di `README.md` → Backup & restore. Ringkasnya:
 4. `./smoke.sh`, masuk sebagai admin, buka satu rapat lama, dengarkan potongan audio.
 5. Terapkan ulang tindakan privasi dari langkah 1 agar orang yang sudah menarik persetujuan tidak dikenali lagi:
    - Sidik suara yang sudah dihapus: `docker compose exec engine mm-engine delete-voiceprint --person <id>` (tercatat `voiceprint.deleted`).
-   - Penarikan persetujuan: belum ada jalur operator (task T-c3gd). DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, hapus sidik suaranya dengan perintah di atas.
-   - DSR yang sudah selesai: DPO menyelesaikan ulang di konsol DPO.
+   - Penarikan persetujuan (rekaman, sidik suara, ringkasan AI lokal): belum ada jalur operator (task T-c3gd). Tanpa ini perekam menerima lagi persetujuan rekaman lama dan orang itu terekam tanpa ditanya. DPO menghubungi orangnya untuk menarik ulang di "Privasi Saya"; sampai itu, DPO memberi tahu organizer rapat yang dihadiri orang itu agar menganggapnya tidak setuju (notulen manual, atau minta persetujuan per rapat), dan sidik suaranya dihapus dengan perintah di atas.
+   - DSR yang sudah selesai: status dari konsol DPO tidak menjalankan apa pun. DPO mengulang tindakan yang dulu dilakukan (koreksi, penghapusan, pembatasan) berdasarkan catatan penyelesaian di ekspor audit langkah 1, lalu menutupnya lagi di konsol DPO.
 6. Kembalikan kunci privat age ke tempat offline; hapus salinan sementaranya.
 
 ## Rotasi kunci dan kata sandi
