@@ -106,7 +106,7 @@ def test_run_one_completes_reclaimed_job(env, monkeypatch):
     assert called == [mid] and _get(jid).status == "done" and _get(jid).lease_until is None
 
 
-def test_run_one_discards_result_when_lease_lost(env, monkeypatch):
+def test_run_one_discards_result_when_lease_lost(env, monkeypatch, caplog):
     """Hasil worker yang kehilangan lease di tengah jalan dibatalkan (rollback), job tetap milik worker baru."""
     from mindminutes_engine import worker
     with session_scope() as s:
@@ -119,26 +119,46 @@ def test_run_one_discards_result_when_lease_lost(env, monkeypatch):
             other.get(Job, jid).claim_token = "milik-worker-lain"
         s.get(Meeting, m).title = "HASIL GANDA"
     monkeypatch.setattr(worker, "process_manual_notes", steal_then_write)
-    assert worker.run_one() is True
+    with caplog.at_level("WARNING", logger="mindminutes.worker"):
+        assert worker.run_one() is True
+    assert "lease hilang" in caplog.text
     with session_scope() as s:
         assert s.get(Meeting, mid).title == title  # tulisan worker lama dibatalkan
         j = s.get(Job, jid)
         assert j.status == "running" and j.claim_token == "milik-worker-lain"
 
 
-def test_heartbeat_renews_current_job_lease(env):
+def test_run_one_renews_lease_while_job_runs(env, monkeypatch):
+    """run_one sendiri memperpanjang lease (juga lewat run-once): job lebih lama dari lease tidak diklaim dua kali."""
+    import time
+
     from mindminutes_engine import worker
-    jid = _job()
-    s = SessionLocal()
-    try:
-        j = jobs.claim(s)
-        first = _get(jid).lease_until
-        worker._current.update(id=jid, token=j.claim_token)
+    with session_scope() as s:
+        mid = s.scalars(select(Meeting.id)).first()
+    jid = _job(kind="process_manual_notes", payload={"meeting_id": mid})
+    monkeypatch.setattr(jobs, "LEASE_S", 1)
+    monkeypatch.setattr(worker, "RENEW_EVERY_S", 0.2)
+    stolen = []
+
+    def slow(s, m):
+        time.sleep(2.5)  # > LEASE_S: tanpa perpanjangan, worker lain akan mengambil job ini
+        other = SessionLocal()
         try:
-            worker.renew_current_lease()
+            stolen.append(jobs.claim(other))
         finally:
-            worker._current.clear()
-        assert _get(jid).lease_until >= first
-        worker.renew_current_lease()  # tidak ada job: tidak apa-apa
-    finally:
-        s.close()
+            other.close()
+    monkeypatch.setattr(worker, "process_manual_notes", slow)
+    assert worker.run_one() is True
+    assert stolen == [None] and _get(jid).status == "done"
+
+
+def test_exhausted_manual_notes_job_fails_meeting(env):
+    from mindminutes_engine import worker
+    with session_scope() as s:
+        mid = s.scalars(select(Meeting.id)).first()
+    jid = _job(kind="process_manual_notes", payload={"meeting_id": mid}, status="running",
+               attempts=jobs.MAX_ATTEMPTS, lease_until=utcnow() - timedelta(seconds=1))
+    worker.run_one()
+    with session_scope() as s:
+        assert s.get(Job, jid).status == "failed" and s.get(Meeting, mid).status == "failed"
+        assert s.scalars(select(AuditEvent).where(AuditEvent.action == "manual_notes.failed", AuditEvent.resource == f"meeting:{mid}")).first()

@@ -99,6 +99,8 @@ def process_recording(s: Session, vs: Session, recording_id: str, providers: Pro
                 continue
         unknown_n += 1
         identity[cl] = (None, f"Pembicara {unknown_n}", "unknown", None, False)
+    # Sengaja di sini, bukan sesudah pagar token job: transaksi vault tidak boleh terbuka selama ASR (memblokir
+    # penghapusan sidik suara oleh subjek). Bila hasil job dibatalkan, yang tersisa hanya last_used_at bernilai sama.
     vs.commit()
 
     # --- ASR per giliran + aturan teks ---

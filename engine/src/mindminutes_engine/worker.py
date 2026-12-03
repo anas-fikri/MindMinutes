@@ -25,9 +25,32 @@ def _aware(dt):
     return dt if dt is None or dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-# Job yang sedang dikerjakan proses ini: thread denyut memperpanjang lease-nya.
-_current: dict = {}
-_current_lock = threading.Lock()
+RENEW_EVERY_S = 15.0  # lease 120 dtk: 8x kesempatan memperpanjang sebelum dianggap mati
+
+
+class _LeaseRenewer(threading.Thread):
+    """Memperpanjang lease satu job selama diproses. Thread sendiri (bukan denyut): DB lambat tidak membuat worker
+    tampak mati, dan setiap pemanggil run_one (loop maupun run-once) terlindungi."""
+
+    def __init__(self, job_id: int, token: str):
+        super().__init__(daemon=True, name=f"lease-{job_id}")
+        self.job_id, self.token = job_id, token
+        self._halt = threading.Event()  # bukan _stop: Thread._stop() dipanggil join() di Python 3.12
+
+    def run(self) -> None:
+        while not self._halt.wait(RENEW_EVERY_S):
+            s = SessionLocal()
+            try:
+                if not jobs.renew(s, self.job_id, self.token) and not self._halt.is_set():
+                    log.warning("job %s: lease tidak bisa diperpanjang (sudah diambil worker lain)", self.job_id)
+            except Exception as e:  # noqa: BLE001 — DB sesaat mati: coba lagi berikutnya (lease 120 dtk)
+                log.warning("job %s: perpanjang lease gagal: %s", self.job_id, e)
+            finally:
+                s.close()
+
+    def stop(self) -> None:
+        self._halt.set()
+        self.join(timeout=10)  # perpanjangan yang tertahan DB tidak boleh menahan job; pagar token tetap berlaku
 
 
 def run_one(providers: Providers | None = None) -> bool:
@@ -44,52 +67,41 @@ def run_one(providers: Providers | None = None) -> bool:
             return False
         # Disalin sekarang: setelah rollback, atribut ORM dimuat ulang dan bisa berisi token worker lain.
         jid, token, attempts, kind, payload = job.id, job.claim_token, job.attempts, job.kind, dict(job.payload)
-        with _current_lock:
-            _current.update(id=jid, token=token)
+        renewer = _LeaseRenewer(jid, token)
+        renewer.start()
+        error: Exception | None = None
         try:
-            try:
-                if kind == "process_recording":
-                    summary = process_recording(s, vs, payload["recording_id"], providers)
-                    log.info("recording %s: %s", payload["recording_id"], summary)
-                elif kind == "process_manual_notes":
-                    process_manual_notes(s, payload["meeting_id"])
-                else:
-                    raise ValueError(f"job tidak dikenal: {kind}")
-                ok = jobs.complete(s, jid, token)
-            except NotReady as e:
-                s.rollback()
-                ok = jobs.retry_later(s, jid, token, attempts, f"menunggu potongan: {e}", delay_s=10)
-            except Exception as e:  # noqa: BLE001 — job harus tercatat gagal, bukan menjatuhkan worker
-                log.exception("job %s gagal", jid)
-                s.rollback()
-                ok = jobs.retry_later(s, jid, token, attempts, repr(e))
-                if ok and attempts >= jobs.MAX_ATTEMPTS:
-                    _mark_failed(s, payload)
-            if ok:
-                s.commit()
-            else:  # lease diambil worker lain (dianggap mati): hasil proses ini dibatalkan agar tidak menimpa
-                s.rollback()
-                log.warning("job %s: lease hilang, hasil dibatalkan (diproses worker lain)", jid)
+            if kind == "process_recording":
+                summary = process_recording(s, vs, payload["recording_id"], providers)
+                log.info("recording %s: %s", payload["recording_id"], summary)
+            elif kind == "process_manual_notes":
+                process_manual_notes(s, payload["meeting_id"])
+            else:
+                raise ValueError(f"job tidak dikenal: {kind}")
+        except Exception as e:  # noqa: BLE001 — job harus tercatat gagal, bukan menjatuhkan worker
+            error = e
         finally:
-            with _current_lock:
-                _current.clear()
+            renewer.stop()  # sebelum pagar: tidak ada perpanjangan yang balapan dengan complete/retry
+        if error is None:
+            ok = jobs.complete(s, jid, token)
+        elif isinstance(error, NotReady):
+            s.rollback()
+            ok = jobs.retry_later(s, jid, token, attempts, f"menunggu potongan: {error}", delay_s=10)
+        else:
+            log.error("job %s gagal", jid, exc_info=error)
+            s.rollback()
+            ok = jobs.retry_later(s, jid, token, attempts, repr(error))
+            if ok and attempts >= jobs.MAX_ATTEMPTS:
+                _mark_failed(s, payload)
+        if ok:
+            s.commit()
+        else:  # lease diambil worker lain (dianggap mati): hasil proses ini dibatalkan agar tidak menimpa
+            s.rollback()
+            log.warning("job %s: lease hilang, hasil dibatalkan (diproses worker lain)", jid)
         return True
     finally:
         s.close()
         vs.close()
-
-
-def renew_current_lease() -> None:
-    with _current_lock:
-        jid, token = _current.get("id"), _current.get("token")
-    if jid is None:
-        return
-    s = SessionLocal()
-    try:
-        if not jobs.renew(s, jid, token):
-            log.warning("job %s: lease tidak bisa diperpanjang (sudah diambil worker lain)", jid)
-    finally:
-        s.close()
 
 
 def _mark_failed(s: Session, payload: dict) -> None:
@@ -100,6 +112,11 @@ def _mark_failed(s: Session, payload: dict) -> None:
         if m:
             m.status = "failed"
         audit.record(s, "system:worker", "recording.failed", f"recording:{rec.id}")
+        return
+    m = s.get(Meeting, payload.get("meeting_id", "")) if payload.get("meeting_id") else None
+    if m:  # catatan manual: rapat tidak boleh "diproses" selamanya
+        m.status = "failed"
+        audit.record(s, "system:worker", "manual_notes.failed", f"meeting:{m.id}")
 
 
 def purge_expired(s: Session, vs: Session) -> dict:
@@ -140,17 +157,13 @@ def heartbeat() -> None:
 
 
 def _heartbeat_forever(every_s: float = 15) -> None:  # pragma: no cover - thread jangka panjang
-    # Thread terpisah: transkripsi panjang memblokir loop utama. Denyut + lease = proses hidup; job hidup tapi hang tertangkap
-    # alert umur job running (updated_at tidak ikut diperpanjang).
+    # Thread terpisah: transkripsi panjang memblokir loop utama. Tanpa DB: denyut = proses hidup. Lease job diperpanjang
+    # _LeaseRenewer; job hidup tapi hang tertangkap alert umur job running (updated_at tidak ikut diperpanjang).
     while True:
         try:
             heartbeat()
         except OSError as e:
             log.warning("denyut worker gagal: %s", e)
-        try:
-            renew_current_lease()
-        except Exception as e:  # noqa: BLE001 — DB sesaat mati: coba lagi di denyut berikut (lease 120 dtk)
-            log.warning("perpanjang lease gagal: %s", e)
         time.sleep(every_s)
 
 

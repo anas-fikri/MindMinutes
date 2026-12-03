@@ -1,20 +1,27 @@
 ---
 id: T-z603
 title: 'Worker: pulihkan job ''running'' yang macet setelah worker crash/restart (claim hanya ambil queued)'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-03T05:52:57Z"
-updated: "2026-12-03T08:49:45Z"
+updated: "2026-12-03T09:04:18Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: b6916b9d397ebcfcc120fd435851a35cb9c98e08
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T09:04:18Z"
+      findings: 7
+      tree: 333469765ada8c9cbf03411bd602dcbfeb969f18b008237d368ac28cb38b987e
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 30713
+    duration_ms: 37620
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +47,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  08:49:40
-         Duration  1.15s (transform 408ms, setup 164ms, import 966ms, tests 547ms, environment 977ms)
+         Start at  09:02:54
+         Duration  1.18s (transform 445ms, setup 169ms, import 997ms, tests 551ms, environment 1.01s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -51,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  08:49:44
-         Duration  836ms (transform 165ms, setup 191ms, import 253ms, tests 143ms, environment 1.01s)
-    at: "2026-12-03T08:49:45Z"
-    tree: 747356e362ec3cc451249954b8142e65aeaa7bdf9bd005983d63ebd2766939eb
+         Start at  09:02:58
+         Duration  824ms (transform 151ms, setup 182ms, import 250ms, tests 117ms, environment 998ms)
+    at: "2026-12-03T09:02:59Z"
+    tree: 333469765ada8c9cbf03411bd602dcbfeb969f18b008237d368ac28cb38b987e
 ---
 
 ## Objective
