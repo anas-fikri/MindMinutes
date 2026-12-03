@@ -209,4 +209,25 @@ describe("UploadQueue: penolakan permanen tidak menahan antrean", () => {
     expect(order).toEqual(["chunk0", "finish"]);
     expect(store.m.size + store.f.size).toBe(0);
   });
+
+  it("403 (rekaman ruang lama setelah dipasangkan ulang) tidak menahan rekaman ruang baru; data ruang lama tetap disimpan", async () => {
+    vi.useFakeTimers();
+    const store = new MemStore();
+    await store.put("ruangA", 0, new Blob(["a"]));
+    await store.markFinished("ruangA", 1);
+    await store.put("ruangB", 0, new Blob(["b"]));
+    await store.markFinished("ruangB", 1);
+    const sent: string[] = [], finished: string[] = [];
+    const q = new UploadQueue({
+      uploadChunk: async (r) => { if (r === "ruangA") throw httpErr(403); sent.push(r); },
+      finishRecording: async (r) => { finished.push(r); },
+    }, store, { random: () => 0 });
+    await q.kick();
+    expect(sent).toEqual(["ruangB"]);
+    expect(finished).toEqual(["ruangB"]); // niat ruang A tidak terkirim: potongannya belum di server
+    expect([...store.m.keys()]).toEqual(["ruangA#0"]);
+    expect([...store.f.keys()]).toEqual(["ruangA"]);
+    expect(q.status.failures).toBe(1); // dicoba lagi lewat backoff
+    q.dispose();
+  });
 });

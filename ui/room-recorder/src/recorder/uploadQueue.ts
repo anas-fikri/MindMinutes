@@ -53,19 +53,23 @@ export class UploadQueue {
     this.again = false;
     this.set({ uploading: true, nextRetryAt: null });
     try {
+      // 403 = rekaman milik ruang lain (perangkat dipasangkan ulang): data disimpan, tapi rekaman itu
+      // dilewati di putaran ini agar rekaman lain di tablet tetap terunggah; dicoba lagi lewat backoff.
+      const blocked = new Map<string, unknown>();
       for (;;) {
         // Niat selesai dibaca SEBELUM potongan: niat ditulis setelah potongan terakhir tersimpan,
         // jadi niat yang terlihat di sini pasti melihat seluruh potongannya di bacaan berikut.
         const finishes = await this.store.finishes();
         const pending = await this.store.pending();
         this.set({ pending: pending.length + finishes.length });
-        const next = pending[0];
+        const next = pending.find((c) => !blocked.has(c.recordingId));
         if (next) {
           try {
             const blob = await this.store.take(next.recordingId, next.seq);
             await this.engine.uploadChunk(next.recordingId, next.seq, blob);
             this.set({ failures: 0, lastError: null });
           } catch (e) {
+            if (isOtherRoom(e)) { blocked.set(next.recordingId, e); continue; }
             if (!isFinal(e)) throw e;
             // Ditolak permanen (mis. rekaman sudah diselesaikan admin): buang, jangan menahan rekaman lain di belakangnya.
             this.set({ lastError: errText(e) });
@@ -73,9 +77,11 @@ export class UploadQueue {
           await this.store.remove(next.recordingId, next.seq);
           continue;
         }
-        // Semua potongan sudah di server: baru boleh bilang selesai (engine memproses sesuai totalChunks).
-        const fin = finishes[0];
+        // Semua potongan rekaman ini sudah di server: baru boleh bilang selesai (engine memproses sesuai totalChunks).
+        // Rekaman yang potongannya tertahan 403 ada di `blocked`, jadi niatnya ikut menunggu.
+        const fin = finishes.find((f) => !blocked.has(f.recordingId));
         if (!fin) {
+          if (blocked.size) throw blocked.values().next().value;
           if (!this.again) break;
           this.again = false;
           continue;
@@ -84,6 +90,7 @@ export class UploadQueue {
           await this.engine.finishRecording(fin.recordingId, fin.totalChunks);
           this.set({ failures: 0, lastError: null });
         } catch (e) {
+          if (isOtherRoom(e)) { blocked.set(fin.recordingId, e); continue; }
           if (!isFinal(e)) throw e;
           // 409/404: mengulang tidak akan pernah berhasil, dan niat ini tidak boleh menahan niat lain.
           this.set({ lastError: errText(e) });
@@ -127,6 +134,10 @@ export function resumeSeq(serverNextSeq: number, pending: ChunkRef[], recordingI
 const FINAL = new Set([404, 409, 410, 413, 415, 422]);
 function isFinal(e: unknown): boolean {
   return FINAL.has((e as { status?: number }).status ?? 0);
+}
+
+function isOtherRoom(e: unknown): boolean {
+  return (e as { status?: number }).status === 403;
 }
 
 function errText(e: unknown): string {
