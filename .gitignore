@@ -1,2 +1,3 @@
 # Rahasia deploy (dibuat deploy/gen-secrets.sh)
 deploy/.env
+deploy/db.env

@@ -34,17 +34,19 @@ x-engine: &engine
 services:
   db:
     image: postgres:17-alpine
+    # superuser hanya untuk init/pemeliharaan: kata sandinya di db.env, TIDAK di .env yang dibaca engine/worker
+    # (kalau bocor ke engine, kode di engine bisa masuk sebagai superuser dan membaca vault biometrik).
+    env_file: db.env
     environment:
-      # superuser hanya untuk init/pemeliharaan; aplikasi memakai role mm & mm_vault (bukan superuser, saling terpisah)
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${MM_DB_ADMIN_PASSWORD:?jalankan ./gen-secrets.sh}
       APP_DB_PASSWORD: ${MM_DB_PASSWORD:?jalankan ./gen-secrets.sh}
       VAULT_DB_PASSWORD: ${MM_VAULT_DB_PASSWORD:?jalankan ./gen-secrets.sh}
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d mm"]
+      # lewat TCP: selama init, server sementara Postgres hanya mendengar di socket (role belum ada)
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d mm"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -95,6 +97,15 @@ services:
     volumes:
       - caddy-data:/data
       - caddy-config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     depends_on:
       engine:
         condition: service_healthy

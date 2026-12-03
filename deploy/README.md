@@ -24,6 +24,8 @@ cd deploy
 ./gen-secrets.sh
 ```
 
+Skrip membuat dua berkas berizin 600: `.env` (setelan + kunci aplikasi, dibaca engine/worker) dan `db.env` (kata sandi superuser Postgres, hanya untuk layanan `db`; jangan disalin ke `.env`). Keduanya di-gitignore.
+
 Isi `.env`: `MM_WEB_HOST`, `MM_RECORDER_HOST`, `MM_ALLOWED_EMAIL_DOMAINS`, `MM_SMTP_*`. **Cadangkan `MM_*_KEY` terpisah dari backup data** (lemari besi/password manager tim): tanpa kunci, audio dan sidik suara terenkripsi tidak bisa dibaca.
 
 ```bash

@@ -39,7 +39,12 @@ expect "$REC" /v1/review/meetings 404
 expect "$REC" /auth/config 404
 
 echo "Container"
-[ "$(docker compose exec -T engine id -u)" != "0" ] && ok "engine bukan root" || bad "engine berjalan sebagai root"
+uid=$(docker compose exec -T engine id -u 2>/dev/null || true)
+case "$uid" in ""|*[!0-9]*) bad "uid engine tidak terbaca ('$uid')" ;; 0) bad "engine berjalan sebagai root" ;; *) ok "engine bukan root (uid $uid)" ;; esac
+for svc in engine worker; do  # hanya nama variabel yang diperiksa, nilainya tidak dicetak
+  docker compose exec -T "$svc" sh -c 'env | cut -d= -f1' | grep -qE '^(POSTGRES_PASSWORD|MM_DB_ADMIN_PASSWORD)$' \
+    && bad "$svc menerima kata sandi superuser Postgres" || ok "$svc tanpa kata sandi superuser Postgres"
+done
 for s in "engine 8000" "db 5432"; do
   set -- $s
   pub=$(docker compose port "$1" "$2" 2>/dev/null || true)  # tidak dipublikasikan: kosong atau ":0"
