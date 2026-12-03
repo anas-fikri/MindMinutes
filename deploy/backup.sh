@@ -33,7 +33,8 @@ done
 # Audio sesudah DB: berkas audio yang lebih baru dari dump hanya jadi yatim, bukan rujukan DB ke audio yang hilang.
 # GNU tar exit 1 = berkas berubah/terhapus saat dibaca (unggahan, retensi): wajar di sistem hidup; exit 2 = gagal sungguhan.
 dc exec -T engine sh -c 'tar -C /data --exclude=./keys --exclude="*.tmp" --warning=no-file-changed --warning=no-file-removed -cf - . || [ $? -eq 1 ]' | seal data.tar.age
-dc exec -T web tar -C /data -cf - . | seal caddy.tar.age
+# Container sekali pakai: tetap jalan walau web sengaja dimatikan (restore.sh membiarkannya mati sampai akses dicabut ulang).
+dc run --rm --no-deps -T --entrypoint tar web -C /data -cf - . | seal caddy.tar.age
 
 # Di luar echo agar set -e menangkap kegagalan psql; manifest tanpa revisi = backup yang tidak bisa di-restore.
 rev=$(dc exec -T db psql -U postgres -d mm -Atc 'SELECT version_num FROM alembic_version')

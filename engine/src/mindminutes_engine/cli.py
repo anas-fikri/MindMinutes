@@ -35,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("set-email", help="email direktori untuk mengikat akun SSO pertama kali")
     p.add_argument("--person", required=True); p.add_argument("--email", required=True)
     p = sub.add_parser("unbind-sso", help="lepas ikatan akun SSO (mis. akun IdP diganti)"); p.add_argument("--person", required=True)
+    p = sub.add_parser("deactivate", help="nonaktifkan akun + cabut sesinya tanpa web (pasca restore/insiden)")
+    p.add_argument("--person", required=True, help="id atau email")
     p = sub.add_parser("revoke-sessions", help="cabut sesi web seseorang atau semua orang (insiden/offboarding)")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--person", help="id orang atau email"); g.add_argument("--all", action="store_true", help="semua sesi aktif (semua orang masuk ulang)")
@@ -210,6 +212,21 @@ def main(argv: list[str] | None = None) -> int:
             revoked = revoke_all(s, a.person)
             audit.record(s, "admin:cli", "auth.identity_unbound", f"person:{a.person}", identities=n, sessions_revoked=revoked)
         print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
+    if a.cmd == "deactivate":  # sama dengan PATCH /v1/admin/users/{id} active=false
+        from .auth.sessions import revoke_all
+        from .models import Person
+        with session_scope() as s:
+            ref = a.person.strip()
+            p = s.query(Person).filter(Person.email == ref.lower()).first() if "@" in ref else s.get(Person, ref)
+            if p is None:
+                print(f"orang {ref} tidak ada", file=sys.stderr); return 1 if "@" in ref else 2
+            n = 0
+            if p.active:
+                p.active = False
+                n = revoke_all(s, p.id)
+                audit.record(s, "admin:cli", "person.deactivated", f"person:{p.id}", sessions_revoked=n)
+            out = {"person": p.id, "active": False, "sessions_revoked": n}
+        print(json.dumps(out)); return 0
     if a.cmd == "revoke-sessions":
         from sqlalchemy import update
 

@@ -138,3 +138,29 @@ def test_revoke_sessions_by_email_and_all(env, capsys):
     with session_scope() as s:
         assert s.scalars(select(WebSession).where(WebSession.revoked_at.is_(None))).all() == []
         assert s.scalars(select(AuditEvent.action).where(AuditEvent.action == "auth.sessions_revoked_all")).all()
+
+
+def test_deactivate_person_without_web(env, capsys):
+    """Pasca restore: akun dinonaktifkan sebelum web hidup (kata sandi lama berlaku lagi), sama seperti konsol Admin."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from mindminutes_engine.db import session_scope
+    from mindminutes_engine.models import AuditEvent, Person, WebSession, utcnow
+    with session_scope() as s:
+        s.add(Person(id="u-a", display_name="A", email="a@contoh.id"))
+        s.flush()
+        now = utcnow()
+        s.add(WebSession(session_hash="h0", person_id="u-a", method="email", created_at=now, last_seen_at=now, expires_at=now + timedelta(hours=8)))
+    capsys.readouterr()
+    assert cli(["deactivate", "--person", "a@contoh.id"]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == {"person": "u-a", "active": False, "sessions_revoked": 1}
+    assert cli(["deactivate", "--person", "u-a"]) == 0  # sudah nonaktif: tetap sukses, tanpa audit ganda
+    assert cli(["deactivate", "--person", "x@contoh.id"]) == 1
+    assert cli(["deactivate", "--person", "u-salah-ketik"]) == 2
+    with session_scope() as s:
+        assert s.get(Person, "u-a").active is False
+        assert s.scalars(select(WebSession).where(WebSession.revoked_at.is_(None))).all() == []
+        ev = s.scalars(select(AuditEvent).where(AuditEvent.action == "person.deactivated")).all()
+        assert [(e.actor, e.resource) for e in ev] == [("admin:cli", "person:u-a")]
