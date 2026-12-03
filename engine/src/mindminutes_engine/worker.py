@@ -88,7 +88,8 @@ def run_one(providers: Providers | None = None) -> bool:
             ok = jobs.complete(s, jid, token)
         elif isinstance(error, NotReady):
             s.rollback()
-            ok = jobs.retry_later(s, jid, token, attempts, f"menunggu potongan: {error}", delay_s=10)
+            # potongan bisa tertahan di tablet berjam-jam: menunggu tidak menghabiskan percobaan (alert mm-recording-stale menangkapnya)
+            ok = jobs.retry_later(s, jid, token, attempts, f"menunggu potongan: {error}", delay_s=30, count=False)
         else:
             log.error("job %s gagal", jid, exc_info=error)
             s.rollback()

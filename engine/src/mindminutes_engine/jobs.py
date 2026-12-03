@@ -81,10 +81,14 @@ def complete(s: Session, job_id: int, token: str) -> bool:
     return res.rowcount == 1
 
 
-def retry_later(s: Session, job_id: int, token: str, attempts: int, error: str, delay_s: float | None = None) -> bool:
-    """Gagal -> coba lagi dengan backoff; setelah MAX_ATTEMPTS -> failed (perlu tindakan admin). False = lease hilang."""
+def retry_later(s: Session, job_id: int, token: str, attempts: int, error: str, delay_s: float | None = None,
+                count: bool = True) -> bool:
+    """Gagal -> coba lagi dengan backoff; setelah MAX_ATTEMPTS -> failed (perlu tindakan admin). False = lease hilang.
+    count=False: menunggu, bukan gagal (mis. potongan belum sampai); percobaan dikembalikan dan tidak pernah failed."""
     values: dict = {"last_error": error[:2000], "lease_until": None, "claim_token": None}
-    if attempts >= MAX_ATTEMPTS:
+    if not count:
+        values.update(status="queued", attempts=Job.attempts - 1, run_after=utcnow() + timedelta(seconds=delay_s or 30))
+    elif attempts >= MAX_ATTEMPTS:
         values["status"] = "failed"
     else:
         values["status"] = "queued"

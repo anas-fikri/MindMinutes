@@ -218,23 +218,20 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
     if a.cmd == "finish-recording":  # jalur admin untuk alert mm-recording-stale (sinyal selesai dari tablet hilang)
         from .models import Recording
-        from .recordings import FinishConflict, finish, received_seqs
+        from .recordings import finish_with_received, received_seqs
         with session_scope() as s:
             rec = s.get(Recording, a.recording)
             if rec is None:
                 print(f"rekaman {a.recording} tidak ada", file=sys.stderr); return 2
-            seqs = received_seqs(s, rec.id)
-            total = rec.total_chunks if rec.status != "recording" else len(seqs)
-            if rec.status == "recording" and (not seqs or seqs != list(range(len(seqs)))):
-                # job menunggu potongan yang tak akan datang; buka perekam di tablet agar sisa antrean terkirim dulu
-                print(f"rekaman {rec.id}: urutan potongan bolong atau kosong (diterima {len(seqs)}, tertinggi {seqs[-1] if seqs else '-'})",
-                      file=sys.stderr)
-                return 3
-            try:
-                finish(s, rec, total, "admin:cli")
-            except FinishConflict as e:
-                print(str(e), file=sys.stderr); return 3
-            result = {"recording": rec.id, "totalChunks": total, "status": rec.status}
+            if rec.status in ("recording", "finishing"):
+                total = finish_with_received(s, rec, "admin:cli")
+                if total is None:
+                    # job menunggu potongan yang tak akan datang; buka perekam di tablet agar sisa antrean terkirim dulu
+                    seqs = received_seqs(s, rec.id)
+                    print(f"rekaman {rec.id}: urutan potongan bolong atau kosong (diterima {len(seqs)}, tertinggi {seqs[-1] if seqs else '-'})",
+                          file=sys.stderr)
+                    return 3
+            result = {"recording": rec.id, "totalChunks": rec.total_chunks, "status": rec.status}
         print(json.dumps(result)); return 0
     if a.cmd in ("deactivate", "activate"):  # sama dengan PATCH /v1/admin/users/{id} active=false/true
         from .auth.sessions import revoke_all

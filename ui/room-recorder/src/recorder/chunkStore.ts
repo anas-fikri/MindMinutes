@@ -49,8 +49,13 @@ export class EncryptedChunkStore implements ChunkStoreLike {
         }
         if (ev.oldVersion < 2) db.createObjectStore("finishes", { keyPath: "recordingId" }); // potongan lama tetap ada
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        // Tab lain dengan versi baru perlu upgrade: lepaskan koneksi ini agar upgrade tidak tertahan.
+        req.result.onversionchange = () => { req.result.close(); this.dbP = null; };
+        resolve(req.result);
+      };
       req.onerror = () => reject(req.error);
+      req.onblocked = () => { this.dbP = null; reject(new Error("penyimpanan perangkat dipakai tab lain: tutup tab perekam lain")); };
     });
     return this.dbP;
   }

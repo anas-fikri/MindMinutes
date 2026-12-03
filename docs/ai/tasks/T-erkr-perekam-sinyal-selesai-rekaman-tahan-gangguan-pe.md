@@ -4,7 +4,7 @@ title: 'Perekam: sinyal selesai rekaman tahan gangguan (persist recordingId/tota
 status: in_progress
 profile: standard
 created: "2026-12-03T07:15:05Z"
-updated: "2026-12-03T10:32:23Z"
+updated: "2026-12-03T10:38:29Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -14,7 +14,7 @@ evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 45471
+    duration_ms: 43258
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +40,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  10:32:18
-         Duration  1.62s (transform 482ms, setup 236ms, import 1.06s, tests 558ms, environment 1.98s)
+         Start at  10:38:24
+         Duration  1.36s (transform 483ms, setup 230ms, import 1.12s, tests 633ms, environment 1.22s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -50,11 +50,11 @@ evidence:
 
 
        Test Files  5 passed (5)
-            Tests  32 passed (32)
-         Start at  10:32:22
-         Duration  841ms (transform 206ms, setup 209ms, import 268ms, tests 124ms, environment 1.04s)
-    at: "2026-12-03T10:32:23Z"
-    tree: d054b74ea59474d2a1ec52042d36126cbdae137e1ff7eef89ddbc7ffc859ce9d
+            Tests  36 passed (36)
+         Start at  10:38:28
+         Duration  882ms (transform 251ms, setup 218ms, import 320ms, tests 132ms, environment 1.08s)
+    at: "2026-12-03T10:38:29Z"
+    tree: 573a64ce17bd9f2da2d7a9be0f709dcb7783cfddad97f771e5df40e578c2033f
 ---
 
 ## Objective

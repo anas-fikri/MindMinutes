@@ -138,7 +138,7 @@ Isi `MM_ALERT_EMAIL`, `MM_ALERT_FROM`, `MM_ALERT_STARTTLS_POLICY` di `.env`. Gra
 | Antrean job tertahan | job antre tertua > 15 menit | peringatan |
 | Job berjalan terlalu lama | > 2 jam | peringatan |
 | Job baru gagal permanen | job `failed` bertambah dalam 15 menit | peringatan |
-| Rekaman macet | rekaman berstatus merekam tanpa potongan baru > 3 jam | peringatan |
+| Rekaman macet | rekaman menunggu potongan, tanpa potongan baru > 3 jam | peringatan |
 | Permintaan hak subjek data lewat tenggat | ada DSR lewat tenggat (UU PDP) | peringatan |
 | Banyak error server | 5xx > 5% selama 10 menit | peringatan |
 

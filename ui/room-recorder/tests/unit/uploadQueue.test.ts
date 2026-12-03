@@ -124,3 +124,75 @@ describe("resumeSeq", () => {
     expect(resumeSeq(3, [{ recordingId: "r1", seq: 5 }, { recordingId: "r2", seq: 9 }], "r1")).toBe(6);
   });
 });
+
+const httpErr = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
+
+describe("UploadQueue: penolakan permanen tidak menahan antrean", () => {
+  it("potongan ditolak 409 (rekaman sudah diselesaikan admin) dibuang, rekaman berikutnya tetap terkirim", async () => {
+    const store = new MemStore();
+    await store.put("lama", 0, new Blob(["x"]));
+    await store.put("baru", 1, new Blob(["y"]));
+    await store.markFinished("baru", 2);
+    const sent: string[] = [], finished: string[] = [];
+    const q = new UploadQueue({
+      uploadChunk: async (r) => { if (r === "lama") throw httpErr(409); sent.push(r); },
+      finishRecording: async (r) => { finished.push(r); },
+    }, store);
+    await q.kick();
+    expect(sent).toEqual(["baru"]);
+    expect(finished).toEqual(["baru"]);
+    expect(store.m.size).toBe(0);
+    expect(q.status.failures).toBe(0);
+  });
+
+  it("niat selesai ditolak 403/404 dibuang, niat rekaman lain tetap terkirim", async () => {
+    const store = new MemStore();
+    await store.markFinished("a", 1);
+    await store.markFinished("b", 1);
+    const finished: string[] = [];
+    const q = new UploadQueue({
+      uploadChunk: async () => undefined,
+      finishRecording: async (r) => { if (r === "a") throw httpErr(403); finished.push(r); },
+    }, store);
+    await q.kick();
+    expect(finished).toEqual(["b"]);
+    expect(store.f.size).toBe(0);
+  });
+
+  it("503 bukan penolakan permanen: niat tetap disimpan dan dicoba lagi", async () => {
+    vi.useFakeTimers();
+    const store = new MemStore();
+    await store.markFinished("a", 1);
+    const q = new UploadQueue({ uploadChunk: async () => undefined, finishRecording: async () => { throw httpErr(503); } }, store,
+      { random: () => 0 });
+    await q.kick();
+    expect(store.f.size).toBe(1);
+    expect(q.status.failures).toBe(1);
+    q.dispose();
+  });
+
+  it("potongan + niat selesai tertulis saat loop sedang membaca: finish tidak mendahului potongan, tidak ada yang tertinggal", async () => {
+    const store = new MemStore();
+    const origPending = store.pending.bind(store);
+    let q!: UploadQueue;
+    let once = true;
+    store.pending = async () => {
+      const r = await origPending();
+      if (once) { // perekam menyimpan potongan terakhir dan niat selesai tepat setelah antrean membaca
+        once = false;
+        await store.put("r", 0, new Blob(["z"]));
+        await store.markFinished("r", 1);
+        void q.kick();
+      }
+      return r;
+    };
+    const order: string[] = [];
+    q = new UploadQueue({
+      uploadChunk: async (_r, s) => { order.push(`chunk${s}`); },
+      finishRecording: async () => { order.push("finish"); },
+    }, store);
+    await q.kick();
+    expect(order).toEqual(["chunk0", "finish"]);
+    expect(store.m.size + store.f.size).toBe(0);
+  });
+});

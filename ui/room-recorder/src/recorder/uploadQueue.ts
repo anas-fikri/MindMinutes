@@ -23,6 +23,7 @@ export interface UploadQueueOptions {
  */
 export class UploadQueue {
   private running = false;
+  private again = false; // kick() saat loop berjalan: periksa ulang sebelum berhenti (data baru bisa tertulis setelah dibaca)
   private timer: ReturnType<typeof setTimeout> | null = null;
   private idleWaiters: Array<() => void> = [];
   status: UploadStatus = { pending: 0, uploading: false, failures: 0, lastError: null, nextRetryAt: null };
@@ -46,33 +47,46 @@ export class UploadQueue {
 
   /** Mulai/lanjutkan unggah. Aman dipanggil berulang. */
   async kick(): Promise<void> {
-    if (this.running) return;
+    if (this.running) { this.again = true; return; }
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     this.running = true;
+    this.again = false;
     this.set({ uploading: true, nextRetryAt: null });
     try {
       for (;;) {
-        const pending = await this.store.pending();
+        // Niat selesai dibaca SEBELUM potongan: niat ditulis setelah potongan terakhir tersimpan,
+        // jadi niat yang terlihat di sini pasti melihat seluruh potongannya di bacaan berikut.
         const finishes = await this.store.finishes();
+        const pending = await this.store.pending();
         this.set({ pending: pending.length + finishes.length });
         const next = pending[0];
         if (next) {
-          const blob = await this.store.take(next.recordingId, next.seq);
-          await this.engine.uploadChunk(next.recordingId, next.seq, blob);
+          try {
+            const blob = await this.store.take(next.recordingId, next.seq);
+            await this.engine.uploadChunk(next.recordingId, next.seq, blob);
+            this.set({ failures: 0, lastError: null });
+          } catch (e) {
+            if (!isFinal(e)) throw e;
+            // Ditolak permanen (mis. rekaman sudah diselesaikan admin): buang, jangan menahan rekaman lain di belakangnya.
+            this.set({ lastError: errText(e) });
+          }
           await this.store.remove(next.recordingId, next.seq);
-          this.set({ failures: 0, lastError: null });
           continue;
         }
         // Semua potongan sudah di server: baru boleh bilang selesai (engine memproses sesuai totalChunks).
         const fin = finishes[0];
-        if (!fin) break;
+        if (!fin) {
+          if (!this.again) break;
+          this.again = false;
+          continue;
+        }
         try {
           await this.engine.finishRecording(fin.recordingId, fin.totalChunks);
           this.set({ failures: 0, lastError: null });
         } catch (e) {
-          if ((e as { status?: number }).status !== 409) throw e;
-          // 409 = rekaman sudah berstatus lain dengan total berbeda: mengulang tidak akan pernah berhasil.
-          this.set({ lastError: e instanceof Error ? e.message : String(e) });
+          if (!isFinal(e)) throw e;
+          // 409/403/404: mengulang tidak akan pernah berhasil, dan niat ini tidak boleh menahan niat lain.
+          this.set({ lastError: errText(e) });
         }
         await this.store.clearFinished(fin.recordingId);
       }
@@ -81,7 +95,7 @@ export class UploadQueue {
     } catch (e) {
       const failures = this.status.failures + 1;
       const delay = this.backoffMs(failures);
-      this.set({ uploading: false, failures, lastError: e instanceof Error ? e.message : String(e), nextRetryAt: Date.now() + delay });
+      this.set({ uploading: false, failures, lastError: errText(e), nextRetryAt: Date.now() + delay });
       this.timer = setTimeout(() => { void this.kick(); }, delay);
     } finally {
       this.running = false;
@@ -103,4 +117,14 @@ export class UploadQueue {
 export function resumeSeq(serverNextSeq: number, pending: ChunkRef[], recordingId: string): number {
   const local = pending.filter((c) => c.recordingId === recordingId).reduce((m, c) => Math.max(m, c.seq + 1), 0);
   return Math.max(serverNextSeq, local);
+}
+
+/** 4xx selain 408/429: server menolak permanen, mengulang percuma. Jaringan putus/5xx: coba lagi. */
+function isFinal(e: unknown): boolean {
+  const s = (e as { status?: number }).status;
+  return typeof s === "number" && s >= 400 && s < 500 && s !== 408 && s !== 429;
+}
+
+function errText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
 }

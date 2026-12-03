@@ -87,12 +87,12 @@ Ini tugas DPO, bukan admin server. Teruskan alert ke DPO; DPO menindaklanjuti di
 
 ### Rekaman macet
 
-Alert: rekaman berstatus merekam tanpa potongan baru lebih dari 3 jam (`mm_recordings_stale`). Dampak: rapat tidak muncul di "Rapat saya", notulen tidak pernah keluar, audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim potongan terakhir atau sinyal selesai (aplikasi ditutup, tablet mati, data browser dihapus).
+Alert: rekaman yang masih menunggu potongan (berstatus merekam, atau sudah selesai tapi potongannya belum lengkap) tanpa potongan baru lebih dari 3 jam (`mm_recordings_stale`). Dampak: rapat tidak muncul di "Rapat saya", notulen tidak pernah keluar, audionya tidak ikut retensi. Penyebab: tablet tidak sempat mengirim potongan terakhir atau sinyal selesai (aplikasi ditutup, tablet mati, data browser dihapus).
 
 1. Cari rekamannya:
 
 ```bash
-docker compose exec db psql -U mm -d mm -c "SELECT r.id, r.meeting_id, r.started_at, count(c.seq) AS potongan, max(c.received_at) AS terakhir FROM recordings r LEFT JOIN chunks c ON c.recording_id = r.id WHERE r.status='recording' GROUP BY r.id ORDER BY r.started_at"
+docker compose exec db psql -U mm -d mm -c "SELECT r.id, r.status, r.meeting_id, r.started_at, r.total_chunks, count(c.seq) AS potongan, max(c.received_at) AS terakhir FROM recordings r LEFT JOIN chunks c ON c.recording_id = r.id WHERE r.status IN ('recording','finishing') GROUP BY r.id ORDER BY r.started_at"
 ```
 
 2. Buka aplikasi perekam di tablet ruang itu dan biarkan terbuka beberapa menit: potongan dan sinyal selesai yang tersimpan di tablet terkirim sendiri. Cek lagi query di atas.
@@ -102,7 +102,7 @@ docker compose exec db psql -U mm -d mm -c "SELECT r.id, r.meeting_id, r.started
 docker compose exec engine mm-engine finish-recording --recording <id>
 ```
 
-Rekaman lalu diproses seperti biasa dan tercatat `recording.finished` oleh `admin:cli`. Exit 3 = urutan potongan bolong (ada potongan yang belum sampai) atau tidak ada potongan sama sekali: kembali ke langkah 2, potongan yang hilang hanya ada di tablet. Jangan mengubah tabel `recordings` dengan tangan.
+Total potongan ditetapkan ke yang sudah diterima (juga untuk rekaman `finishing` yang menunggu potongan yang tak akan datang), rekaman lalu diproses seperti biasa dan tercatat `recording.finished` oleh `admin:cli`. Potongan yang masih tersisa di tablet ditolak dan dibuang tablet. Exit 3 = urutan potongan bolong (ada potongan yang belum sampai) atau tidak ada potongan sama sekali: kembali ke langkah 2, potongan yang hilang hanya ada di tablet. Jangan mengubah tabel `recordings` dengan tangan.
 
 ### Banyak error server
 

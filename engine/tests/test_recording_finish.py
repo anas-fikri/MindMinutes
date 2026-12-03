@@ -101,3 +101,81 @@ def test_cli_finish_recording_refuses_gap(client, capsys):
     assert "bolong" in capsys.readouterr().err
     with session_scope() as s:
         assert s.get(Recording, rid).status == "recording"
+
+
+def test_finishing_recording_with_lost_job_is_requeued_by_repeat_finish(client):
+    rid = _start(client)["recordingId"]
+    _put(client, rid, 0)
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 2}).status_code == 202
+    with session_scope() as s:  # job lama gagal/hilang, rekaman tertinggal di finishing
+        for j in s.scalars(select(Job).where(Job.kind == "process_recording")):
+            j.status = "failed"
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 2}).status_code == 202
+    with session_scope() as s:
+        live = [j for j in s.scalars(select(Job).where(Job.status == "queued")) if j.payload.get("recording_id") == rid]
+    assert len(live) == 1
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 2}).status_code == 202
+    assert _jobs(rid) == 2  # job hidup sudah ada: tidak menambah lagi
+
+
+def test_finish_on_stale_object_does_not_enqueue_twice(client):
+    """Dua finish bersamaan: yang kalah melihat status recording di memori tapi UPDATE bersyaratnya tidak menang."""
+    from mindminutes_engine.recordings import finish
+    rid = _start(client)["recordingId"]
+    _put(client, rid, 0)
+    with session_scope() as s1, session_scope() as s2:
+        a, b = s1.get(Recording, rid), s2.get(Recording, rid)
+        assert a.status == b.status == "recording"
+        finish(s1, a, 1, "uji")
+        s1.commit()
+        assert finish(s2, b, 1, "uji")["status"] == "finishing"
+    assert _jobs(rid) == 1
+
+
+def test_waiting_for_chunks_does_not_use_up_attempts(client):
+    from mindminutes_engine import jobs, worker
+    rid = _start(client)["recordingId"]
+    _put(client, rid, 0)
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 2}).status_code == 202
+    for _ in range(jobs.MAX_ATTEMPTS + 2):
+        with session_scope() as s:
+            s.execute(update(Job).values(run_after=utcnow() - timedelta(seconds=1)))
+        worker.run_one()
+    with session_scope() as s:
+        j = next(j for j in s.scalars(select(Job)) if j.payload.get("recording_id") == rid)
+        assert j.status == "queued" and j.attempts == 0 and "menunggu potongan" in j.last_error
+        assert s.get(Recording, rid).status == "finishing"
+
+
+def test_stale_metric_counts_finishing_recording_missing_chunks(client):
+    rid = _start(client)["recordingId"]
+    _put(client, rid, 0)
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 3}).status_code == 202
+    old = utcnow() - timedelta(hours=4)
+    with session_scope() as s:
+        s.execute(update(Chunk).where(Chunk.recording_id == rid).values(received_at=old))
+        s.execute(update(Recording).where(Recording.id == rid).values(started_at=old, finished_at=old))
+    assert _metric(client, "mm_recordings_stale") == 1
+    with session_scope() as s:  # lengkap: sedang diproses, bukan macet
+        s.execute(update(Recording).where(Recording.id == rid).values(total_chunks=1))
+    assert _metric(client, "mm_recordings_stale") == 0
+
+
+def test_cli_finishes_finishing_recording_with_received_chunks(client, capsys):
+    from mindminutes_engine.cli import main as cli
+    rid = _start(client)["recordingId"]
+    for i in range(2):
+        _put(client, rid, i)
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 3}).status_code == 202  # #2 tak akan datang
+    with session_scope() as s:
+        for j in s.scalars(select(Job)):
+            j.status = "failed"
+    capsys.readouterr()
+    assert cli(["finish-recording", "--recording", rid]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == {"recording": rid, "totalChunks": 2, "status": "finishing"}
+    with session_scope() as s:
+        live = [j for j in s.scalars(select(Job).where(Job.status == "queued")) if j.payload.get("recording_id") == rid]
+        assert len(live) == 1
+        ev = s.scalars(select(AuditEvent).where(AuditEvent.action == "recording.finished", AuditEvent.actor == "admin:cli")).one()
+        assert ev.detail["previous_total"] == 3
+    assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 3}).status_code == 409  # tablet kembali: niat lama dibuang
