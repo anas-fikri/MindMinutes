@@ -173,7 +173,7 @@ MM_ASR=whisper MM_WESPEAKER_ONNX=/models/voxceleb_resnet34_LM.onnx .venv/bin/mm-
 | `set-registration open\|directory\|off` | Kebijakan pendaftaran |
 | `set-email --person P --email E` | Email direktori untuk mengikat akun SSO pertama kali |
 | `unbind-sso --person P` | Lepas ikatan akun SSO + cabut sesinya (mis. akun IdP diganti) |
-| `deactivate --person P` | Nonaktifkan akun (id atau email) dan cabut sesinya tanpa web, seperti konsol Admin; tercatat `person.deactivated` (pasca restore/insiden) |
+| `deactivate --person P [--force]` / `activate --person P` | Nonaktifkan (cabut sesi) atau aktifkan kembali akun (id atau email) tanpa web, seperti konsol Admin; tercatat `person.deactivated`/`person.activated`. Admin aktif terakhir ditolak (exit 3) kecuali `--force` |
 | `revoke-sessions --person P\|--all` | Cabut semua sesi web seseorang (id atau email) atau semua orang; tercatat di audit (insiden/offboarding) |
 | `dsr-list [--all]` / `dsr-resolve ID --status S --note N` | Antrean permintaan hak subjek data + tenggat SLA (sementara, sebelum konsol DPO) |
 | `pair-device --room R` / `revoke-device ID` | Pairing & pencabutan token perangkat ruangan |

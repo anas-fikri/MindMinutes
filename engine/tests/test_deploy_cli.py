@@ -164,3 +164,29 @@ def test_deactivate_person_without_web(env, capsys):
         assert s.scalars(select(WebSession).where(WebSession.revoked_at.is_(None))).all() == []
         ev = s.scalars(select(AuditEvent).where(AuditEvent.action == "person.deactivated")).all()
         assert [(e.actor, e.resource) for e in ev] == [("admin:cli", "person:u-a")]
+
+
+def test_deactivate_guards_last_admin_and_activate(env, capsys):
+    """Admin tunggal yang reset kata sandi sesudah backup: jangan sampai terkunci tanpa jalan kembali."""
+    from sqlalchemy import select
+
+    from mindminutes_engine.auth.roles import set_roles
+    from mindminutes_engine.db import session_scope
+    from mindminutes_engine.models import AuditEvent, Person
+    with session_scope() as s:
+        s.add_all([Person(id="u-adm", display_name="Admin", email="adm@contoh.id"), Person(id="u-b", display_name="B", email="b@contoh.id")])
+        s.flush()
+        set_roles(s, "u-adm", ["admin"], "test")
+    capsys.readouterr()
+    assert cli(["deactivate", "--person", "u-adm"]) == 3  # admin aktif terakhir: ditolak
+    assert "admin aktif terakhir" in capsys.readouterr().err
+    with session_scope() as s:
+        assert s.get(Person, "u-adm").active is True
+    assert cli(["deactivate", "--person", "u-adm", "--force"]) == 0
+    assert cli(["activate", "--person", "adm@contoh.id"]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["active"] is True
+    assert cli(["activate", "--person", "u-salah"]) == 2
+    with session_scope() as s:
+        assert s.get(Person, "u-adm").active is True
+        acts = s.scalars(select(AuditEvent.action).where(AuditEvent.resource == "person:u-adm").order_by(AuditEvent.id)).all()
+        assert [x for x in acts if x.startswith("person.")] == ["person.deactivated", "person.activated"]
