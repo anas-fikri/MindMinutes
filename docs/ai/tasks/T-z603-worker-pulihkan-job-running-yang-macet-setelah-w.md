@@ -4,7 +4,7 @@ title: 'Worker: pulihkan job ''running'' yang macet setelah worker crash/restart
 status: in_review
 profile: standard
 created: "2026-12-03T05:52:57Z"
-updated: "2026-12-03T09:09:44Z"
+updated: "2026-12-03T09:11:22Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -22,11 +22,16 @@ review:
       at: "2026-12-03T09:09:44Z"
       findings: 2
       tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
+    - "n": 3
+      by: claude-code
+      at: "2026-12-03T09:10:45Z"
+      findings: 0
+      tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 36300
+    duration_ms: 36765
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -52,8 +57,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  09:09:39
-         Duration  1.23s (transform 337ms, setup 175ms, import 931ms, tests 558ms, environment 1.13s)
+         Start at  09:11:17
+         Duration  1.18s (transform 402ms, setup 160ms, import 951ms, tests 560ms, environment 1.03s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -63,9 +68,9 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  09:09:43
-         Duration  804ms (transform 152ms, setup 233ms, import 218ms, tests 117ms, environment 1.01s)
-    at: "2026-12-03T09:09:44Z"
+         Start at  09:11:21
+         Duration  814ms (transform 169ms, setup 194ms, import 256ms, tests 130ms, environment 978ms)
+    at: "2026-12-03T09:11:22Z"
     tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
 ---
 
@@ -73,12 +78,12 @@ evidence:
 Job yang berstatus running saat worker crash/di-restart/OOM kini macet selamanya: claim hanya mengambil queued, dan admin harus UPDATE manual. Solusi: lease. Claim menulis lease_until dan token klaim; thread denyut worker memperpanjang lease job yang sedang dikerjakan; claim juga mengambil job running yang lease-nya habis (atau NULL, dari versi lama). Penyelesaian/retry dipagari token sehingga worker yang kehilangan lease tidak menimpa hasil worker lain. Job yang terus menjatuhkan worker berhenti di MAX_ATTEMPTS menjadi failed (rapat ikut failed). updated_at tetap = waktu klaim agar alert mm-job-stuck tetap menangkap job yang hidup tapi hang.
 
 ## Acceptance criteria
-- [ ] Given job running dengan lease habis (worker mati), when worker berikutnya claim, then job itu diproses ulang dan selesai tanpa SQL manual; job running tanpa lease (data versi lama) juga diambil
-- [ ] Given job yang lease-nya masih berlaku (sedang dikerjakan, denyut memperpanjang), when worker lain claim, then job tidak diambil dua kali dan updated_at tidak berubah (alert mm-job-stuck tetap bekerja)
-- [ ] Given worker kehilangan lease lalu job diambil worker lain, when worker lama selesai, then hasilnya dibatalkan (tidak menimpa) dan tercatat di log
-- [ ] Given job yang terus menjatuhkan worker, when attempts mencapai MAX_ATTEMPTS, then job failed, rekaman dan rapat failed, tercatat di audit
-- [ ] Given backup dari skema sebelum 0007, when restore.sh dijalankan, then restore selesai, migrate naik ke 0007, smoke lolos
-- [ ] Given stack compose, when worker dibunuh (docker kill) di tengah job, then setelah restart job selesai sendiri; runbook diperbarui (langkah SQL manual dihapus)
+- [x] Given job running dengan lease habis (worker mati), when worker berikutnya claim, then job itu diproses ulang dan selesai tanpa SQL manual; job running tanpa lease (data versi lama) juga diambil
+- [x] Given job yang lease-nya masih berlaku (sedang dikerjakan, denyut memperpanjang), when worker lain claim, then job tidak diambil dua kali dan updated_at tidak berubah (alert mm-job-stuck tetap bekerja)
+- [x] Given worker kehilangan lease lalu job diambil worker lain, when worker lama selesai, then hasilnya dibatalkan (tidak menimpa) dan tercatat di log
+- [x] Given job yang terus menjatuhkan worker, when attempts mencapai MAX_ATTEMPTS, then job failed, rekaman dan rapat failed, tercatat di audit
+- [x] Given backup dari skema sebelum 0007, when restore.sh dijalankan, then restore selesai, migrate naik ke 0007, smoke lolos
+- [x] Given stack compose, when worker dibunuh (docker kill) di tengah job, then setelah restart job selesai sendiri; runbook diperbarui (langkah SQL manual dihapus)
 
 ## Risk
 (Required for strict profile. Impact:, Security (STRIDE):, Rollback:, Validation:)
