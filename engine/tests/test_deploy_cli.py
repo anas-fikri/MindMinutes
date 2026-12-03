@@ -113,3 +113,27 @@ def test_has_revision(env, capsys):
     assert cli(["has-revision", "0006"]) == 0
     assert cli(["has-revision", "9999"]) == 1  # backup dari skema lebih baru dari image ini
     assert cli(["has-revision", ""]) == 1  # manifest tanpa revisi (psql gagal saat backup): tolak, jangan crash
+
+
+def test_revoke_sessions_by_email_and_all(env, capsys):
+    """Insiden: cabut sesi lewat email (yang diketahui admin) atau semua sesi sekaligus, tercatat di audit."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from mindminutes_engine.db import session_scope
+    from mindminutes_engine.models import AuditEvent, Person, WebSession, utcnow
+    with session_scope() as s:
+        s.add_all([Person(id="u-a", display_name="A", email="a@contoh.id"), Person(id="u-b", display_name="B", email="b@contoh.id")])
+        s.flush()
+        now = utcnow()
+        for i, pid in enumerate(["u-a", "u-a", "u-b"]):
+            s.add(WebSession(session_hash=f"h{i}", person_id=pid, method="email", created_at=now, last_seen_at=now, expires_at=now + timedelta(hours=8)))
+    capsys.readouterr()
+    assert cli(["revoke-sessions", "--person", "a@contoh.id"]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == {"revoked": 2}
+    assert cli(["revoke-sessions", "--person", "x@contoh.id"]) == 1  # email tak dikenal: gagal, bukan "0 dicabut"
+    assert cli(["revoke-sessions", "--all"]) == 0
+    with session_scope() as s:
+        assert s.scalars(select(WebSession).where(WebSession.revoked_at.is_(None))).all() == []
+        assert s.scalars(select(AuditEvent.action).where(AuditEvent.action == "auth.sessions_revoked_all")).all()

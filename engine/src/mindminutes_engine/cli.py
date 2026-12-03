@@ -35,7 +35,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("set-email", help="email direktori untuk mengikat akun SSO pertama kali")
     p.add_argument("--person", required=True); p.add_argument("--email", required=True)
     p = sub.add_parser("unbind-sso", help="lepas ikatan akun SSO (mis. akun IdP diganti)"); p.add_argument("--person", required=True)
-    p = sub.add_parser("revoke-sessions", help="cabut semua sesi web seseorang (insiden/offboarding)"); p.add_argument("--person", required=True)
+    p = sub.add_parser("revoke-sessions", help="cabut sesi web seseorang atau semua orang (insiden/offboarding)")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--person", help="id orang atau email"); g.add_argument("--all", action="store_true", help="semua sesi aktif (semua orang masuk ulang)")
     p = sub.add_parser("grant-role", help="beri peran admin/dpo (bootstrap; selanjutnya lewat konsol admin)")
     p.add_argument("--person", required=True, help="id orang atau email"); p.add_argument("--role", choices=["admin", "dpo"], required=True)
     p = sub.add_parser("revoke-role"); p.add_argument("--person", required=True); p.add_argument("--role", choices=["admin", "dpo"], required=True)
@@ -209,10 +211,23 @@ def main(argv: list[str] | None = None) -> int:
             audit.record(s, "admin:cli", "auth.identity_unbound", f"person:{a.person}", identities=n, sessions_revoked=revoked)
         print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
     if a.cmd == "revoke-sessions":
+        from sqlalchemy import update
+
         from .auth.sessions import revoke_all
+        from .models import Person, WebSession, utcnow
         with session_scope() as s:
-            n = revoke_all(s, a.person)
-            audit.record(s, "admin:cli", "auth.sessions_revoked", f"person:{a.person}", count=n)
+            if a.all:
+                n = s.execute(update(WebSession).where(WebSession.revoked_at.is_(None))
+                              .values(revoked_at=utcnow(), id_token_enc=None)).rowcount or 0
+                audit.record(s, "admin:cli", "auth.sessions_revoked_all", "system", count=n)
+            else:
+                if "@" in a.person:
+                    p = s.query(Person).filter(Person.email == a.person.strip().lower()).first()
+                    if p is None:
+                        print(f"tidak ada orang dengan email {a.person}", file=sys.stderr); return 1
+                    a.person = p.id
+                n = revoke_all(s, a.person)
+                audit.record(s, "admin:cli", "auth.sessions_revoked", f"person:{a.person}", count=n)
         print(json.dumps({"revoked": n})); return 0
     if a.cmd in ("grant-role", "revoke-role"):
         from .auth.roles import roles_of, set_roles
