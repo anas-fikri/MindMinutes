@@ -4,7 +4,7 @@ title: 'Worker: pulihkan job ''running'' yang macet setelah worker crash/restart
 status: in_review
 profile: standard
 created: "2026-12-03T05:52:57Z"
-updated: "2026-12-03T09:04:18Z"
+updated: "2026-12-03T09:09:44Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,11 +17,16 @@ review:
       at: "2026-12-03T09:04:18Z"
       findings: 7
       tree: 333469765ada8c9cbf03411bd602dcbfeb969f18b008237d368ac28cb38b987e
+    - "n": 2
+      by: claude-code
+      at: "2026-12-03T09:09:44Z"
+      findings: 2
+      tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 37620
+    duration_ms: 36300
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -47,8 +52,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  09:02:54
-         Duration  1.18s (transform 445ms, setup 169ms, import 997ms, tests 551ms, environment 1.01s)
+         Start at  09:09:39
+         Duration  1.23s (transform 337ms, setup 175ms, import 931ms, tests 558ms, environment 1.13s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -58,10 +63,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  09:02:58
-         Duration  824ms (transform 151ms, setup 182ms, import 250ms, tests 117ms, environment 998ms)
-    at: "2026-12-03T09:02:59Z"
-    tree: 333469765ada8c9cbf03411bd602dcbfeb969f18b008237d368ac28cb38b987e
+         Start at  09:09:43
+         Duration  804ms (transform 152ms, setup 233ms, import 218ms, tests 117ms, environment 1.01s)
+    at: "2026-12-03T09:09:44Z"
+    tree: 90248807e8fa504c7c79ec91907f87f3bd5dbb73d9c702a6590a888ec9579538
 ---
 
 ## Objective
@@ -72,6 +77,7 @@ Job yang berstatus running saat worker crash/di-restart/OOM kini macet selamanya
 - [ ] Given job yang lease-nya masih berlaku (sedang dikerjakan, denyut memperpanjang), when worker lain claim, then job tidak diambil dua kali dan updated_at tidak berubah (alert mm-job-stuck tetap bekerja)
 - [ ] Given worker kehilangan lease lalu job diambil worker lain, when worker lama selesai, then hasilnya dibatalkan (tidak menimpa) dan tercatat di log
 - [ ] Given job yang terus menjatuhkan worker, when attempts mencapai MAX_ATTEMPTS, then job failed, rekaman dan rapat failed, tercatat di audit
+- [ ] Given backup dari skema sebelum 0007, when restore.sh dijalankan, then restore selesai, migrate naik ke 0007, smoke lolos
 - [ ] Given stack compose, when worker dibunuh (docker kill) di tengah job, then setelah restart job selesai sendiri; runbook diperbarui (langkah SQL manual dihapus)
 
 ## Risk

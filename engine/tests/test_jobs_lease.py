@@ -162,3 +162,23 @@ def test_exhausted_manual_notes_job_fails_meeting(env):
     with session_scope() as s:
         assert s.get(Job, jid).status == "failed" and s.get(Meeting, mid).status == "failed"
         assert s.scalars(select(AuditEvent).where(AuditEvent.action == "manual_notes.failed", AuditEvent.resource == f"meeting:{mid}")).first()
+
+
+def test_renewer_stops_after_lease_lost(env, monkeypatch, caplog):
+    import time
+
+    from mindminutes_engine import worker
+    jid = _job()
+    s = SessionLocal()
+    try:
+        jobs.claim(s)
+    finally:
+        s.close()
+    monkeypatch.setattr(worker, "RENEW_EVERY_S", 0.05)
+    r = worker._LeaseRenewer(jid, "token-yang-sudah-hilang")
+    with caplog.at_level("WARNING", logger="mindminutes.worker"):
+        r.start()
+        time.sleep(0.5)
+        assert not r.is_alive()  # berhenti setelah gagal pertama, tidak mengulang tiap 15 dtk
+        r.stop()
+    assert caplog.text.count("lease tidak bisa diperpanjang") == 1

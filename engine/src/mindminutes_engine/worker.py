@@ -41,8 +41,10 @@ class _LeaseRenewer(threading.Thread):
         while not self._halt.wait(RENEW_EVERY_S):
             s = SessionLocal()
             try:
-                if not jobs.renew(s, self.job_id, self.token) and not self._halt.is_set():
-                    log.warning("job %s: lease tidak bisa diperpanjang (sudah diambil worker lain)", self.job_id)
+                if not jobs.renew(s, self.job_id, self.token):
+                    if not self._halt.is_set():  # sekali saja: token tidak akan kembali, mengulang hanya mengubur log
+                        log.warning("job %s: lease tidak bisa diperpanjang (sudah diambil worker lain)", self.job_id)
+                    return
             except Exception as e:  # noqa: BLE001 — DB sesaat mati: coba lagi berikutnya (lease 120 dtk)
                 log.warning("job %s: perpanjang lease gagal: %s", self.job_id, e)
             finally:

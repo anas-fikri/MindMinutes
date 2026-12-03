@@ -45,9 +45,10 @@ for db in mm mm_vault; do
   # Sebagai role pemilik (bukan superuser): dump yang dimanipulasi tidak bisa ALTER ROLE / COPY TO PROGRAM.
   open "$db.dump.age" | dc exec -T db pg_restore -U "$owner" -d "$db" --exit-on-error --single-transaction --no-owner
 done
-# Job yang sedang jalan saat backup dibuat: lease-nya akan habis dan diambil ulang sendiri, tetapi dikembalikan ke antrean
-# sekarang agar langsung jalan dan tidak membawa token klaim worker lama.
-dc exec -T db psql -U mm -d mm -v ON_ERROR_STOP=1 -q -c "UPDATE jobs SET status='queued', lease_until=NULL, claim_token=NULL WHERE status='running'"
+# Job yang sedang jalan saat backup dibuat: dikembalikan ke antrean agar langsung jalan (lease-nya juga akan habis sendiri).
+# Hanya kolom status: skema backup bisa lebih lama dari image (migrate baru jalan saat up), kolom lease belum tentu ada.
+# Token klaim lama di baris queued tidak berbahaya: klaim berikutnya menimpanya.
+dc exec -T db psql -U mm -d mm -v ON_ERROR_STOP=1 -q -c "UPDATE jobs SET status='queued' WHERE status='running'"
 
 # Volume dipulihkan lewat container sekali pakai (image yang sama, user yang sama), isi lama dihapus dulu.
 open data.tar.age | dc run --rm --no-deps -T --entrypoint sh engine -c 'find /data -mindepth 1 -delete && tar -C /data -xf -'
