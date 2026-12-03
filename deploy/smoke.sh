@@ -42,8 +42,10 @@ echo "Container"
 uid=$(docker compose exec -T engine id -u 2>/dev/null || true)
 case "$uid" in ""|*[!0-9]*) bad "uid engine tidak terbaca ('$uid')" ;; 0) bad "engine berjalan sebagai root" ;; *) ok "engine bukan root (uid $uid)" ;; esac
 for svc in engine worker; do  # hanya nama variabel yang diperiksa, nilainya tidak dicetak
-  docker compose exec -T "$svc" sh -c 'env | cut -d= -f1' | grep -qE '^(POSTGRES_PASSWORD|MM_DB_ADMIN_PASSWORD)$' \
-    && bad "$svc menerima kata sandi superuser Postgres" || ok "$svc tanpa kata sandi superuser Postgres"
+  names=$(docker compose exec -T "$svc" sh -c 'env | cut -d= -f1' 2>/dev/null || true)
+  if [ -z "$names" ]; then bad "$svc tidak bisa diperiksa (container mati?)"
+  elif printf '%s\n' "$names" | grep -qE '^(POSTGRES_PASSWORD|MM_DB_ADMIN_PASSWORD)$'; then bad "$svc menerima kata sandi superuser Postgres"
+  else ok "$svc tanpa kata sandi superuser Postgres"; fi
 done
 for s in "engine 8000" "db 5432"; do
   set -- $s
