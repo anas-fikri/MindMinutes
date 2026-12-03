@@ -13,6 +13,7 @@ import numpy as np
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import audit
@@ -204,9 +205,14 @@ def do_publish(body: PublishIn | None = Body(default=None), m: Meeting = Depends
                s: Session = Depends(get_db)):
     _editable(m)
     note = body.correction_note if body else None
+    s.execute(select(Meeting.id).where(Meeting.id == m.id).with_for_update())  # serialkan terbit per rapat (PostgreSQL); SQLite: unique constraint
     if correction_required(s, m, note):
         return JSONResponse(status_code=422, content={"reason": "correction_note_required", "detail": "catatan koreksi wajib (min. 10 karakter)"})
-    mom, checks = publish(s, m, u, note)
+    try:
+        with s.begin_nested():
+            mom, checks = publish(s, m, u, note)
+    except IntegrityError:  # versi yang sama baru saja diterbitkan permintaan lain
+        return JSONResponse(status_code=409, content={"reason": "concurrent_publish", "detail": "notulen baru saja diterbitkan; muat ulang"})
     if mom is None:
         return JSONResponse(status_code=409, content={"reason": "checks_failed", "checks": checks_json(checks)})
     audit.record(s, _actor(u), "minutes.published", f"minutes:{mom.id}", meeting=m.id, version=mom.version,
@@ -228,7 +234,7 @@ def reopen(m: Meeting = Depends(organizer_meeting), u: Person = Depends(current_
     if m.status != "published" or mom is None:
         return JSONResponse(status_code=409, content={"reason": "not_published", "detail": f"rapat berstatus {m.status}"})
     m.status = "ready_for_review"
-    audit.record(s, _actor(u), "minutes.reopened", f"minutes:{mom.id}", version=mom.version)
+    audit.record(s, _actor(u), "minutes.reopened", f"minutes:{mom.id}", meeting=m.id, version=mom.version)
     return meeting_detail(m, s)
 
 

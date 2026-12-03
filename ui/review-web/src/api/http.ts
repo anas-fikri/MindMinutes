@@ -72,7 +72,8 @@ export class HttpReviewClient implements ReviewClient {
   async publishCheck(mid: string) { return (await this.req<PublishCheck>(`/meetings/${mid}/publish-check`)).body; }
   async publish(mid: string, correctionNote?: string): Promise<PublishResult> {
     const init: RequestInit = { method: "POST", ...(correctionNote !== undefined ? { body: JSON.stringify({ correctionNote }) } : {}) };
-    const { status, body } = await this.req<Minutes & { checks?: Check[] }>(`/meetings/${mid}/publish`, init, [409]);
+    const { status, body } = await this.req<Minutes & { checks?: Check[]; reason?: string }>(`/meetings/${mid}/publish`, init, [409]);
+    if (status === 409 && body.reason !== "checks_failed") throw new ApiError(409, body.reason ?? "conflict", body.reason); // mis. concurrent_publish
     return status === 409 ? { ok: false, checks: body.checks ?? [] } : { ok: true, minutes: body };
   }
   async minutes(mid: string, version?: number) { return (await this.req<Minutes>(`/meetings/${mid}/minutes${version ? `?version=${version}` : ""}`)).body; }

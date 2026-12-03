@@ -40,7 +40,8 @@ from .deps import get_db, get_vault_db
 router = APIRouter(prefix="/v1/privacy")
 
 # Aksi audit yang menyangkut data pemohon bila terjadi di rapat yang ia hadiri.
-MEETING_ACTIONS = ("audio.played", "speaker.renamed", "segment.edited", "segment.not_me", "minutes.published", "retention.audio_purged")
+MEETING_ACTIONS = ("audio.played", "speaker.renamed", "segment.edited", "segment.not_me", "minutes.published", "minutes.reopened",
+                   "retention.audio_purged")
 SELF_ACTIONS = ("auth.login", "auth.logout", "privacy.exported", "dsr.created")
 
 
@@ -321,7 +322,7 @@ def export(u: Person = Depends(current_user), s: Session = Depends(get_db), vs: 
     meetings = []
     for m, role in _my_meetings(s, u):
         segs = list(s.scalars(select(Segment).where(Segment.meeting_id == m.id, Segment.person_id == u.id).order_by(Segment.start)))
-        mom = latest_minutes(s, m.id) if m.status == "published" else None
+        mom = latest_minutes(s, m.id)  # termasuk saat sedang dikoreksi: versi terbit terakhir tetap milik peserta
         tasks = list(s.scalars(select(Candidate).where(Candidate.meeting_id == m.id, Candidate.owner_person_id == u.id,
                                                        Candidate.status == "confirmed")))
         meetings.append({

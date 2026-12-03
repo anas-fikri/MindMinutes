@@ -225,6 +225,7 @@ class Candidate(Base):
 class Minutes(Base):
     """Snapshot MoM yang diterbitkan (keputusan manusia). Versi baru = koreksi setelah terbit."""
     __tablename__ = "minutes"
+    __table_args__ = (UniqueConstraint("meeting_id", "version", name="uq_minutes_meeting_version"),)  # terbit bersamaan tidak boleh menggandakan versi
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("mom"))
     meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)

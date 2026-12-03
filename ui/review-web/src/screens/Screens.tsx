@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { ApiError, type MeetingSummary, type Minutes, type MinutesVersion, type ReviewClient } from "../api";
@@ -48,14 +48,21 @@ export function MinutesView({ client, meetingId, onBack, onReopened }: { client:
   const { t } = useTranslation();
   const [mom, setMom] = useState<Minutes | null>(null);
   const [versions, setVersions] = useState<MinutesVersion[]>([]);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null); // notulen gagal dimuat: tidak ada yang bisa ditampilkan
+  const [actionErr, setActionErr] = useState<string | null>(null); // riwayat/koreksi gagal: notulen tetap tampil
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const show = (e: unknown) => setErr(e instanceof ApiError ? e.message : String(e));
-  const load = (version?: number) => client.minutes(meetingId, version).then(setMom, show);
+  const msg = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+  const seq = useRef(0); // ganti versi cepat: hanya respons terakhir yang diterapkan
+  const load = useCallback((version?: number) => {
+    const my = ++seq.current;
+    setActionErr(null);
+    client.minutes(meetingId, version).then((m) => { if (my === seq.current) setMom(m); }, (e: unknown) => { if (my === seq.current) setActionErr(msg(e)); });
+    client.minutesVersions(meetingId).then((v) => { if (my === seq.current) setVersions(v); }, (e: unknown) => { if (my === seq.current) setActionErr(msg(e)); });
+  }, [client, meetingId]);
   useEffect(() => {
-    client.minutes(meetingId).then(setMom, show);
-    client.minutesVersions(meetingId).then(setVersions, show);
+    client.minutes(meetingId).then(setMom, (e: unknown) => setErr(msg(e)));
+    client.minutesVersions(meetingId).then(setVersions, (e: unknown) => setActionErr(msg(e)));
   }, [client, meetingId]);
   if (err) return <p role="alert" className="mm-banner mm-banner--err">{err}</p>;
   if (!mom) return <p className="mm-muted" aria-busy="true">…</p>;
@@ -63,7 +70,7 @@ export function MinutesView({ client, meetingId, onBack, onReopened }: { client:
   const latest = versions[0]?.version ?? mom.version;
   const reopen = async () => {
     setBusy(true);
-    try { await client.reopen(meetingId); onReopened(); } catch (e) { show(e); } finally { setBusy(false); setConfirm(false); }
+    try { await client.reopen(meetingId); onReopened(); } catch (e) { setActionErr(msg(e)); } finally { setBusy(false); setConfirm(false); }
   };
   return (
     <article className="mm-stack minutes" style={{ gap: "var(--space-2)" }} aria-labelledby="mom-h">
@@ -74,6 +81,7 @@ export function MinutesView({ client, meetingId, onBack, onReopened }: { client:
         <Meta>{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</Meta>
         <Meta>{t("mom.participants", { names: s.participants.join(", ") })}</Meta>
       </header>
+      {actionErr && <p className="mm-banner mm-banner--err" role="alert">{actionErr}</p>}
       {mom.version < latest && (
         <p className="mm-banner mm-banner--warn" role="status">{t("correction.oldVersion", { v: mom.version, latest })}{" "}
           <button type="button" className="linkish" onClick={() => void load()}>{t("correction.showLatest")}</button></p>

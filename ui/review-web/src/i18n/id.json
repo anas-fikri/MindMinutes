@@ -344,7 +344,8 @@
         "consent.recorded": "Mencatat persetujuan",
         "meeting.manual_notes": "Memakai Catatan Manual",
         "voiceprint.enrolled": "Membuat sidik suara",
-        "voiceprint.rejected": "Rekaman sidik suara ditolak (kualitas)"
+        "voiceprint.rejected": "Rekaman sidik suara ditolak (kualitas)",
+        "minutes.reopened": "Membuka notulen untuk dikoreksi"
       },
       "seconds": "detik {{start}}–{{end}}"
     }
@@ -722,6 +723,7 @@
     "history": "Riwayat versi",
     "versionLabel": "Versi {{v}}",
     "viewing": "Sedang dilihat",
-    "view": "Lihat versi {{v}}"
+    "view": "Lihat versi {{v}}",
+    "concurrent": "Notulen baru saja diterbitkan dari tempat lain. Muat ulang untuk melihat versi terbaru."
   }
 }

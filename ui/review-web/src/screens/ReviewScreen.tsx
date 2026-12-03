@@ -244,6 +244,7 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
               if (r.ok) { notify(t("publish.done", { v: r.minutes.version })); onPublished(); } else { setCheck({ ok: false, checks: r.checks }); }
             } catch (e) {
               if (e instanceof ApiError && e.reason === "correction_note_required") setPublishErr(t("correction.noteRequired"));
+              else if (e instanceof ApiError && e.reason === "concurrent_publish") { setConfirmOpen(false); notify(t("correction.concurrent")); }
               else fail(e);
             } finally { setBusy(false); }
           }}>{t("publish.confirm")}</button>

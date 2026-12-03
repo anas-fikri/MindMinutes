@@ -204,7 +204,7 @@ class MinutesVersionOut(Camel):
 
 class PublishIn(Camel):
     """Wajib untuk versi kedua dan seterusnya: alasan koreksi, terlihat peserta dan tercatat di audit."""
-    correction_note: str | None = None
+    correction_note: str | None = Field(default=None, max_length=500)
 
 
 # --- Privasi Saya (hak subjek data, UU PDP) ---------------------------------------------------------

@@ -188,6 +188,7 @@ export class MockReviewClient implements ReviewClient {
     const previous = this.moms.get(this.meeting.id)?.[0];
     const note = (correctionNote ?? "").trim();
     if (previous && note.length < 10) return Promise.reject(new ApiError(422, "catatan koreksi wajib (min. 10 karakter)", "correction_note_required"));
+    if ((correctionNote ?? "").length > 500) return Promise.reject(new ApiError(422, "catatan koreksi maks. 500 karakter"));
     const checks = this.checks();
     if (!checks.every((c) => c.ok || !c.required)) return this.ok({ ok: false as const, checks });
     const conf = this.cands.filter((c) => c.status === "confirmed");
