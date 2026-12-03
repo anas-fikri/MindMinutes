@@ -4,7 +4,7 @@ title: 'Stack deploy pilot: Docker Compose (PostgreSQL, engine, worker, Caddy) +
 status: in_review
 profile: standard
 created: "2026-12-03T05:14:48Z"
-updated: "2026-12-03T05:34:37Z"
+updated: "2026-12-03T05:36:37Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -27,11 +27,16 @@ review:
       at: "2026-12-03T05:34:37Z"
       findings: 1
       tree: a086dc5c34f1f6d1e8cc25b34a15f80d45448e582d682bfaf165d5bbce3a5bb9
+    - "n": 4
+      by: claude-code
+      at: "2026-12-03T05:34:54Z"
+      findings: 0
+      tree: a086dc5c34f1f6d1e8cc25b34a15f80d45448e582d682bfaf165d5bbce3a5bb9
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 29267
+    duration_ms: 28442
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -57,8 +62,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  05:34:33
-         Duration  1.27s (transform 461ms, setup 171ms, import 1.15s, tests 617ms, environment 1.03s)
+         Start at  05:36:32
+         Duration  1.13s (transform 326ms, setup 168ms, import 918ms, tests 542ms, environment 1.01s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -68,10 +73,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  05:34:36
-         Duration  822ms (transform 167ms, setup 217ms, import 250ms, tests 119ms, environment 1.00s)
-    at: "2026-12-03T05:34:37Z"
-    tree: a086dc5c34f1f6d1e8cc25b34a15f80d45448e582d682bfaf165d5bbce3a5bb9
+         Start at  05:36:36
+         Duration  806ms (transform 178ms, setup 199ms, import 237ms, tests 137ms, environment 1.01s)
+    at: "2026-12-03T05:36:37Z"
+    tree: 32061ef3e5265aa0a346dd4cebf28918aada80465cb08c3d9d62cae20e3f3bb9
   audit:
     at: "2026-12-03T05:25:21Z"
     passed: true

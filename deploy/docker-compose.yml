@@ -4,7 +4,16 @@
 # Hanya Caddy (80/443) yang terbuka ke jaringan; PostgreSQL & engine hanya di jaringan internal compose.
 name: mindminutes
 
+# Log container diputar (bawaan json-file tidak dibatasi dan bisa memenuhi disk server)
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
 x-engine: &engine
+  <<: *logging
   image: mindminutes-engine:${MM_VERSION:-local}
   build:
     context: ..
@@ -33,6 +42,7 @@ x-engine: &engine
 
 services:
   db:
+    <<: *logging
     image: postgres:17-alpine
     # superuser hanya untuk init/pemeliharaan: kata sandinya di db.env, TIDAK di .env yang dibaca engine/worker
     # (kalau bocor ke engine, kode di engine bisa masuk sebagai superuser dan membaca vault biometrik).
@@ -79,6 +89,7 @@ services:
         condition: service_completed_successfully
 
   web:
+    <<: *logging
     image: mindminutes-web:${MM_VERSION:-local}
     build:
       context: ..
@@ -109,6 +120,11 @@ services:
     depends_on:
       engine:
         condition: service_healthy
+    healthcheck:  # admin API Caddy hanya di localhost container
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
 secrets:
