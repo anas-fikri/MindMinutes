@@ -2,8 +2,9 @@
 # Ambang ada di model C (threshold). Kondisi gabungan pakai 'bool' (selalu 0/1): filter PromQL biasa
 # mengembalikan nilai asli (mis. -1) atau hasil kosong (NoData) sehingga alert salah menyala/diam. Tindakan tiap alert: deploy/RUNBOOK.md.
 # Alert job gagal memakai delta 15 menit: jumlah job failed tidak pernah turun, ambang > 0 akan menyala selamanya.
-# Aturan dari gauge DB pakai NoData=KeepLast: saat DB mati gauge tidak dikirim; status terakhir dipertahankan
-# (tanpa email 'resolved' palsu lalu firing ulang). DB mati sendiri ditangkap mm-engine-down.
+# NoData=KeepLast pada aturan dari metrik engine: saat engine/DB mati metrik tidak ada; status terakhir dipertahankan
+# (tanpa email 'resolved' palsu lalu firing ulang). Pemadaman itu sendiri ditangkap mm-engine-down. mm-http-5xx tetap
+# NoData=OK karena tanpa error 5xx memang tidak ada series.
 apiVersion: 1
 groups:
 - orgId: 1
@@ -68,7 +69,7 @@ groups:
             params:
             - 0
     for: 5m
-    noDataState: OK
+    noDataState: KeepLast
     execErrState: Alerting
     labels:
       severity: critical
@@ -196,7 +197,7 @@ groups:
             params:
             - 0.15
     for: 10m
-    noDataState: OK
+    noDataState: KeepLast
     execErrState: Alerting
     labels:
       severity: critical
@@ -292,7 +293,7 @@ groups:
             params:
             - 0
     for: 30m
-    noDataState: OK
+    noDataState: KeepLast
     execErrState: Alerting
     labels:
       severity: critical
