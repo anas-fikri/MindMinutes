@@ -4,7 +4,7 @@ title: Koreksi notulen setelah terbit sebagai versi baru
 status: in_review
 profile: standard
 created: "2026-12-03T01:15:39Z"
-updated: "2026-12-03T01:30:29Z"
+updated: "2026-12-03T01:33:46Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,11 +17,16 @@ review:
       at: "2026-12-03T01:30:29Z"
       findings: 6
       tree: f2c27ee5a24fa1e383cb6c4a663e6ff16380cbecffc792681219ee3f3b2ecc0f
+    - "n": 2
+      by: claude-code
+      at: "2026-12-03T01:33:46Z"
+      findings: 3
+      tree: 3e40f841295ec2958c0a293c84b7a46eb15b756d1486f8dbcfa2191b8c4f79a1
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 29834
+    duration_ms: 24651
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -47,8 +52,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  01:30:00
-         Duration  1.32s (transform 441ms, setup 198ms, import 1.03s, tests 655ms, environment 1.25s)
+         Start at  01:33:42
+         Duration  1.04s (transform 294ms, setup 143ms, import 820ms, tests 501ms, environment 939ms)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -58,10 +63,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  01:30:04
-         Duration  864ms (transform 192ms, setup 200ms, import 287ms, tests 125ms, environment 1.07s)
-    at: "2026-12-03T01:30:05Z"
-    tree: f2c27ee5a24fa1e383cb6c4a663e6ff16380cbecffc792681219ee3f3b2ecc0f
+         Start at  01:33:45
+         Duration  741ms (transform 139ms, setup 173ms, import 197ms, tests 108ms, environment 938ms)
+    at: "2026-12-03T01:33:46Z"
+    tree: 3e40f841295ec2958c0a293c84b7a46eb15b756d1486f8dbcfa2191b8c4f79a1
   audit:
     at: "2026-12-03T01:30:05Z"
     passed: true

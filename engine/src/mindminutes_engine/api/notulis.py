@@ -203,15 +203,17 @@ def publish_check(m: Meeting = Depends(organizer_meeting), s: Session = Depends(
 @router.post("/meetings/{meeting_id}/publish", response_model=MinutesOut, responses={409: {"description": "checks_failed"}})
 def do_publish(body: PublishIn | None = Body(default=None), m: Meeting = Depends(organizer_meeting), u: Person = Depends(current_user),
                s: Session = Depends(get_db)):
+    s.refresh(m, with_for_update=True)  # PostgreSQL: serialkan terbit per rapat, status dibaca SETELAH kunci; SQLite: unique constraint
     _editable(m)
     note = body.correction_note if body else None
-    s.execute(select(Meeting.id).where(Meeting.id == m.id).with_for_update())  # serialkan terbit per rapat (PostgreSQL); SQLite: unique constraint
     if correction_required(s, m, note):
         return JSONResponse(status_code=422, content={"reason": "correction_note_required", "detail": "catatan koreksi wajib (min. 10 karakter)"})
     try:
-        with s.begin_nested():
-            mom, checks = publish(s, m, u, note)
-    except IntegrityError:  # versi yang sama baru saja diterbitkan permintaan lain
+        mom, checks = publish(s, m, u, note)
+    except IntegrityError:
+        # Versi yang sama baru saja diterbitkan permintaan lain. Seluruh transaksi request dibatalkan (belum ada tulisan lain
+        # yang perlu dipertahankan); tanpa SAVEPOINT karena driver pysqlite bawaan tidak membukanya dengan benar.
+        s.rollback()
         return JSONResponse(status_code=409, content={"reason": "concurrent_publish", "detail": "notulen baru saja diterbitkan; muat ulang"})
     if mom is None:
         return JSONResponse(status_code=409, content={"reason": "checks_failed", "checks": checks_json(checks)})

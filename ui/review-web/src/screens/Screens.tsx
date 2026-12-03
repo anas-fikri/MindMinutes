@@ -61,8 +61,9 @@ export function MinutesView({ client, meetingId, onBack, onReopened }: { client:
     client.minutesVersions(meetingId).then((v) => { if (my === seq.current) setVersions(v); }, (e: unknown) => { if (my === seq.current) setActionErr(msg(e)); });
   }, [client, meetingId]);
   useEffect(() => {
-    client.minutes(meetingId).then(setMom, (e: unknown) => setErr(msg(e)));
-    client.minutesVersions(meetingId).then(setVersions, (e: unknown) => setActionErr(msg(e)));
+    const my = ++seq.current;
+    client.minutes(meetingId).then((m) => { if (my === seq.current) setMom(m); }, (e: unknown) => { if (my === seq.current) setErr(msg(e)); });
+    client.minutesVersions(meetingId).then((v) => { if (my === seq.current) setVersions(v); }, (e: unknown) => { if (my === seq.current) setActionErr(msg(e)); });
   }, [client, meetingId]);
   if (err) return <p role="alert" className="mm-banner mm-banner--err">{err}</p>;
   if (!mom) return <p className="mm-muted" aria-busy="true">…</p>;
