@@ -271,8 +271,8 @@ def export_minutes(meeting_id: str, format: Literal["pdf", "docx"] = Query(...),
     else:
         body, media = minutes_export.to_docx(mom.snapshot, mom.version, mom.published_at, cfg.timezone), minutes_export.DOCX_TYPE
     audit.record(s, _actor(u), "minutes.exported", f"minutes:{mom.id}", meeting=m.id, version=mom.version, format=format)
-    name = minutes_export.filename(mom.snapshot, mom.version, format)
-    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+    return Response(body, media_type=media, headers={"Content-Disposition": minutes_export.content_disposition(mom.snapshot, mom.version, format),
+                                                     "Cache-Control": "no-store"})
 
 
 @router.get("/meetings/{meeting_id}/minutes/versions", response_model=list[MinutesVersionOut])

@@ -8,8 +8,10 @@ arahkan MM_PDF_FONT ke berkas .ttf di server (mis. IBM Plex Sans atau DejaVu San
 from __future__ import annotations
 
 import io
+import logging
 import re
 import unicodedata
+from urllib.parse import quote
 from datetime import date, datetime
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
@@ -17,6 +19,13 @@ from zoneinfo import ZoneInfo
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+log = logging.getLogger(__name__)
+# Karakter yang tidak sah di XML (DOCX menolaknya): kontrol C0 selain tab/baris baru, mis. \x0b dari tempelan Word, dan NUL.
+_XML_INVALID = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _clean(s: str) -> str:
+    return _XML_INVALID.sub("", s)
 
 
 def _when(iso: str, tz: str) -> str:
@@ -39,8 +48,15 @@ def filename(snapshot: dict, version: int, ext: str) -> str:
     return f"notulen-{slug}-v{version}.{ext}"
 
 
+def content_disposition(snapshot: dict, version: int, ext: str) -> str:
+    """Nama ASCII aman untuk semua klien + filename* (RFC 5987) agar judul non-ASCII tetap utuh."""
+    title = re.sub(r"[\x00-\x1f\x7f/\\]+", " ", _clean(snapshot.get("title", "notulen"))).strip()[:80] or "rapat"
+    return f'attachment; filename="{filename(snapshot, version, ext)}"; filename*=UTF-8\'\'{quote(f"notulen-{title}-v{version}.{ext}", safe="")}'
+
+
 def _content(snapshot: dict, version: int, published_at: datetime, tz: str) -> dict:
     """Bagian-bagian dokumen sebagai teks polos; dipakai kedua format agar isinya tidak berbeda."""
+    snapshot = _clean_tree(snapshot)
     meta = [
         ("Waktu", _when(snapshot["startsAt"], tz)),
         ("Ruang", snapshot.get("roomName", "")),
@@ -57,6 +73,16 @@ def _content(snapshot: dict, version: int, published_at: datetime, tz: str) -> d
         "notes": snapshot.get("notes") or "",
         "footer": f"Diekspor dari MindMinutes. Versi {version} dari notulen ini; versi lain bisa dilihat di aplikasi.",
     }
+
+
+def _clean_tree(v):
+    if isinstance(v, str):
+        return _clean(v)
+    if isinstance(v, list):
+        return [_clean_tree(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _clean_tree(x) for k, x in v.items()}
+    return v
 
 
 def to_docx(snapshot: dict, version: int, published_at: datetime, tz: str) -> bytes:
@@ -104,13 +130,22 @@ def to_docx(snapshot: dict, version: int, published_at: datetime, tz: str) -> by
     return out.getvalue()
 
 
+_registered: dict[str, bool] = {}
+
+
 def _pdf_font(path: str) -> tuple[str, str, bool]:
-    """(biasa, tebal, unicode penuh?)"""
-    if path:
-        from reportlab.pdfbase import pdfmetrics
-        from reportlab.pdfbase.ttfonts import TTFont
-        pdfmetrics.registerFont(TTFont("MMSans", path))
-        return "MMSans", "MMSans", True
+    """(biasa, tebal, unicode penuh?). TTF didaftarkan sekali per proses; path salah -> Helvetica + log, bukan 500."""
+    if path and path not in _registered:
+        try:
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+            pdfmetrics.registerFont(TTFont("MMSans", path))
+            _registered[path] = True
+        except Exception as e:  # berkas tidak ada/rusak: ekspor tetap jalan dengan font bawaan
+            log.warning("MM_PDF_FONT=%s tidak bisa dipakai (%s); ekspor PDF memakai Helvetica", path, e)
+            _registered[path] = False
+    if path and _registered.get(path):
+        return "MMSans", "MMSans", True  # satu berkas TTF: judul tebal memakai ukuran, bukan bobot
     return "Helvetica", "Helvetica-Bold", False
 
 
@@ -146,17 +181,18 @@ def to_pdf(snapshot: dict, version: int, published_at: datetime, tz: str, font_p
     if c["actions"]:
         rows = [[Paragraph(f'<font name="{bold}">{h}</font>', body) for h in ("Tugas", "PIC", "Tenggat")]]
         rows += [[Paragraph(t(v), body) for v in row] for row in c["actions"]]
-        table = Table(rows, colWidths=[88 * mm, 44 * mm, 38 * mm], repeatRows=1)
+        # splitInRow: baris yang lebih tinggi dari satu halaman (tugas panjang) dipecah, bukan LayoutError
+        table = Table(rows, colWidths=[88 * mm, 44 * mm, 38 * mm], repeatRows=1, splitInRow=1)
         table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#7e8592")), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         story.append(table)
     else:
         story.append(Paragraph("Tidak ada tugas.", body))
     if c["notes"]:
-        story += [Paragraph("Catatan", h2), Paragraph(t(c["notes"]).replace("\n", "<br/>"), body)]
+        # satu Paragraph per baris: memecah satu Paragraph raksasa per halaman berbiaya kuadratik
+        story += [Paragraph("Catatan", h2)] + [Paragraph(t(line) or "&nbsp;", body) for line in c["notes"].split("\n")]
     story += [Spacer(1, 12), Paragraph(t(c["footer"]), small)]
 
     out = io.BytesIO()
-    # Tanpa kompresi halaman: teks bisa dicari/diindeks sistem arsip tanpa dekompresi; ukuran notulen tetap kecil.
-    SimpleDocTemplate(out, pagesize=A4, title=c["title"], author="MindMinutes", creator="MindMinutes", pageCompression=0,
+    SimpleDocTemplate(out, pagesize=A4, title=c["title"], author="MindMinutes", creator="MindMinutes",
                       leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=18 * mm).build(story)
     return out.getvalue()

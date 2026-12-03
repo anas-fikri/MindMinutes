@@ -1,20 +1,27 @@
 ---
 id: T-pmd4
 title: Ekspor notulen ke PDF dan DOCX dari snapshot
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-03T04:17:52Z"
-updated: "2026-12-03T04:22:55Z"
+updated: "2026-12-03T04:31:27Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: e30fc4580284356daa6c348445d3becbdd382ac2
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-03T04:31:27Z"
+      findings: 6
+      tree: 9c4b1512fe88ed19dd7134da4e8e05a2f9f981cd3cc41e7ba2d7608c2d9a672c
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 37075
+    duration_ms: 27365
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +47,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  04:22:45
-         Duration  1.91s (transform 514ms, setup 268ms, import 1.10s, tests 618ms, environment 2.74s)
+         Start at  04:31:23
+         Duration  1.17s (transform 409ms, setup 180ms, import 914ms, tests 537ms, environment 1.05s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -51,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  04:22:52
-         Duration  1.06s (transform 209ms, setup 327ms, import 316ms, tests 138ms, environment 1.44s)
-    at: "2026-12-03T04:22:53Z"
-    tree: 381da97a3914dfc1c7d7ed5a9a230544f28f38d8364baf041d64df56e7860267
+         Start at  04:31:26
+         Duration  837ms (transform 162ms, setup 187ms, import 249ms, tests 125ms, environment 1.01s)
+    at: "2026-12-03T04:31:27Z"
+    tree: 9c4b1512fe88ed19dd7134da4e8e05a2f9f981cd3cc41e7ba2d7608c2d9a672c
   audit:
     at: "2026-12-03T04:22:53Z"
     passed: true

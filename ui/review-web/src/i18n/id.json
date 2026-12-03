@@ -149,7 +149,8 @@
     "export": {
       "pdf": "Unduh PDF (versi {{v}})",
       "docx": "Unduh DOCX (versi {{v}})",
-      "demo": "Mode demo: unduh PDF/DOCX tersedia bila terhubung ke engine."
+      "demo": "Mode demo: unduh PDF/DOCX tersedia bila terhubung ke engine.",
+      "token": "Unduh PDF/DOCX tersedia saat masuk dengan email atau SSO (bukan token pengembangan)."
     }
   },
   "badge": {

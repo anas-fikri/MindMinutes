@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
-import { ApiError, type MeetingSummary, type Minutes, type MinutesVersion, type ReviewClient } from "../api";
+import { ApiError, readToken, type MeetingSummary, type Minutes, type MinutesVersion, type ReviewClient } from "../api";
 import { formatDate } from "../review/queue";
 import { Meta, Modal } from "../components/common";
 
@@ -89,11 +89,11 @@ export function MinutesView({ client, meetingId, onBack, onReopened }: { client:
       )}
       {s.correctionNote && <p className="mm-banner mm-banner--info" data-testid="correction-note">{t("correction.noteShown", { prev: s.previousVersion, note: s.correctionNote })}</p>}
       <div className="mm-row">
-        {client.mode === "http" ? (["pdf", "docx"] as const).map((f) => (
+        {client.mode === "http" && !readToken() ? (["pdf", "docx"] as const).map((f) => (
           // Tautan GET biasa: browser mengunduh dengan cookie sesi (satu origin); nama berkas dari Content-Disposition engine.
           <a key={f} className="mm-btn mm-btn--secondary btn-sm" href={`/v1/review/meetings/${encodeURIComponent(meetingId)}/minutes/export?format=${f}&version=${mom.version}`}
             download>{t(`mom.export.${f}`, { v: mom.version })}</a>
-        )) : <span className="mm-cap">{t("mom.export.demo")}</span>}
+        )) : <span className="mm-cap">{t(client.mode === "http" ? "mom.export.token" : "mom.export.demo")}</span>}
         {mom.canReopen && mom.version === latest && (
           <button type="button" className="mm-btn mm-btn--ghost btn-sm" onClick={() => setConfirm(true)}>{t("correction.open")}</button>
         )}

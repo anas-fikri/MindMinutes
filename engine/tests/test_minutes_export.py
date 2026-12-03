@@ -33,7 +33,7 @@ def test_export_docx_and_pdf_from_snapshot(rv):
 
     pdf = budi.get(f"{M}/minutes/export", params={"format": "pdf"})
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
-    assert pdf.content.startswith(b"%PDF-") and b"Rapat Operasional Hub Surabaya" in pdf.content  # teks bisa dicari (tanpa kompresi)
+    assert pdf.content.startswith(b"%PDF-") and b"Andi Pratama" in _pdf_text(pdf.content)  # teks isi, bukan metadata
 
     assert [d["format"] for d in _audit("minutes.exported")] == ["docx", "pdf"]
     log = budi.get("/v1/privacy/access-log").json()
@@ -58,3 +58,64 @@ def test_export_acl_and_format(rv):
     assert rv("u-dewi").get(f"{M}/minutes/export", params={"format": "pdf"}).status_code == 403
     assert r.get(f"{M}/minutes/export", params={"format": "xlsx"}).status_code == 422
     assert _audit("minutes.exported") == []  # yang ditolak tidak tercatat sebagai ekspor
+
+
+# --- masukan ekstrem dalam batas skema (task 5000, catatan 20000 karakter) ---------------------------------------------
+def _snap(**kw):
+    base = {"title": "Rapat Uji", "startsAt": "2026-12-01T02:00:00+00:00", "roomName": "Ruang A", "participants": ["Rina"],
+            "agenda": [], "decisions": [], "actions": [], "notes": "", "publishedBy": "Rina"}
+    return {**base, **kw}
+
+
+def _pdf_text(raw: bytes) -> bytes:
+    """Gabungan content stream PDF (didekompresi bila perlu) untuk mencari teks isi, bukan metadata."""
+    import base64
+    import re
+    import zlib
+    out = b""
+    for m in re.finditer(rb"stream\r?\n(.*?)endstream", raw, re.S):
+        data = m.group(1).strip()
+        try:  # reportlab: /ASCII85Decode lalu /FlateDecode
+            data = zlib.decompress(base64.a85decode(data.removesuffix(b"~>"), adobe=False))
+        except (ValueError, zlib.error):
+            pass
+        out += data
+    return out
+
+
+def test_pdf_body_text_and_long_inputs():
+    import time
+    from datetime import datetime, timezone
+
+    from mindminutes_engine import minutes_export as mx
+    at = datetime(2026, 12, 3, tzinfo=timezone.utc)
+    long_task = " ".join(["periksa"] * 700)[:5000]
+    pdf = mx.to_pdf(_snap(actions=[{"text": long_task, "owner": "Andi Pratama", "due": "2026-12-04"}]), 1, at, "Asia/Jakarta")
+    assert b"Andi Pratama" in _pdf_text(pdf)  # teks isi (bukan judul di metadata)
+
+    notes = "\n".join(f"baris catatan nomor {i}" for i in range(1000))[:20000]
+    t0 = time.monotonic()
+    mx.to_pdf(_snap(notes=notes), 1, at, "Asia/Jakarta")
+    assert time.monotonic() - t0 < 10  # dulu kuadratik: 4000 baris ~21 dtk
+
+
+def test_docx_strips_xml_invalid_control_chars():
+    from datetime import datetime, timezone
+
+    from mindminutes_engine import minutes_export as mx
+    raw = mx.to_docx(_snap(notes="tempel dari Word\x0bbaris\x00 berikut", title="Rapat\x0c Uji"), 1, datetime(2026, 12, 3, tzinfo=timezone.utc), "Asia/Jakarta")
+    assert "tempel dari Wordbaris berikut" in _docx_text(raw)
+
+
+def test_missing_pdf_font_falls_back(caplog):
+    from datetime import datetime, timezone
+
+    from mindminutes_engine import minutes_export as mx
+    pdf = mx.to_pdf(_snap(), 1, datetime(2026, 12, 3, tzinfo=timezone.utc), "Asia/Jakarta", "/tidak/ada/font.ttf")
+    assert pdf.startswith(b"%PDF-") and "MM_PDF_FONT" in caplog.text
+
+
+def test_filename_keeps_unicode_title(rv):
+    from mindminutes_engine import minutes_export as mx
+    assert mx.content_disposition({"title": "Rapat Ñandú"}, 2, "pdf") == \
+        "attachment; filename=\"notulen-rapat-nandu-v2.pdf\"; filename*=UTF-8''notulen-Rapat%20%C3%91and%C3%BA-v2.pdf"
