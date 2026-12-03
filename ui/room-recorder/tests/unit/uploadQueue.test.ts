@@ -145,18 +145,32 @@ describe("UploadQueue: penolakan permanen tidak menahan antrean", () => {
     expect(q.status.failures).toBe(0);
   });
 
-  it("niat selesai ditolak 403/404 dibuang, niat rekaman lain tetap terkirim", async () => {
+  it("niat selesai ditolak 404 dibuang, niat rekaman lain tetap terkirim", async () => {
     const store = new MemStore();
     await store.markFinished("a", 1);
     await store.markFinished("b", 1);
     const finished: string[] = [];
     const q = new UploadQueue({
       uploadChunk: async () => undefined,
-      finishRecording: async (r) => { if (r === "a") throw httpErr(403); finished.push(r); },
+      finishRecording: async (r) => { if (r === "a") throw httpErr(404); finished.push(r); },
     }, store);
     await q.kick();
     expect(finished).toEqual(["b"]);
     expect(store.f.size).toBe(0);
+  });
+
+  it.each([401, 403])("%i (token dicabut / perangkat dipasangkan ulang): potongan dan niat TIDAK dibuang", async (status) => {
+    vi.useFakeTimers();
+    const store = new MemStore();
+    await store.put("r", 0, new Blob(["x"]));
+    await store.markFinished("r", 1);
+    const q = new UploadQueue({ uploadChunk: async () => { throw httpErr(status); }, finishRecording: async () => { throw httpErr(status); } },
+      store, { random: () => 0 });
+    await q.kick();
+    expect(store.m.size).toBe(1);
+    expect(store.f.size).toBe(1);
+    expect(q.status.failures).toBe(1);
+    q.dispose();
   });
 
   it("503 bukan penolakan permanen: niat tetap disimpan dan dicoba lagi", async () => {

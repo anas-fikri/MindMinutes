@@ -26,7 +26,9 @@ def next_seq(s: Session, recording_id: str) -> int:
 
 
 def _ensure_job(s: Session, recording_id: str) -> bool:
-    """Antrekan process_recording bila belum ada job hidup untuk rekaman ini. True = job baru."""
+    """Antrekan process_recording bila belum ada job hidup untuk rekaman ini. True = job baru.
+    Baris rekaman dikunci dulu: dua pemanggil bersamaan (dua tab, tablet + CLI) tidak sama-sama melihat 'tidak ada job'."""
+    s.execute(select(Recording.id).where(Recording.id == recording_id).with_for_update())  # SQLite: diabaikan (penulis tunggal)
     live = s.scalars(select(Job).where(Job.kind == "process_recording", Job.status.in_(("queued", "running"))))
     if any(j.payload.get("recording_id") == recording_id for j in live):
         return False

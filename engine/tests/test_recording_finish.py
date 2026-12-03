@@ -179,3 +179,16 @@ def test_cli_finishes_finishing_recording_with_received_chunks(client, capsys):
         ev = s.scalars(select(AuditEvent).where(AuditEvent.action == "recording.finished", AuditEvent.actor == "admin:cli")).one()
         assert ev.detail["previous_total"] == 3
     assert client.post(f"/v1/recordings/{rid}/finish", json={"totalChunks": 3}).status_code == 409  # tablet kembali: niat lama dibuang
+
+
+def test_cli_finish_conflict_exits_3(client, capsys, monkeypatch):
+    from mindminutes_engine import recordings
+    from mindminutes_engine.cli import main as cli
+    rid = _start(client)["recordingId"]
+    _put(client, rid, 0)
+
+    def raced(s, rec, actor):  # tablet menyelesaikan dengan total lain di antara baca dan UPDATE CLI
+        raise recordings.FinishConflict("rekaman berstatus finishing (total 5)")
+    monkeypatch.setattr(recordings, "finish_with_received", raced)
+    assert cli(["finish-recording", "--recording", rid]) == 3
+    assert "total 5" in capsys.readouterr().err

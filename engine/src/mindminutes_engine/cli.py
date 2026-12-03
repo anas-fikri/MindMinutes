@@ -218,13 +218,16 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"identities": n, "sessionsRevoked": revoked})); return 0
     if a.cmd == "finish-recording":  # jalur admin untuk alert mm-recording-stale (sinyal selesai dari tablet hilang)
         from .models import Recording
-        from .recordings import finish_with_received, received_seqs
+        from .recordings import FinishConflict, finish_with_received, received_seqs
         with session_scope() as s:
             rec = s.get(Recording, a.recording)
             if rec is None:
                 print(f"rekaman {a.recording} tidak ada", file=sys.stderr); return 2
             if rec.status in ("recording", "finishing"):
-                total = finish_with_received(s, rec, "admin:cli")
+                try:
+                    total = finish_with_received(s, rec, "admin:cli")
+                except FinishConflict as e:  # tablet menyelesaikan dengan total lain tepat saat ini
+                    print(str(e), file=sys.stderr); return 3
                 if total is None:
                     # job menunggu potongan yang tak akan datang; buka perekam di tablet agar sisa antrean terkirim dulu
                     seqs = received_seqs(s, rec.id)

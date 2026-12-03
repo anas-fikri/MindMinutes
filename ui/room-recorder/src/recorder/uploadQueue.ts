@@ -85,7 +85,7 @@ export class UploadQueue {
           this.set({ failures: 0, lastError: null });
         } catch (e) {
           if (!isFinal(e)) throw e;
-          // 409/403/404: mengulang tidak akan pernah berhasil, dan niat ini tidak boleh menahan niat lain.
+          // 409/404: mengulang tidak akan pernah berhasil, dan niat ini tidak boleh menahan niat lain.
           this.set({ lastError: errText(e) });
         }
         await this.store.clearFinished(fin.recordingId);
@@ -119,10 +119,14 @@ export function resumeSeq(serverNextSeq: number, pending: ChunkRef[], recordingI
   return Math.max(serverNextSeq, local);
 }
 
-/** 4xx selain 408/429: server menolak permanen, mengulang percuma. Jaringan putus/5xx: coba lagi. */
+/**
+ * Hanya status yang pasti tak akan pernah berhasil: rekaman/rapat tidak ada (404/410), status rekaman lain (409),
+ * isi ditolak (413/415/422). 401/403 (token dicabut, perangkat dipasangkan ulang) TIDAK final: audio tetap
+ * disimpan sampai perangkat dipasangkan lagi. Jaringan putus/5xx: coba lagi.
+ */
+const FINAL = new Set([404, 409, 410, 413, 415, 422]);
 function isFinal(e: unknown): boolean {
-  const s = (e as { status?: number }).status;
-  return typeof s === "number" && s >= 400 && s < 500 && s !== 408 && s !== 429;
+  return FINAL.has((e as { status?: number }).status ?? 0);
 }
 
 function errText(e: unknown): string {
