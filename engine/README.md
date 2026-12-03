@@ -221,7 +221,9 @@ Prefiks `/v1/review`. Dipakai `ui/review-web`. Aturan terbit dihitung server, bu
 | `POST /meetings/{id}/clusters/{c}/identity` | Beri nama sekali untuk seluruh cluster | **Tidak membuat/mengubah voiceprint** |
 | `PATCH /segments/{id}` | Edit teks transkrip | Teks lama disimpan sebagai koreksi `manual` |
 | `PUT /meetings/{id}/notes` | Catatan notulis | — |
-| `GET …/publish-check`, `POST …/publish` | Cek & terbit | 409 `checks_failed`; snapshot berversi; rapat rahasia → audio dihapus saat terbit |
+| `GET …/publish-check`, `POST …/publish` `{correctionNote?}` | Cek & terbit | 409 `checks_failed`; snapshot berversi; rapat rahasia → audio dihapus saat terbit. Versi 2 dst. wajib `correctionNote` ≥10 karakter (422 `correction_note_required`), disimpan di snapshot & audit |
+| `POST …/reopen` | Organizer membuka lagi notulen terbit untuk koreksi | 409 `not_published`; audit `minutes.reopened`; peserta tetap melihat versi terbit terakhir sampai versi koreksi terbit |
+| `GET …/minutes?version=N`, `GET …/minutes/versions` | Notulen (terbaru atau versi tertentu) & riwayat versi + catatan koreksi | Organizer + peserta; `canReopen` untuk organizer saat notulen terbit |
 | `GET /meetings/{id}/minutes` | Notulen terbit | Organizer atau peserta hadir |
 | `POST /segments/{id}/not-me` | Laporan "bukan saya" | Hanya orang yang diatribusikan |
 | `GET /meetings/{id}/audio?start&end` | Potongan WAV ≤60 dtk | Hanya organizer, 410 bila sudah dihapus, **dicatat di audit** (`audio.played`) |

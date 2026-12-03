@@ -30,7 +30,7 @@ export class MockReviewClient implements ReviewClient {
   private meeting: MeetingDetail;
   private segs: Segment[];
   private cands: Candidate[];
-  private moms = new Map<string, Minutes>();
+  private moms = new Map<string, Minutes[]>(); // terbaru di depan
   private n = 0;
 
   constructor(private readonly latency = 80) {
@@ -69,7 +69,7 @@ export class MockReviewClient implements ReviewClient {
       C("c5", "decision", this.segs[6]!.text, ["s7"], "rule", ["leksikon: 'final'"], { score: 1 }),
     ];
     const sla = day(-7, 13).toISOString();
-    this.moms.set("m-sla-lalu", {
+    this.moms.set("m-sla-lalu", [{
       id: "mom-sla-1", version: 1, publishedAt: day(-6, 10).toISOString(),
       snapshot: {
         meetingId: "m-sla-lalu", title: "Review SLA Pengiriman (minggu lalu)", startsAt: sla, roomName: "Ruang Merapi · Lt. 3", mode: "manual_notes", aiUsage: "manual",
@@ -78,7 +78,7 @@ export class MockReviewClient implements ReviewClient {
         actions: [{ text: "Kirim rekap keterlambatan per kurir ke tim ops.", owner: "Sari Dewi", due: iso(day(-3)) }],
         notes: "", publishedBy: "Rina Wulandari", publishedAt: day(-6, 10).toISOString(),
       },
-    });
+    }]);
   }
 
   private ok<T>(v: T): Promise<T> {
@@ -135,7 +135,7 @@ export class MockReviewClient implements ReviewClient {
       { id: "m-sla-lalu", title: "Review SLA Pengiriman (minggu lalu)", startsAt: day(-7, 13).toISOString(), roomName: "Ruang Merapi · Lt. 3", status: "published" as const, mode: "manual_notes", pendingItems: 0 },
     ]);
   }
-  getMeeting() { return this.ok(this.meeting); }
+  getMeeting() { return this.ok({ ...this.meeting, publishedVersion: this.moms.get(this.meeting.id)?.[0]?.version ?? null }); }
   transcript() { return this.ok(this.segs); }
   candidates() { return this.ok(this.cands); }
 
@@ -183,12 +183,17 @@ export class MockReviewClient implements ReviewClient {
   async putNotes(_mid: string, notes: string) { this.editable(); this.meeting.reviewNotes = notes; return this.ok(undefined); }
   publishCheck() { const checks = this.checks(); return this.ok({ ok: checks.every((c) => c.ok || !c.required), checks }); }
 
-  publish(): Promise<PublishResult> {
+  publish(_mid: string, correctionNote?: string): Promise<PublishResult> {
+    this.editable();
+    const previous = this.moms.get(this.meeting.id)?.[0];
+    const note = (correctionNote ?? "").trim();
+    if (previous && note.length < 10) return Promise.reject(new ApiError(422, "catatan koreksi wajib (min. 10 karakter)", "correction_note_required"));
     const checks = this.checks();
     if (!checks.every((c) => c.ok || !c.required)) return this.ok({ ok: false as const, checks });
     const conf = this.cands.filter((c) => c.status === "confirmed");
+    const version = (previous?.version ?? 0) + 1;
     const mom: Minutes = {
-      id: "mom-1", version: 1, publishedAt: new Date().toISOString(),
+      id: `mom-${version}`, version, publishedAt: new Date().toISOString(),
       snapshot: {
         meetingId: this.meeting.id, title: this.meeting.title, startsAt: this.meeting.startsAt, roomName: this.meeting.roomName, mode: this.meeting.mode,
         aiUsage: this.meeting.aiUsage, participants: this.meeting.participants.map((p) => p.displayName),
@@ -196,14 +201,29 @@ export class MockReviewClient implements ReviewClient {
         decisions: conf.filter((c) => c.kind === "decision").map((c) => ({ text: c.quote })),
         actions: conf.filter((c) => c.kind === "action").map((c) => ({ text: c.quote, owner: c.ownerName, due: c.dueDate })),
         notes: this.meeting.reviewNotes, publishedBy: "Rina Wulandari", publishedAt: new Date().toISOString(),
+        ...(previous ? { correctionNote: note, previousVersion: previous.version } : {}),
       },
     };
-    this.moms.set(this.meeting.id, mom);
+    this.moms.set(this.meeting.id, [mom, ...(this.moms.get(this.meeting.id) ?? [])]);
     this.meeting.status = "published";
     return this.ok({ ok: true as const, minutes: mom });
   }
 
-  async minutes(mid: string) { const m = this.moms.get(mid); if (!m) throw new ApiError(404, "notulen belum terbit"); return this.ok(m); }
+  async minutes(mid: string, version?: number) {
+    const list = this.moms.get(mid) ?? [];
+    const m = version ? list.find((x) => x.version === version) : list[0];
+    if (!m) throw new ApiError(404, version ? "versi tidak ada" : "notulen belum terbit");
+    // Mock hanya punya data review untuk satu rapat; rapat lain tidak bisa dibuka lagi di mode demo.
+    return this.ok({ ...m, canReopen: mid === this.meeting.id && this.meeting.status === "published" });
+  }
+  async minutesVersions(mid: string) {
+    return this.ok((this.moms.get(mid) ?? []).map((x) => ({ version: x.version, publishedAt: x.publishedAt, publishedBy: x.snapshot.publishedBy, correctionNote: x.snapshot.correctionNote ?? null })));
+  }
+  async reopen(mid: string) {
+    if (mid !== this.meeting.id || this.meeting.status !== "published") throw new ApiError(409, "not_published", "not_published");
+    this.meeting.status = "ready_for_review";
+    return this.getMeeting();
+  }
 
   async audioUrl(_mid: string, start: number, end: number) {
     // Nada sintetis sebagai pengganti audio (mode demo)

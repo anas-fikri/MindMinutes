@@ -119,7 +119,7 @@ export default function App({ client: injected }: { client?: ReviewClient }) {
         ) : route.view === "review" ? (
           <ReviewScreen key={route.id} client={client} meetingId={route.id} notify={setToast} onBack={() => go({ view: "list" })} onPublished={() => go({ view: "minutes", id: route.id })} />
         ) : route.view === "minutes" ? (
-          <MinutesView client={client} meetingId={route.id} onBack={() => go({ view: "list" })} />
+          <MinutesView key={route.id} client={client} meetingId={route.id} onBack={() => go({ view: "list" })} onReopened={() => go({ view: "review", id: route.id })} />
         ) : route.view === "voice" ? (
           <VoiceEnrollment client={client} notify={setToast} onExit={() => { location.hash = "#/privasi"; }} />
         ) : route.view === "privacy" ? (

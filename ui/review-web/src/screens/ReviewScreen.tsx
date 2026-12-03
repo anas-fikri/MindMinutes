@@ -27,6 +27,8 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState("");
+  const [correctionNote, setCorrectionNote] = useState("");
+  const [publishErr, setPublishErr] = useState<string | null>(null);
   const [adding, setAdding] = useState<"decision" | "action" | null>(null);
   const [newText, setNewText] = useState("");
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
@@ -156,6 +158,9 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
         <StatusBadges aiUsage={meeting.aiUsage} mode={meeting.mode} retentionDays={meeting.retentionDaysAudio} confidential={meeting.sensitivity === "confidential"} />
       </header>
       {readOnly && <p className="mm-banner mm-banner--ok" role="status">{t("review.readOnly")}</p>}
+      {!readOnly && meeting.publishedVersion && (
+        <p className="mm-banner mm-banner--info" data-testid="correction-banner">{t("correction.banner", { v: meeting.publishedVersion, next: meeting.publishedVersion + 1 })}</p>
+      )}
       {audioSrc && <audio ref={audioRef} className="player" controls src={audioSrc} aria-label="Pemutar audio sumber" />}
 
       <div className={`review-grid${readOnly ? " review-grid--readonly" : ""}`}>
@@ -216,16 +221,31 @@ export function ReviewScreen({ client, meetingId, onBack, onPublished, notify }:
       <RenameDialog key={renameCluster ?? "none"} open={renameCluster !== null} onOpenChange={(o) => { if (!o) setRenameCluster(null); }}
         currentName={renameSegs[0]?.displayName ?? ""} count={renameSegs.length} participants={meeting.participants}
         onSubmit={async (body) => { if (!renameCluster) return; try { await client.setClusterIdentity(meeting.id, renameCluster, body); await reload(); } catch (e) { fail(e); } }} />
-      <Modal open={confirmOpen} onOpenChange={setConfirmOpen} title={t("publish.confirmTitle")} description={t("publish.confirmDesc", { n: meeting.participants.length })}>
+      <Modal open={confirmOpen} onOpenChange={(o) => { setConfirmOpen(o); setPublishErr(null); }}
+        title={meeting.publishedVersion ? t("correction.confirmTitle", { next: meeting.publishedVersion + 1 }) : t("publish.confirmTitle")}
+        description={meeting.publishedVersion ? t("correction.confirmDesc", { v: meeting.publishedVersion, n: meeting.participants.length })
+          : t("publish.confirmDesc", { n: meeting.participants.length })}>
+        {meeting.publishedVersion && (
+          <div className="mm-field">
+            <label className="mm-field__label" htmlFor="correction-note">{t("correction.note")}</label>
+            <textarea id="correction-note" className="mm-textarea mm-textarea--sm" value={correctionNote} maxLength={500} aria-describedby="correction-hint"
+              aria-invalid={publishErr ? true : undefined} onChange={(e) => { setCorrectionNote(e.target.value); setPublishErr(null); }} />
+            <span id="correction-hint" className="mm-field__hint">{t("correction.noteHint")}</span>
+            {publishErr && <span className="mm-field__error" role="alert">{publishErr}</span>}
+          </div>
+        )}
         <div className="mm-choices">
           <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setConfirmOpen(false)}>{t("publish.cancel")}</button>
-          <button type="button" className="mm-btn mm-btn--primary" disabled={busy} onClick={async () => {
+          <button type="button" className="mm-btn mm-btn--primary" disabled={busy || (!!meeting.publishedVersion && correctionNote.trim().length < 10)} onClick={async () => {
             setBusy(true);
             try {
-              const r = await client.publish(meeting.id);
+              const r = await client.publish(meeting.id, meeting.publishedVersion ? correctionNote.trim() : undefined);
               setConfirmOpen(false);
               if (r.ok) { notify(t("publish.done", { v: r.minutes.version })); onPublished(); } else { setCheck({ ok: false, checks: r.checks }); }
-            } catch (e) { fail(e); } finally { setBusy(false); }
+            } catch (e) {
+              if (e instanceof ApiError && e.reason === "correction_note_required") setPublishErr(t("correction.noteRequired"));
+              else fail(e);
+            } finally { setBusy(false); }
           }}>{t("publish.confirm")}</button>
         </div>
       </Modal>

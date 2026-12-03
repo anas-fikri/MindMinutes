@@ -138,6 +138,7 @@ class ReviewMeetingDetail(Camel):
     review_notes: str
     audio_available: bool
     participants: list[ReviewParticipant]
+    published_version: int | None = None  # versi terbit terakhir; terisi saat rapat dibuka lagi untuk koreksi
 
 
 class ReviewCandidate(CandidateOutSchema):
@@ -191,6 +192,19 @@ class MinutesOut(Camel):
     version: int
     published_at: datetime
     snapshot: dict
+    can_reopen: bool = False  # pemanggil = organizer dan notulen sedang terbit (bukan sedang dikoreksi)
+
+
+class MinutesVersionOut(Camel):
+    version: int
+    published_at: datetime
+    published_by: str
+    correction_note: str | None
+
+
+class PublishIn(Camel):
+    """Wajib untuk versi kedua dan seterusnya: alasan koreksi, terlihat peserta dan tercatat di audit."""
+    correction_note: str | None = None
 
 
 # --- Privasi Saya (hak subjek data, UU PDP) ---------------------------------------------------------

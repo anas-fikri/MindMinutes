@@ -14,6 +14,8 @@ export interface MeetingDetail {
   id: string; title: string; startsAt: string; roomName: string; status: MeetingSummary["status"]; mode: string | null;
   sensitivity: "normal" | "confidential"; aiUsage: "default" | "local-ai" | "manual"; retentionDaysAudio: number;
   agenda: string; reviewNotes: string; audioAvailable: boolean; participants: ReviewParticipant[];
+  /** Versi terbit terakhir; terisi saat rapat dibuka lagi untuk koreksi. */
+  publishedVersion?: number | null;
 }
 
 export interface Segment {
@@ -39,8 +41,11 @@ export interface MinutesSnapshot {
   meetingId: string; title: string; startsAt: string; roomName: string; mode: string | null; aiUsage: string;
   participants: string[]; agenda: string[]; decisions: Array<{ text: string }>;
   actions: Array<{ text: string; owner: string | null; due: string | null }>; notes: string; publishedBy: string; publishedAt: string;
+  /** Hanya versi 2 dst.: alasan koreksi dan versi yang digantikan. */
+  correctionNote?: string; previousVersion?: number;
 }
-export interface Minutes { id: string; version: number; publishedAt: string; snapshot: MinutesSnapshot }
+export interface Minutes { id: string; version: number; publishedAt: string; snapshot: MinutesSnapshot; canReopen?: boolean }
+export interface MinutesVersion { version: number; publishedAt: string; publishedBy: string; correctionNote: string | null }
 
 export type PublishResult = { ok: true; minutes: Minutes } | { ok: false; checks: Check[] };
 
@@ -132,8 +137,13 @@ export interface ReviewClient {
   patchSegment(segmentId: string, text: string): Promise<Segment>;
   putNotes(meetingId: string, notes: string): Promise<void>;
   publishCheck(meetingId: string): Promise<PublishCheck>;
-  publish(meetingId: string): Promise<PublishResult>;
-  minutes(meetingId: string): Promise<Minutes>;
+  /** correctionNote wajib (≥10 karakter) untuk versi kedua dst.; ApiError 422 correction_note_required. */
+  publish(meetingId: string, correctionNote?: string): Promise<PublishResult>;
+  /** Versi terbit terakhir, atau versi tertentu. */
+  minutes(meetingId: string, version?: number): Promise<Minutes>;
+  minutesVersions(meetingId: string): Promise<MinutesVersion[]>;
+  /** Organizer membuka lagi notulen terbit untuk koreksi; peserta tetap melihat versi terakhir sampai terbit ulang. */
+  reopen(meetingId: string): Promise<MeetingDetail>;
   /** URL objek (blob) untuk potongan audio ≤60 dtk; ApiError 410 bila audio sudah dihapus. */
   audioUrl(meetingId: string, start: number, end: number): Promise<string>;
 

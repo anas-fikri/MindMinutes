@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
-import { ApiError, type MeetingSummary, type Minutes, type ReviewClient } from "../api";
+import { ApiError, type MeetingSummary, type Minutes, type MinutesVersion, type ReviewClient } from "../api";
 import { formatDate } from "../review/queue";
-import { Meta } from "../components/common";
+import { Meta, Modal } from "../components/common";
 
 export function MeetingList({ client, onOpen, onView }: { client: ReviewClient; onOpen: (id: string) => void; onView: (id: string) => void }) {
   const { t } = useTranslation();
@@ -44,14 +44,27 @@ export function MeetingList({ client, onOpen, onView }: { client: ReviewClient; 
   );
 }
 
-export function MinutesView({ client, meetingId, onBack }: { client: ReviewClient; meetingId: string; onBack: () => void }) {
+export function MinutesView({ client, meetingId, onBack, onReopened }: { client: ReviewClient; meetingId: string; onBack: () => void; onReopened: () => void }) {
   const { t } = useTranslation();
   const [mom, setMom] = useState<Minutes | null>(null);
+  const [versions, setVersions] = useState<MinutesVersion[]>([]);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { client.minutes(meetingId).then(setMom, (e: unknown) => setErr(e instanceof ApiError ? e.message : String(e))); }, [client, meetingId]);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const show = (e: unknown) => setErr(e instanceof ApiError ? e.message : String(e));
+  const load = (version?: number) => client.minutes(meetingId, version).then(setMom, show);
+  useEffect(() => {
+    client.minutes(meetingId).then(setMom, show);
+    client.minutesVersions(meetingId).then(setVersions, show);
+  }, [client, meetingId]);
   if (err) return <p role="alert" className="mm-banner mm-banner--err">{err}</p>;
   if (!mom) return <p className="mm-muted" aria-busy="true">…</p>;
   const s = mom.snapshot;
+  const latest = versions[0]?.version ?? mom.version;
+  const reopen = async () => {
+    setBusy(true);
+    try { await client.reopen(meetingId); onReopened(); } catch (e) { show(e); } finally { setBusy(false); setConfirm(false); }
+  };
   return (
     <article className="mm-stack minutes" style={{ gap: "var(--space-2)" }} aria-labelledby="mom-h">
       <button type="button" className="mm-btn mm-btn--ghost back" onClick={onBack}><ArrowLeft size={16} aria-hidden />{t("mom.back")}</button>
@@ -61,6 +74,14 @@ export function MinutesView({ client, meetingId, onBack }: { client: ReviewClien
         <Meta>{t("mom.publishedBy", { who: s.publishedBy, when: new Date(mom.publishedAt).toLocaleString("id-ID"), v: mom.version })}</Meta>
         <Meta>{t("mom.participants", { names: s.participants.join(", ") })}</Meta>
       </header>
+      {mom.version < latest && (
+        <p className="mm-banner mm-banner--warn" role="status">{t("correction.oldVersion", { v: mom.version, latest })}{" "}
+          <button type="button" className="linkish" onClick={() => void load()}>{t("correction.showLatest")}</button></p>
+      )}
+      {s.correctionNote && <p className="mm-banner mm-banner--info" data-testid="correction-note">{t("correction.noteShown", { prev: s.previousVersion, note: s.correctionNote })}</p>}
+      {mom.canReopen && mom.version === latest && (
+        <button type="button" className="mm-btn mm-btn--secondary" style={{ alignSelf: "flex-start" }} onClick={() => setConfirm(true)}>{t("correction.open")}</button>
+      )}
       {s.agenda.length > 0 && <section className="sec"><h2 className="sec-title">{t("review.agenda")}</h2><ul>{s.agenda.map((a, i) => <li key={i}>{a}</li>)}</ul></section>}
       <section className="sec"><h2 className="sec-title">{t("review.decisions")}</h2>
         {s.decisions.length ? <ol>{s.decisions.map((d, i) => <li key={i}>{d.text}</li>)}</ol> : <p className="mm-muted">{t("mom.noDecisions")}</p>}</section>
@@ -73,6 +94,31 @@ export function MinutesView({ client, meetingId, onBack }: { client: ReviewClien
         ) : <p className="mm-muted">{t("mom.noActions")}</p>}
       </section>
       {s.notes && <section className="sec"><h2 className="sec-title">{t("review.notes")}</h2><p style={{ whiteSpace: "pre-wrap" }}>{s.notes}</p></section>}
+      {versions.length > 1 && (
+        <section className="sec" aria-labelledby="ver-h">
+          <h2 id="ver-h" className="sec-title">{t("correction.history")}</h2>
+          <ul className="rows" data-testid="versions">
+            {versions.map((v) => (
+              <li key={v.version}>
+                <div className="row-main">
+                  <span className="row-title">{t("correction.versionLabel", { v: v.version })}</span>
+                  <Meta><span>{new Date(v.publishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</span><span>{v.publishedBy}</span></Meta>
+                  {v.correctionNote && <span className="mm-cap">{v.correctionNote}</span>}
+                </div>
+                {v.version === mom.version
+                  ? <span className="mm-cap" aria-current="true">{t("correction.viewing")}</span>
+                  : <button type="button" className="mm-btn mm-btn--ghost btn-sm" onClick={() => void load(v.version)}>{t("correction.view", { v: v.version })}</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Modal open={confirm} onOpenChange={setConfirm} title={t("correction.openTitle")} description={t("correction.openDesc", { v: mom.version, next: mom.version + 1 })}>
+        <div className="mm-choices">
+          <button type="button" className="mm-btn mm-btn--secondary" onClick={() => setConfirm(false)}>{t("publish.cancel")}</button>
+          <button type="button" className="mm-btn mm-btn--primary" disabled={busy} onClick={() => void reopen()}>{t("correction.openConfirm")}</button>
+        </div>
+      </Modal>
     </article>
   );
 }

@@ -3,7 +3,7 @@ import {
   type CandidatePatch, type Check, type ConsentPurpose, type DataRequest, type DataRequestKind, type DeviceInfo, type DpoSummary, type DsrItem,
   type GlossaryItem, type Me, type MeetingDetail, type MeetingSummary, type Minutes, type MySegment, type PrivacyOverview, type PublishCheck,
   type PublishResult, type RegistrationPolicy, type RetentionInfo, type ReviewClient, type Role, type Room, type Segment, type EnrollResult,
-  SESSION_EXPIRED_EVENT, type SessionStatus,
+  SESSION_EXPIRED_EVENT, type SessionStatus, type MinutesVersion,
 } from "./types";
 
 /** Token PoC (hanya bila engine mengizinkan, mis. dev tanpa IdP). Produksi: sesi cookie dari SSO. */
@@ -70,11 +70,14 @@ export class HttpReviewClient implements ReviewClient {
   }
   async putNotes(mid: string, notes: string) { await this.req(`/meetings/${mid}/notes`, { method: "PUT", body: JSON.stringify({ notes }) }); }
   async publishCheck(mid: string) { return (await this.req<PublishCheck>(`/meetings/${mid}/publish-check`)).body; }
-  async publish(mid: string): Promise<PublishResult> {
-    const { status, body } = await this.req<Minutes & { checks?: Check[] }>(`/meetings/${mid}/publish`, { method: "POST" }, [409]);
+  async publish(mid: string, correctionNote?: string): Promise<PublishResult> {
+    const init: RequestInit = { method: "POST", ...(correctionNote !== undefined ? { body: JSON.stringify({ correctionNote }) } : {}) };
+    const { status, body } = await this.req<Minutes & { checks?: Check[] }>(`/meetings/${mid}/publish`, init, [409]);
     return status === 409 ? { ok: false, checks: body.checks ?? [] } : { ok: true, minutes: body };
   }
-  async minutes(mid: string) { return (await this.req<Minutes>(`/meetings/${mid}/minutes`)).body; }
+  async minutes(mid: string, version?: number) { return (await this.req<Minutes>(`/meetings/${mid}/minutes${version ? `?version=${version}` : ""}`)).body; }
+  async minutesVersions(mid: string) { return (await this.req<MinutesVersion[]>(`/meetings/${mid}/minutes/versions`)).body; }
+  async reopen(mid: string) { return (await this.req<MeetingDetail>(`/meetings/${mid}/reopen`, { method: "POST" })).body; }
   async audioUrl(mid: string, start: number, end: number) {
     const { body } = await this.req<Blob>(`/meetings/${mid}/audio?start=${start.toFixed(2)}&end=${end.toFixed(2)}`);
     return URL.createObjectURL(body);

@@ -10,7 +10,7 @@ import io
 import wave
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,9 +18,9 @@ from sqlalchemy.orm import Session
 from .. import audit
 from ..models import Candidate, Chunk, Meeting, Person, Segment, utcnow
 from ..pipeline.audio import SR, assemble
-from ..review import audio_available, checks_json, latest_minutes, publish, publish_checks
+from ..review import all_minutes, audio_available, checks_json, correction_required, latest_minutes, minutes_version, publish, publish_checks
 from ..schemas import (
-    CandidateCreate, CandidatePatch, ClusterIdentityIn, MinutesOut, NotesIn, PublishCheckOut, ReviewCandidate,
+    CandidateCreate, CandidatePatch, ClusterIdentityIn, MinutesOut, MinutesVersionOut, NotesIn, PublishCheckOut, PublishIn, ReviewCandidate,
     ReviewMeetingDetail, ReviewMeetingSummary, ReviewParticipant, SegmentOut, SegmentPatch,
 )
 from ..storage import audio_store
@@ -72,7 +72,8 @@ def meeting_detail(m: Meeting = Depends(organizer_meeting), s: Session = Depends
                                sensitivity=m.sensitivity, ai_usage=m.ai_usage, retention_days_audio=m.retention_days_audio, agenda=m.agenda,
                                review_notes=m.review_notes, audio_available=audio_available(s, m) is not None,
                                participants=[ReviewParticipant(id=p.id, person_id=p.person_id, display_name=p.display_name, kind=p.kind)
-                                             for p in m.participants if p.present])
+                                             for p in m.participants if p.present],
+                               published_version=(lambda mom: mom.version if mom else None)(latest_minutes(s, m.id)))
 
 
 @router.get("/meetings/{meeting_id}/transcript", response_model=list[SegmentOut])
@@ -199,13 +200,18 @@ def publish_check(m: Meeting = Depends(organizer_meeting), s: Session = Depends(
 
 
 @router.post("/meetings/{meeting_id}/publish", response_model=MinutesOut, responses={409: {"description": "checks_failed"}})
-def do_publish(m: Meeting = Depends(organizer_meeting), u: Person = Depends(current_user), s: Session = Depends(get_db)):
+def do_publish(body: PublishIn | None = Body(default=None), m: Meeting = Depends(organizer_meeting), u: Person = Depends(current_user),
+               s: Session = Depends(get_db)):
     _editable(m)
-    mom, checks = publish(s, m, u)
+    note = body.correction_note if body else None
+    if correction_required(s, m, note):
+        return JSONResponse(status_code=422, content={"reason": "correction_note_required", "detail": "catatan koreksi wajib (min. 10 karakter)"})
+    mom, checks = publish(s, m, u, note)
     if mom is None:
         return JSONResponse(status_code=409, content={"reason": "checks_failed", "checks": checks_json(checks)})
     audit.record(s, _actor(u), "minutes.published", f"minutes:{mom.id}", meeting=m.id, version=mom.version,
-                 decisions=len(mom.snapshot["decisions"]), actions=len(mom.snapshot["actions"]))
+                 decisions=len(mom.snapshot["decisions"]), actions=len(mom.snapshot["actions"]),
+                 **({"correction_note": mom.snapshot["correctionNote"]} if mom.version > 1 else {}))
     if m.sensitivity == "confidential":  # rapat rahasia: audio dihapus saat MoM terbit (UX-13)
         rec = audio_available(s, m)
         if rec:
@@ -215,15 +221,36 @@ def do_publish(m: Meeting = Depends(organizer_meeting), u: Person = Depends(curr
     return MinutesOut(id=mom.id, version=mom.version, published_at=mom.published_at, snapshot=mom.snapshot)
 
 
+@router.post("/meetings/{meeting_id}/reopen", response_model=ReviewMeetingDetail)
+def reopen(m: Meeting = Depends(organizer_meeting), u: Person = Depends(current_user), s: Session = Depends(get_db)):
+    """Buka lagi notulen terbit untuk koreksi. Peserta tetap melihat versi terbit terakhir sampai versi koreksi terbit."""
+    mom = latest_minutes(s, m.id)
+    if m.status != "published" or mom is None:
+        return JSONResponse(status_code=409, content={"reason": "not_published", "detail": f"rapat berstatus {m.status}"})
+    m.status = "ready_for_review"
+    audit.record(s, _actor(u), "minutes.reopened", f"minutes:{mom.id}", version=mom.version)
+    return meeting_detail(m, s)
+
+
 @router.get("/meetings/{meeting_id}/minutes", response_model=MinutesOut)
-def get_minutes(meeting_id: str, u: Person = Depends(current_user), s: Session = Depends(get_db)):
+def get_minutes(meeting_id: str, version: int | None = Query(default=None, ge=1), u: Person = Depends(current_user), s: Session = Depends(get_db)):
     m = _meeting(s, meeting_id)
     if not _member(m, u):
         raise HTTPException(403, "hanya peserta rapat")
-    mom = latest_minutes(s, m.id)
+    mom = minutes_version(s, m.id, version) if version else latest_minutes(s, m.id)
     if mom is None:
-        raise HTTPException(404, "notulen belum terbit")
-    return MinutesOut(id=mom.id, version=mom.version, published_at=mom.published_at, snapshot=mom.snapshot)
+        raise HTTPException(404, "notulen belum terbit" if version is None else "versi tidak ada")
+    return MinutesOut(id=mom.id, version=mom.version, published_at=mom.published_at, snapshot=mom.snapshot,
+                      can_reopen=m.organizer_person_id == u.id and m.status == "published")
+
+
+@router.get("/meetings/{meeting_id}/minutes/versions", response_model=list[MinutesVersionOut])
+def minutes_versions(meeting_id: str, u: Person = Depends(current_user), s: Session = Depends(get_db)):
+    m = _meeting(s, meeting_id)
+    if not _member(m, u):
+        raise HTTPException(403, "hanya peserta rapat")
+    return [MinutesVersionOut(version=x.version, published_at=x.published_at, published_by=x.snapshot.get("publishedBy", ""),
+                              correction_note=x.snapshot.get("correctionNote")) for x in all_minutes(s, m.id)]
 
 
 @router.post("/segments/{segment_id}/not-me", status_code=204)

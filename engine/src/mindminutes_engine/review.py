@@ -39,7 +39,7 @@ def publish_checks(s: Session, m: Meeting) -> list[Check]:
     ]
 
 
-def build_snapshot(s: Session, m: Meeting, publisher: Person) -> dict:
+def build_snapshot(s: Session, m: Meeting, publisher: Person, correction_note: str | None = None, previous: int | None = None) -> dict:
     cands = list(s.scalars(select(Candidate).where(Candidate.meeting_id == m.id, Candidate.status == "confirmed")))
     return {
         "meetingId": m.id, "title": m.title, "startsAt": m.starts_at.isoformat(), "roomName": m.room.name,
@@ -51,19 +51,39 @@ def build_snapshot(s: Session, m: Meeting, publisher: Person) -> dict:
                      "sourceSegmentIds": c.segment_ids} for c in cands if c.kind == "action"],
         "notes": m.review_notes,
         "publishedBy": publisher.display_name, "publishedAt": utcnow().isoformat(),
+        **({"correctionNote": correction_note, "previousVersion": previous} if previous else {}),
     }
 
 
-def publish(s: Session, m: Meeting, publisher: Person) -> tuple[Minutes | None, list[Check]]:
+CORRECTION_NOTE_MIN = 10
+
+
+def publish(s: Session, m: Meeting, publisher: Person, correction_note: str | None = None) -> tuple[Minutes | None, list[Check]]:
+    """Terbit pertama, atau versi koreksi (catatan koreksi wajib; divalidasi pemanggil lewat correction_required)."""
     checks = publish_checks(s, m)
     if not all(c.ok for c in checks if c.required):
         return None, checks
-    version = (s.scalar(select(Minutes.version).where(Minutes.meeting_id == m.id).order_by(Minutes.version.desc()).limit(1)) or 0) + 1
-    mom = Minutes(meeting_id=m.id, version=version, snapshot=build_snapshot(s, m, publisher), published_by=publisher.id)
+    previous = latest_minutes(s, m.id)
+    version = (previous.version if previous else 0) + 1
+    snap = build_snapshot(s, m, publisher, (correction_note or "").strip() or None, previous.version if previous else None)
+    mom = Minutes(meeting_id=m.id, version=version, snapshot=snap, published_by=publisher.id)
     s.add(mom)
     m.status = "published"
     s.flush()
     return mom, checks
+
+
+def correction_required(s: Session, m: Meeting, correction_note: str | None) -> bool:
+    """True bila ini versi koreksi dan catatannya kosong/terlalu pendek."""
+    return latest_minutes(s, m.id) is not None and len((correction_note or "").strip()) < CORRECTION_NOTE_MIN
+
+
+def minutes_version(s: Session, meeting_id: str, version: int) -> Minutes | None:
+    return s.scalars(select(Minutes).where(Minutes.meeting_id == meeting_id, Minutes.version == version)).first()
+
+
+def all_minutes(s: Session, meeting_id: str) -> list[Minutes]:
+    return list(s.scalars(select(Minutes).where(Minutes.meeting_id == meeting_id).order_by(Minutes.version.desc())))
 
 
 def latest_minutes(s: Session, meeting_id: str) -> Minutes | None:

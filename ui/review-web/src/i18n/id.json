@@ -704,5 +704,24 @@
     "continue": "Lanjutkan bekerja",
     "extendFailed": "Sesi belum bisa diperpanjang. Periksa jaringan lalu coba lagi.",
     "unsaved": "Sebagian catatan terakhir belum tersimpan sebelum keluar."
+  },
+  "correction": {
+    "open": "Koreksi notulen",
+    "openTitle": "Buka notulen untuk dikoreksi?",
+    "openDesc": "Peserta tetap melihat versi {{v}} sampai Anda menerbitkan versi {{next}}. Saat terbit ulang, Anda wajib menulis apa yang dikoreksi.",
+    "openConfirm": "Buka untuk koreksi",
+    "banner": "Koreksi untuk versi {{v}}. Peserta tetap melihat versi {{v}} sampai Anda menerbitkan versi {{next}}.",
+    "confirmTitle": "Terbitkan versi {{next}}?",
+    "confirmDesc": "Versi {{v}} diganti untuk {{n}} peserta hadir. Catatan koreksi terlihat oleh peserta dan tercatat di audit.",
+    "note": "Catatan koreksi",
+    "noteHint": "Minimal 10 karakter. Tulis apa yang diubah dan kenapa.",
+    "noteRequired": "Catatan koreksi wajib diisi, minimal 10 karakter.",
+    "noteShown": "Koreksi dari versi {{prev}}: {{note}}",
+    "oldVersion": "Anda melihat versi {{v}}; versi terbaru {{latest}}.",
+    "showLatest": "Lihat versi terbaru",
+    "history": "Riwayat versi",
+    "versionLabel": "Versi {{v}}",
+    "viewing": "Sedang dilihat",
+    "view": "Lihat versi {{v}}"
   }
 }

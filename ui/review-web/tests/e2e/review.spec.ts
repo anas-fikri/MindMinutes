@@ -143,6 +143,32 @@ test("review → terbit → notulen (D-006: manusia memutuskan, PIC wajib, cek d
   await page.getByRole("button", { name: "Rapat saya" }).click();
   await expect(page.getByRole("button", { name: "Buka review" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Lihat notulen" })).toHaveCount(2);
+
+  // Koreksi setelah terbit: versi baru, catatan koreksi wajib, riwayat versi terlihat
+  await page.evaluate(() => { location.hash = "#/minutes/m-ops-kemarin"; });
+  await page.getByRole("button", { name: "Koreksi notulen" }).click();
+  const reopen = page.getByRole("dialog", { name: "Buka notulen untuk dikoreksi?" });
+  await expect(reopen).toContainText("Peserta tetap melihat versi 1 sampai Anda menerbitkan versi 2");
+  await reopen.getByRole("button", { name: "Buka untuk koreksi" }).click();
+  await expect(page).toHaveURL(/#\/review\/m-ops-kemarin$/);
+  await expect(page.getByTestId("correction-banner")).toContainText("Koreksi untuk versi 1");
+  await page.getByRole("textbox", { name: "Catatan tambahan" }).fill("Vendor armada hadir sebagai tamu. Evaluasi armada Kamis.");
+  await page.getByRole("button", { name: "Terbitkan notulen" }).click();
+  const v2 = page.getByRole("dialog", { name: "Terbitkan versi 2?" });
+  const v2btn = v2.getByRole("button", { name: "Terbitkan", exact: true });
+  await expect(v2btn).toBeDisabled();
+  await v2.getByLabel("Catatan koreksi", { exact: true }).fill("Jadwal evaluasi armada ditambahkan.");
+  await bothThemes(page, "dialog terbit koreksi");
+  await v2btn.click();
+  await expect(page).toHaveURL(/#\/minutes\/m-ops-kemarin$/);
+  await expect(page.getByTestId("correction-note")).toHaveText("Koreksi dari versi 1: Jadwal evaluasi armada ditambahkan.");
+  await expect(mom).toContainText("Evaluasi armada Kamis.");
+  await expect(page.getByTestId("versions").locator("li")).toHaveCount(2);
+  await bothThemes(page, "notulen versi 2 + riwayat");
+  await page.getByRole("button", { name: "Lihat versi 1" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Anda melihat versi 1; versi terbaru 2." })).toBeVisible();
+  await expect(mom).not.toContainText("Evaluasi armada Kamis.");
+  await expect(page.getByRole("button", { name: "Koreksi notulen" })).toHaveCount(0); // hanya dari versi terbaru
 });
 
 test("notulen lama (catatan manual) bisa dibuka; layar sempit tidak menggulir horizontal", async ({ page }) => {

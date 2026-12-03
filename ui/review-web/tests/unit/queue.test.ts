@@ -44,12 +44,12 @@ describe("MockReviewClient menegakkan aturan server", () => {
     await c.patchCandidate("c1", { clearOwner: true });
     await expect(c.patchCandidate("c1", { status: "confirmed" })).rejects.toMatchObject({ status: 422 });
     await expect(c.patchCandidate("c1", { ownerParticipantId: "p-orang-luar" })).rejects.toMatchObject({ status: 422 });
-    expect((await c.publish()).ok).toBe(false);
+    expect((await c.publish("m-ops-kemarin")).ok).toBe(false);
     await c.patchCandidate("c1", { ownerParticipantId: "p-andi", status: "confirmed" });
     await c.patchCandidate("c3", { status: "confirmed" });
     for (const id of ["c2", "c5"]) await c.patchCandidate(id, { status: "confirmed" });
     await c.patchCandidate("c4", { status: "dismissed" });
-    const r = await c.publish();
+    const r = await c.publish("m-ops-kemarin");
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.minutes.snapshot.actions.map((a) => a.owner)).toEqual(["Andi Pratama", "Budi Santoso"]);
     await expect(c.patchSegment("s1", "x")).rejects.toMatchObject({ status: 409 });

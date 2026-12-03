@@ -1,10 +1,10 @@
 ---
 id: T-rjcz
 title: Peringatan sesi akan habis + draf catatan tidak hilang
-status: in_review
+status: blocked
 profile: strict
 created: "2026-12-02T19:33:33Z"
-updated: "2026-12-02T19:51:02Z"
+updated: "2026-12-03T01:14:52Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -131,6 +131,8 @@ Rollback: revert commit 3a7bede..HEAD (fitur) secara utuh; tidak ada data yang p
 Validation: engine test_session_status.py (5), unit session-watch (8), e2e session.spec (2) + seluruh e2e mock 12/12, aitk check, aitk audit, 3 review pass independen.
 
 ## Notes
+
+- 2026-12-03T01:14:52Z Blocked: Menunggu review bersih oleh tool lain (strict); 3 pass claude-code: 9, 3, 0
 
 ## Security checklist (OWASP ASVS 4.0.3)
 <!-- Check each item when verified, or write "N/A: <reason>" after the text and check it. -->
