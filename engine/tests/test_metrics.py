@@ -62,7 +62,12 @@ def test_db_down_reports_up_zero(env, monkeypatch):
     def boom():
         raise RuntimeError("db mati")
     monkeypatch.setattr(db, "SessionLocal", boom)
-    assert _val(_metrics(env), "mm_up") == 0
+    t = _metrics(env)
+    assert _val(t, "mm_up") == 0
+    # Gauge dari DB tidak dikirim (bukan 0 palsu): nol palsu lalu kembali N membuat delta() mengira ada job gagal baru
+    for name in ("mm_jobs", "mm_job_oldest_queued_age_seconds", "mm_job_oldest_running_age_seconds", "mm_dsr_open", "mm_dsr_overdue"):
+        assert not re.search(rf"^{name}[{{ ]", t, re.M), name
+    assert _val(t, "mm_data_disk_free_bytes") > 0  # metrik non-DB tetap ada
 
 
 def test_http_counter_uses_route_template(client):

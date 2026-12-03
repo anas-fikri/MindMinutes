@@ -4,7 +4,7 @@ title: 'Monitoring pilot: /metrics engine (HTTP, antrean job, DSR, disk, heartbe
 status: in_review
 profile: standard
 created: "2026-12-03T06:00:00Z"
-updated: "2026-12-03T06:41:49Z"
+updated: "2026-12-03T06:44:18Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,6 +17,56 @@ review:
       at: "2026-12-03T06:41:49Z"
       findings: 6
       tree: 9c9813d2a4e1546c2d671824d15119e16f4899cd76971cf7f4d34c4da7de42b4
+    - "n": 2
+      by: claude-code
+      at: "2026-12-03T06:44:18Z"
+      findings: 1
+      tree: e24daaff8ecdc3f20ce2b18eb1c7fe322eac29ae65c14635f44d6c651243c073
+evidence:
+  check:
+    cmd: ./scripts/check.sh
+    exit_code: 0
+    duration_ms: 26610
+    summary: |-
+      …e RFC 7518 Section 3.2.
+          return self._jws.encode(
+
+      tests/test_session_status.py::test_extend_requires_csrf_and_resets_idle
+        /home/user/MindMinutes/engine/tests/test_session_status.py:44: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          assert idle > datetime.utcnow() + timedelta(minutes=59)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:51: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          ws.expires_at = datetime.utcnow() + timedelta(minutes=2)
+
+      tests/test_session_status.py::test_extend_cannot_pass_absolute_limit
+        /home/user/MindMinutes/engine/tests/test_session_status.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+          s.query(WebSession).one().expires_at = datetime.utcnow() - timedelta(seconds=1)
+
+      -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/review-web
+
+
+       Test Files  4 passed (4)
+            Tests  24 passed (24)
+         Start at  06:44:07
+         Duration  1.16s (transform 370ms, setup 163ms, import 925ms, tests 521ms, environment 1.01s)
+
+      tokens: 38 warna, 2 tema → src/styles/generated/
+      tokens: 38 warna, 2 tema → src/styles/generated/
+
+       RUN  v4.1.12 /home/user/MindMinutes/ui/room-recorder
+
+
+       Test Files  5 passed (5)
+            Tests  25 passed (25)
+         Start at  06:44:11
+         Duration  782ms (transform 145ms, setup 206ms, import 210ms, tests 121ms, environment 1.00s)
+    at: "2026-12-03T06:44:11Z"
+    tree: e24daaff8ecdc3f20ce2b18eb1c7fe322eac29ae65c14635f44d6c651243c073
 ---
 
 ## Objective

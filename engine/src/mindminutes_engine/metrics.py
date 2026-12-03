@@ -94,11 +94,12 @@ def render() -> str:
     bk_age = time.time() - bk.stat().st_mtime if bk.exists() else -1
 
     metric("mm_up", "gauge", "1 bila engine bisa membaca database", [("", up)])
-    metric("mm_jobs", "gauge", "Job pipeline per status", [(f'{{status="{st}"}}', n) for st, n in sorted(jobs.items())])
-    metric("mm_job_oldest_queued_age_seconds", "gauge", "Umur job antre tertua yang sudah boleh jalan (0 = kosong)", [("", oldest_queued)])
-    metric("mm_job_oldest_running_age_seconds", "gauge", "Lama job berjalan tertua (0 = tidak ada)", [("", oldest_running)])
-    metric("mm_dsr_open", "gauge", "Permintaan hak subjek data yang belum selesai", [("", dsr_open)])
-    metric("mm_dsr_overdue", "gauge", "Permintaan hak subjek data yang lewat tenggat", [("", dsr_overdue)])
+    if up:  # DB mati: jangan kirim nol palsu (delta() akan mengira ada kegagalan baru saat nilai kembali); alert = NoData
+        metric("mm_jobs", "gauge", "Job pipeline per status", [(f'{{status="{st}"}}', n) for st, n in sorted(jobs.items())])
+        metric("mm_job_oldest_queued_age_seconds", "gauge", "Umur job antre tertua yang sudah boleh jalan (0 = kosong)", [("", oldest_queued)])
+        metric("mm_job_oldest_running_age_seconds", "gauge", "Lama job berjalan tertua (0 = tidak ada)", [("", oldest_running)])
+        metric("mm_dsr_open", "gauge", "Permintaan hak subjek data yang belum selesai", [("", dsr_open)])
+        metric("mm_dsr_overdue", "gauge", "Permintaan hak subjek data yang lewat tenggat", [("", dsr_overdue)])
     metric("mm_data_disk_free_bytes", "gauge", "Ruang kosong volume data (audio)", [("", disk.free)])
     metric("mm_data_disk_total_bytes", "gauge", "Ukuran volume data", [("", disk.total)])
     metric("mm_worker_heartbeat_age_seconds", "gauge", "Detik sejak denyut worker terakhir (-1 = belum pernah)", [("", round(hb_age, 1))])
