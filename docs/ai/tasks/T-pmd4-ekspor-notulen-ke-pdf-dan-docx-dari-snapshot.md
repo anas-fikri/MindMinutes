@@ -4,7 +4,7 @@ title: Ekspor notulen ke PDF dan DOCX dari snapshot
 status: in_review
 profile: standard
 created: "2026-12-03T04:17:52Z"
-updated: "2026-12-03T04:31:27Z"
+updated: "2026-12-03T04:35:09Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,11 +17,16 @@ review:
       at: "2026-12-03T04:31:27Z"
       findings: 6
       tree: 9c4b1512fe88ed19dd7134da4e8e05a2f9f981cd3cc41e7ba2d7608c2d9a672c
+    - "n": 2
+      by: claude-code
+      at: "2026-12-03T04:35:09Z"
+      findings: 2
+      tree: abe16b8d4086e25a5d2c56b5e1773d54e799f456f79933965a25d29728916ab8
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 27365
+    duration_ms: 28822
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -47,8 +52,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  04:31:23
-         Duration  1.17s (transform 409ms, setup 180ms, import 914ms, tests 537ms, environment 1.05s)
+         Start at  04:35:04
+         Duration  1.22s (transform 385ms, setup 178ms, import 974ms, tests 560ms, environment 1.07s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -58,10 +63,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  25 passed (25)
-         Start at  04:31:26
-         Duration  837ms (transform 162ms, setup 187ms, import 249ms, tests 125ms, environment 1.01s)
-    at: "2026-12-03T04:31:27Z"
-    tree: 9c4b1512fe88ed19dd7134da4e8e05a2f9f981cd3cc41e7ba2d7608c2d9a672c
+         Start at  04:35:08
+         Duration  857ms (transform 182ms, setup 202ms, import 263ms, tests 121ms, environment 1.05s)
+    at: "2026-12-03T04:35:09Z"
+    tree: abe16b8d4086e25a5d2c56b5e1773d54e799f456f79933965a25d29728916ab8
   audit:
     at: "2026-12-03T04:22:53Z"
     passed: true

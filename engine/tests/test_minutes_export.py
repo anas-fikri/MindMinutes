@@ -93,10 +93,10 @@ def test_pdf_body_text_and_long_inputs():
     pdf = mx.to_pdf(_snap(actions=[{"text": long_task, "owner": "Andi Pratama", "due": "2026-12-04"}]), 1, at, "Asia/Jakarta")
     assert b"Andi Pratama" in _pdf_text(pdf)  # teks isi (bukan judul di metadata)
 
-    notes = "\n".join(f"baris catatan nomor {i}" for i in range(1000))[:20000]
+    notes = "\n".join(["x"] * 10000)  # 19.999 karakter (batas skema 20.000), 10.000 baris: kasus terburuk
     t0 = time.monotonic()
     mx.to_pdf(_snap(notes=notes), 1, at, "Asia/Jakarta")
-    assert time.monotonic() - t0 < 10  # dulu kuadratik: 4000 baris ~21 dtk
+    assert time.monotonic() - t0 < 5  # kode lama (satu Paragraph) ~74 dtk untuk input ini; kini < 1 dtk
 
 
 def test_docx_strips_xml_invalid_control_chars():
@@ -104,7 +104,7 @@ def test_docx_strips_xml_invalid_control_chars():
 
     from mindminutes_engine import minutes_export as mx
     raw = mx.to_docx(_snap(notes="tempel dari Word\x0bbaris\x00 berikut", title="Rapat\x0c Uji"), 1, datetime(2026, 12, 3, tzinfo=timezone.utc), "Asia/Jakarta")
-    assert "tempel dari Wordbaris berikut" in _docx_text(raw)
+    assert "tempel dari Word\nbaris berikut" in _docx_text(raw)  # \x0b = baris baru manual Word, NUL dibuang
 
 
 def test_missing_pdf_font_falls_back(caplog):

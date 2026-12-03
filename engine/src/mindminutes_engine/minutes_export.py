@@ -20,12 +20,13 @@ HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 log = logging.getLogger(__name__)
-# Karakter yang tidak sah di XML (DOCX menolaknya): kontrol C0 selain tab/baris baru, mis. \x0b dari tempelan Word, dan NUL.
-_XML_INVALID = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+# Karakter yang tidak sah di XML (DOCX menolaknya): kontrol C0 selain tab/baris baru, dan NUL.
+# \x0b (baris baru manual Word) dan \x0c (pemisah halaman) diganti baris baru agar kata tidak menempel.
+_XML_INVALID = re.compile("[\x00-\x08\x0e-\x1f\ufffe\uffff]")
 
 
 def _clean(s: str) -> str:
-    return _XML_INVALID.sub("", s)
+    return _XML_INVALID.sub("", s.replace("\x0b", "\n").replace("\x0c", "\n"))
 
 
 def _when(iso: str, tz: str) -> str:
