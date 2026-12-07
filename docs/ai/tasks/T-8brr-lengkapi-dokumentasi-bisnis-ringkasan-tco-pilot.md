@@ -4,7 +4,7 @@ title: 'Lengkapi dokumentasi: bisnis (ringkasan, TCO, pilot, keputusan direksi),
 status: in_review
 profile: standard
 created: "2026-12-07T14:33:47Z"
-updated: "2026-12-07T14:44:42Z"
+updated: "2026-12-07T14:46:13Z"
 created_by: claude-code
 workers:
   - claude-code
@@ -17,11 +17,16 @@ review:
       at: "2026-12-07T14:44:42Z"
       findings: 11
       tree: dd9a62314e1779e199cf1c2f34645a47dbe0a999e944176d6f6716b63f7517ce
+    - "n": 2
+      by: claude-code
+      at: "2026-12-07T14:46:13Z"
+      findings: 3
+      tree: 35cf912a1eea9507396db00b1ee52f9ff0c110e1dfdab9a967c9e3a026ae1284
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 36895
+    duration_ms: 39794
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -47,8 +52,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  14:44:31
-         Duration  1.16s (transform 365ms, setup 169ms, import 934ms, tests 547ms, environment 1.01s)
+         Start at  14:46:09
+         Duration  1.19s (transform 381ms, setup 153ms, import 902ms, tests 634ms, environment 1.03s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -58,10 +63,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  39 passed (39)
-         Start at  14:44:35
-         Duration  816ms (transform 167ms, setup 185ms, import 273ms, tests 123ms, environment 976ms)
-    at: "2026-12-07T14:44:35Z"
-    tree: dd9a62314e1779e199cf1c2f34645a47dbe0a999e944176d6f6716b63f7517ce
+         Start at  14:46:12
+         Duration  821ms (transform 178ms, setup 191ms, import 264ms, tests 137ms, environment 1.05s)
+    at: "2026-12-07T14:46:13Z"
+    tree: 35cf912a1eea9507396db00b1ee52f9ff0c110e1dfdab9a967c9e3a026ae1284
 ---
 
 ## Objective

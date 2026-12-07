@@ -59,7 +59,7 @@ DPO ◀── konsol DPO: DSR + log audit          Admin ◀── konsol Admin:
 | Notulis / organizer | review dan menerbitkan notulen rapatnya |
 | Admin | pengguna, perangkat, domain, glosarium. Dengan peran admin saja **tidak bisa** membaca log audit maupun isi DSR (pemisahan tugas, D-010). **Celah:** admin bisa memberi peran DPO ke dirinya atau orang lain; perubahan peran tercatat di audit (`role.changed`) dan harus dipantau DPO (task T-h9a8: larang satu orang memegang keduanya) |
 | DPO | DSR dan log audit. Bukan admin |
-| Tim TI (server) | **akses root ke server = akses ke kunci (`.env`) dan data dalam bentuk terbaca.** Kunci hanya dipisah dari backup, bukan dari server. Akses root/SSH dibatasi ke 2 admin TI dan dicatat |
+| Tim TI (server) | **akses root ke server = akses ke kunci (`.env`) dan data dalam bentuk terbaca.** Kunci hanya dipisah dari backup, bukan dari server. Akses root/SSH **harus** dibatasi ke 2 admin TI dan dicatat (tindakan §4) |
 | Vendor | tidak ada |
 
 ## 2. Kebutuhan dan proporsionalitas (Penjelasan Ps. 34, huruf b)
@@ -81,7 +81,7 @@ Skala: Kemungkinan (K) dan Dampak (D) 1–3. Nilai = K × D. Risiko sisa dinilai
 |---|---|---|---|---|---|---|
 | R1 | Peserta direkam tanpa persetujuan | 2 | 3 | 6 | Gerbang persetujuan di engine (409), QR persetujuan tamu, persetujuan lisan terekam, indikator rekam di tablet | 2 (rendah) |
 | R2 | Kebocoran sidik suara (biometrik tidak bisa diganti) | 1 | 3 | 3 | Database vault terpisah dengan role DB sendiri, enkripsi AES-256-GCM, kunci di luar backup, tidak ikut ekspor | 2 (rendah) |
-| R3 | Kebocoran audio/transkrip dari server | 2 | 3 | 6 | Akses root dibatasi (kunci ada di server), enkripsi audio at-rest, TLS, port DB/engine tidak terbuka, sesi HttpOnly + CSRF, RBAC, log audit berantai hash, server khusus (D-013) | 3 (sedang) |
+| R3 | Kebocoran audio/transkrip dari server | 2 | 3 | 6 | Port 22 hanya dari IP admin (firewall D-013); pembatasan & pencatatan akses root = tindakan organisasi §4; enkripsi audio at-rest, TLS, port DB/engine tidak terbuka, sesi HttpOnly + CSRF, RBAC, log audit berantai hash, server khusus (D-013) | 3 (sedang) |
 | R4 | Salah atribusi ucapan ke orang yang salah (uji end-to-end: 4/28 segmen) | 3 | 2 | 6 | Ambang yakin ("tidak dikenal"), review notulis wajib sebelum terbit, "Ini bukan saya", koreksi DSR. Ukur di pilot (KPI-4) | 4 (sedang) |
 | R5 | Fungsi melebar (function creep): rekaman dipakai menilai karyawan | 2 | 3 | 6 | Tidak ada fitur skor/statistik orang; tujuan tunggal di pemberitahuan; akses terbatas per rapat. **Butuh kebijakan internal tertulis [DPO]** | 3 (sedang) |
 | R6 | Data orang yang disebut tapi tidak hadir | 2 | 1 | 2 | Notulis bisa menyunting transkrip sebelum terbit; DSR terbuka untuk siapa pun | 2 (rendah) |
@@ -113,7 +113,7 @@ Skala: Kemungkinan (K) dan Dampak (D) 1–3. Nilai = K × D. Risiko sisa dinilai
 
 ## 5. Kesimpulan
 
-Dengan kontrol teknis yang ada dan **tindakan organisasi di §4 selesai**, risiko sisa dinilai **rendah–sedang** dan pemrosesan dapat dilanjutkan ke pilot. Risiko tertinggi bukan di aplikasi, tetapi di **infrastruktur bersama (R10)** dan **penyalahgunaan tujuan (R5)**.
+Dengan kontrol teknis yang ada dan **tindakan organisasi di §4 selesai**, risiko sisa dinilai **rendah–sedang** dan pemrosesan dapat dilanjutkan ke pilot. Risiko yang perlu perhatian: **salah atribusi pembicara (R4, sisa tertinggi, diukur di pilot)**, **penyalahgunaan tujuan (R5)**, dan **infrastruktur bersama (R10, sampai D-013 dijalankan)**.
 
 | Persetujuan | Nama | Tanggal | Tanda tangan |
 |---|---|---|---|

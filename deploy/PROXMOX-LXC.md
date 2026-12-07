@@ -56,6 +56,8 @@ adduser anas.fikri && usermod -aG sudo,docker anas.fikri
 
 Cek: `docker run --rm hello-world` dan `docker compose version` (v2).
 
+SSH (DPIA §4: akses root dibatasi): pasang kunci publik 2 admin TI di `~/.ssh/authorized_keys`, lalu di `/etc/ssh/sshd_config` set `PermitRootLogin no`, `PasswordAuthentication no`, `AllowUsers <admin1> <admin2>`, dan `systemctl restart ssh`. Uji login dari sesi baru sebelum menutup sesi lama. Anggota grup `docker` setara root: batasi ke admin yang sama.
+
 ## 3. Firewall
 
 Pakai **firewall Proxmox per-CT**, bukan ufw di dalam CT: Docker menulis aturan iptables sendiri yang melewati ufw, dan ufw sering tidak jalan di CT unprivileged.
