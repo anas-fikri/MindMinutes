@@ -6,7 +6,7 @@ Aplikasi *minutes of meeting* untuk rapat berbahasa Indonesia (dengan sisipan In
 - **Minim AI**: logika deterministik dulu, AI hanya lokal.
 - **Self-hosted tanpa biaya berulang**: hanya biaya server.
 
-> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **aplikasi web** (`ui/review-web`: review notulen, Privasi Saya, konsol Admin & DPO), sudah terintegrasi dan diuji end-to-end: masuk dengan email kantor (atau SSO) → rekam dengan persetujuan → proses → review → terbit → hak subjek data → DPO menjawab dalam tenggat. Sidik suara bisa didaftarkan sendiri lewat wizard di aplikasi web. Fokus fase 1: **rapat di ruang rapat**.
+> Status: riset, desain, **perekam ruang rapat** (`ui/room-recorder`), **kerangka engine** (`engine/`), dan **aplikasi web** (`ui/review-web`: review notulen, Privasi Saya, konsol Admin & DPO), sudah terintegrasi dan diuji end-to-end: masuk dengan email kantor (atau SSO) → rekam dengan persetujuan → proses → review → terbit → hak subjek data → DPO menjawab dalam tenggat. Sidik suara bisa didaftarkan sendiri lewat wizard di aplikasi web. Fokus fase 1: **rapat di ruang rapat**. Berikutnya: pilot 6 minggu di CT Proxmox khusus ([rencana pilot](docs/bisnis/03-rencana-pilot.md)); transkripsi nyata di stack Docker masih dikerjakan (T-rh6j).
 
 ## Keputusan utama
 
@@ -24,6 +24,9 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 | D-008 | SSO/OIDC (opsional) pola BFF: cookie sesi HttpOnly, UI & API satu origin |
 | D-009 | Masuk/daftar dengan email kantor + batasan domain (jalur utama) |
 | D-010 | Satu aplikasi web, menu sesuai peran; admin ≠ DPO (pemisahan tugas) |
+| D-011 | Pilot satu server on-premise dengan Docker Compose |
+| D-012 | Email lewat server email kantor (SMTP 465, TLS) |
+| D-013 | Pilot di CT Proxmox khusus MindMinutes, firewall hanya 443/22 |
 
 ## Struktur repo: Engine dan UI/UX dipisah
 
@@ -41,6 +44,9 @@ Daftar lengkap ada di [log keputusan](docs/architecture/keputusan.md).
 Repo ini dikelola dengan [aitk](https://github.com/innaka-tech/ai-toolkit) (`aitk.toml`, blok di `AGENTS.md`): mulai dari `aitk brief`, gate `aitk check` (= `scripts/check.sh`: pytest engine + typecheck & unit test UI), selesai lewat `aitk close`. Karakter agen `full` (perubahan terkecil yang berfungsi), gaya bicara `caveman`. Status task dan handoff ada di `docs/ai/`. E2E Playwright dijalankan terpisah (lihat README tiap aplikasi).
 
 ## Mulai baca dari
+
+Peta dokumen per pembaca (direksi, DPO, developer, infra): [`docs/README.md`](docs/README.md).
+
 
 1. [Log keputusan](docs/architecture/keputusan.md)
 2. [Pemisahan Engine & UI/UX](docs/architecture/00-pemisahan-engine-dan-uiux.md)

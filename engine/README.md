@@ -302,7 +302,7 @@ Antrean job memakai lease: klaim memberi `lease_until` (120 detik) dan token; th
 | `ALLOWED_EMAIL_DOMAINS` | — | Nilai awal daftar domain (dipisah koma), dipakai sekali bila tabel domain kosong. Selanjutnya lewat konsol Admin. |
 | `REGISTRATION` | `open` | Nilai awal kebijakan pendaftaran: `open` / `directory` / `off` |
 | `MAIL` | `file` | `file` (dev: `DATA_DIR/outbox`) / `smtp` |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_TLS` / `MAIL_FROM` | — / 587 / — / — / `starttls` / — | Server email perusahaan (O-007) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_TLS` / `MAIL_FROM` | — / 587 / — / — / `starttls` / — | Server email perusahaan (D-012). `ssl` = TLS langsung (port 465), `starttls` = port 587 |
 | `SCRYPT_LOG_N` | 17 | Biaya scrypt; parameter ikut tersimpan di hash, jadi bisa dinaikkan tanpa memutus hash lama |
 | `SESSION_KEY` | dibuat di `data/keys/` (dev) | Kunci AES-256 (base64) untuk ID token per sesi. **Produksi wajib** dari secret manager. |
 | `DSR_SLA_HOURS` | 72 | UU PDP: 3×24 jam |

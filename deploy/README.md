@@ -14,7 +14,7 @@ Dua host, masing-masing satu origin: **web** (`MM_WEB_HOST`: review, Privasi Say
 
 ## Pasang pertama kali
 
-Butuh: Docker Engine + Compose v2, DNS internal untuk dua host, SMTP kantor (kode masuk/daftar).
+Butuh: Docker Engine + Compose v2, DNS internal untuk dua host, SMTP kantor (kode masuk/daftar). Menyiapkan server (CT Proxmox, firewall, DNS, root CA di perangkat, `.env` kantor): [`PROXMOX-LXC.md`](PROXMOX-LXC.md).
 
 ```bash
 cd deploy
