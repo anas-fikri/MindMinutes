@@ -78,7 +78,7 @@ IN ACCEPT -p icmp
 - Port 80 **tidak dibuka**: dengan CA internal, Caddy tidak butuh tantangan HTTP. Pengguna wajib mengetik `https://`.
 - Firewall Datacenter dan node harus aktif agar aturan CT berlaku. **Hati-hati:** mengaktifkan firewall Datacenter dengan `policy_in: DROP` bisa mengunci akses GUI 8006/SSH ke host. Pastikan aturan izin untuk subnet admin sudah ada sebelum mengaktifkan.
 - Keluar (`policy_out: ACCEPT`): dibutuhkan untuk SMTP `mail.pcpexpress.com:465`, unduh image/model saat build. Boleh diperketat setelah model terpasang.
-- Port DB, engine (8000), Grafana (3000) tidak pernah dipublikasikan oleh compose; `smoke.sh` memeriksanya.
+- Port DB dan engine (8000) tidak pernah dipublikasikan oleh compose (`smoke.sh` memeriksa keduanya). Grafana hanya di `127.0.0.1:3000`, dibuka lewat SSH tunnel (`ssh -L 3000:127.0.0.1:3000 …`).
 
 ## 4. DNS dan sertifikat (pilihan A: CA internal)
 
@@ -148,7 +148,7 @@ Stack bawaan memakai `MM_ASR=fake` (uji alur). Untuk transkripsi sungguhan:
 | Cek | Cara | Lulus bila |
 |---|---|---|
 | Stack sehat | `docker compose ps`, `./smoke.sh` | semua sehat, smoke lulus |
-| Port tertutup | dari laptop LAN: `nc -vz <IP> 5432`, `8000`, `3000`, `80` | semua ditolak; `443` terbuka |
+| Port tertutup | dari laptop LAN: `nc -vz <IP> 5432`, `8000`, `3000`, `80` | semua ditolak/timeout (firewall DROP); `443` terbuka |
 | Email kode | daftar akun uji | kode masuk ke kotak surat |
 | Alert email | Grafana → Alerting → Contact points → *Test* | email alert diterima |
 | Root CA | buka `https://notulen…` dan `https://rekam…` di tablet | tanpa peringatan, perekam bisa dipasang |

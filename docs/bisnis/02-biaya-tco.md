@@ -1,6 +1,6 @@
 # Biaya & TCO: MindMinutes vs layanan notulen berbayar
 
-> Harga dikumpulkan 7 Des 2026. **Hanya harga Microsoft 365 Copilot yang diambil langsung dari halaman resmi vendor**; harga lain dari hasil pencarian (sebagian situs pihak ketiga) dan wajib dicek ulang di halaman vendor sebelum dipakai untuk keputusan. Kurs: USD 1 = Rp18.392 (JISDOR BI 30 Nov 2026, dari laporan pihak ketiga, belum dicek di bi.go.id).
+> Harga dikumpulkan 7 Des 2026. **Hanya harga Microsoft 365 Copilot yang diambil langsung dari halaman resmi vendor**; harga lain dari hasil pencarian (sebagian situs pihak ketiga) dan wajib dicek ulang di halaman vendor sebelum dipakai untuk keputusan. Kurs: USD 1 = Rp18.392 (JISDOR 30 Nov 2026 menurut laporan pihak ketiga; laporan yang sama menyebut Rp18.385 untuk 1 Des). **Wajib dicek di bi.go.id sebelum presentasi.**
 
 ## 1. Kesimpulan
 
@@ -44,7 +44,7 @@ Catatan perbandingan:
 | | Tahun 1 | Tahun 2 | Tahun 3 | Total 3 tahun |
 |---|---|---|---|---|
 | MindMinutes (mic Jabra, server yang ada) | ±Rp17 jt | Rp0 | Rp0 | **±Rp17 jt** + waktu TI |
-| Notta Business (termurah dengan Bahasa Indonesia) | Rp184,0 jt | Rp184,0 jt | Rp184,0 jt | **Rp552,0 jt** |
+| Notta Business (termurah dengan Bahasa Indonesia) | Rp184,0 jt | Rp184,0 jt | Rp184,0 jt | **Rp551,9 jt** |
 | Otter Business | Rp220,6 jt | Rp220,6 jt | Rp220,6 jt | **Rp661,8 jt** |
 
 Angka layanan belum termasuk kenaikan harga dan pelemahan rupiah. Waktu TI MindMinutes (estimasi ±48 jam/tahun) dihitung terpisah karena tarif internal bervariasi.

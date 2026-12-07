@@ -14,7 +14,7 @@ MindMinutes merekam rapat di ruang rapat (dengan persetujuan semua yang hadir), 
 | Persetujuan semua peserta sebelum rekam, termasuk tamu lewat QR | Siap |
 | Transkrip Bahasa Indonesia (+ sisipan Inggris), identifikasi pembicara | Siap di mesin pengembang; **pemasangan di server pilot: T-rh6j** |
 | Review & terbit notulen, ekspor DOCX/PDF | Siap |
-| "Privasi Saya": lihat, unduh, koreksi, hapus data diri | Siap |
+| "Privasi Saya": lihat & unduh data diri, koreksi, hapus sidik suara, tarik persetujuan; permintaan hapus lain ke DPO | Siap |
 | Konsol Admin & DPO, log audit, tenggat 3×24 jam | Siap |
 | Backup terenkripsi, monitoring + alert email, runbook | Siap |
 
@@ -23,7 +23,7 @@ MindMinutes merekam rapat di ruang rapat (dengan persetujuan semua yang hadir), 
 - **Biaya:** tanpa langganan. Pilot 2–3 ruang ±Rp7–10 juta sekali (mic). Pembanding berlangganan: Rp154–320 juta per tahun untuk 50 pengguna ([TCO](02-biaya-tco.md)).
 - **Data tetap di kantor:** tidak ada cloud, tidak ada AI eksternal, tidak ada transfer lintas negara.
 - **Patuh UU PDP sejak desain:** persetujuan ditegakkan sistem, sidik suara opsional dan terpisah, hak subjek data swalayan. Draf DPIA tersedia ([DPIA](../kepatuhan/01-dpia.md)).
-- **Akurasi teruji (data publik Bahasa Indonesia):** mic bersih ~5% kata salah; mic jauh 8–13%; ruang bergema tanpa mic memadai 42–55% (tidak layak). Nama pembicara salah ≤0,7%: bila tidak yakin, sistem menulis "tidak dikenal", bukan menebak. Kualitas mic adalah faktor terbesar.
+- **Akurasi teruji (data publik Bahasa Indonesia):** mic bersih ~5% kata salah; mic jauh 8–13%; ruang bergema tanpa mic memadai 42–55% (tidak layak). Nama pembicara: di uji sidik suara bersih salah ≤0,7%, tetapi di uji end-to-end pertama 4 dari 28 segmen salah nama; karena itu notulis selalu memeriksa sebelum terbit. Kualitas mic adalah faktor terbesar.
 
 ## Batasan yang perlu diketahui
 

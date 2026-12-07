@@ -1,20 +1,27 @@
 ---
 id: T-8brr
 title: 'Lengkapi dokumentasi: bisnis (ringkasan, TCO, pilot, keputusan direksi), DPIA, infra Proxmox LXC, developer'
-status: in_progress
+status: in_review
 profile: standard
 created: "2026-12-07T14:33:47Z"
-updated: "2026-12-07T14:39:35Z"
+updated: "2026-12-07T14:44:42Z"
 created_by: claude-code
 workers:
   - claude-code
 branch: claude/ecstatic-cori-jm9pxw
 base: bb797a415ecaf1685a1b1c24001a1c5ac1a56542
+review:
+  passes:
+    - "n": 1
+      by: claude-code
+      at: "2026-12-07T14:44:42Z"
+      findings: 11
+      tree: dd9a62314e1779e199cf1c2f34645a47dbe0a999e944176d6f6716b63f7517ce
 evidence:
   check:
     cmd: ./scripts/check.sh
     exit_code: 0
-    duration_ms: 56100
+    duration_ms: 36895
     summary: |-
       …e RFC 7518 Section 3.2.
           return self._jws.encode(
@@ -40,8 +47,8 @@ evidence:
 
        Test Files  4 passed (4)
             Tests  24 passed (24)
-         Start at  14:39:27
-         Duration  1.78s (transform 484ms, setup 258ms, import 1.10s, tests 551ms, environment 2.61s)
+         Start at  14:44:31
+         Duration  1.16s (transform 365ms, setup 169ms, import 934ms, tests 547ms, environment 1.01s)
 
       tokens: 38 warna, 2 tema → src/styles/generated/
       tokens: 38 warna, 2 tema → src/styles/generated/
@@ -51,10 +58,10 @@ evidence:
 
        Test Files  5 passed (5)
             Tests  39 passed (39)
-         Start at  14:39:33
-         Duration  1.05s (transform 195ms, setup 307ms, import 325ms, tests 135ms, environment 1.46s)
-    at: "2026-12-07T14:39:35Z"
-    tree: bc1972d72f77f2dcc61eb610d2fcdd3325c0683001a918caebe815abf4e49b64
+         Start at  14:44:35
+         Duration  816ms (transform 167ms, setup 185ms, import 273ms, tests 123ms, environment 976ms)
+    at: "2026-12-07T14:44:35Z"
+    tree: dd9a62314e1779e199cf1c2f34645a47dbe0a999e944176d6f6716b63f7517ce
 ---
 
 ## Objective
